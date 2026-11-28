@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/devices/me/thresholds"
+  },
+  "status": 409,
+  "headers": {
+    "Content-Type": "application/problem+json; charset=utf-8"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "The device is not linked to any equipment.",
+    "instance": "/api/v1/devices/me/thresholds",
+    "errorCode": "BUSINESS_RULE_VIOLATED",
+    "traceId": "00-de44b58a8c40840d423fbb2f50bf43f2-fcb06f5b89a31257-02"
+  }
+}

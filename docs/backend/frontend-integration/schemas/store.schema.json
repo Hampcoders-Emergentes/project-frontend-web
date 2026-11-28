@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Store",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "address": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "ownerUserId": {
+      "type": "string"
+    },
+    "lastEdgeSyncAtUtc": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "address",
+    "ownerUserId",
+    "lastEdgeSyncAtUtc"
+  ]
+}

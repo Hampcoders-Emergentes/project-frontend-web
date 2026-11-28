@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "UserSession (sign-in responses)",
+  "oneOf": [
+    {
+      "title": "ManagerSession",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "token": {
+          "type": "string"
+        },
+        "refreshToken": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "email",
+        "token",
+        "refreshToken"
+      ],
+      "not": {
+        "required": [
+          "storeId"
+        ]
+      }
+    },
+    {
+      "title": "WorkerSession",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "fullName": {
+          "type": "string"
+        },
+        "storeId": {
+          "type": "string"
+        },
+        "token": {
+          "type": "string"
+        },
+        "refreshToken": {
+          "type": "string"
+        },
+        "role": {
+          "const": "WORKER"
+        }
+      },
+      "required": [
+        "userId",
+        "fullName",
+        "storeId",
+        "token",
+        "refreshToken",
+        "role"
+      ]
+    }
+  ]
+}

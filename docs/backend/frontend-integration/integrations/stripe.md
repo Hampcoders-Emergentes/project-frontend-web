@@ -1,38 +1,36 @@
-# Stripe (payments and subscriptions)
+# Stripe
 
-**Implemented** through `IPaymentProvider` (`StripePaymentProvider`, Stripe.net 48). Selected with `ExternalProviders:Payment` = `stripe` | `disabled` (any other value aborts startup). With `disabled`, a `NullPaymentProvider` is used and **returns fabricated values** (customer ids `null_cust_…`, portal URL `<returnUrl>?portal=null`, refunds `null_refund_…`) — never ship that to production.
+The code has no "sandbox" switch. Test or live mode depends only on which `Stripe__SecretKey` is configured.
+The keys used by the deployed environment cannot be determined from the repository. `ExternalProviders:Payment=disabled`
+swaps in a fake provider that returns `null_…` ids and redirects to your own `successUrl`.
 
-## Configuration keys
+## Frontend flow (Angular)
+1. `GET /subscriptions/me`: offer upgrade only for `BASIC` + `ACTIVE`.
+2. `POST /subscriptions/checkout` → `window.location.assign(checkoutUrl)`.
+3. Stripe redirects to your `successUrl` or `cancelUrl` (exactly the strings you sent).
+4. **A redirect is not proof of payment.** Poll `GET /subscriptions/me` until `planType == "PREMIUM"` (for example every 2 s for 60 s), then show "processing".
+5. Manage billing: `POST /subscriptions/me/portal`.
 
-`Stripe:SecretKey`, `Stripe:WebhookSecret`, `Stripe:PublishableKey`, `Stripe:BaseUrl`, `Stripe:SuccessUrl`, `Stripe:CancelUrl`, `Stripe:Prices:{HomeownerMonthly|HomeownerAnnual|TechnicianMonthly|TechnicianAnnual|EnterpriseBasicMonthly|EnterpriseBasicAnnual|EnterprisePremiumMonthly|EnterprisePremiumAnnual}` (Stripe price ids; the enterprise ones are empty in the committed `appsettings.json`).
+`@stripe/stripe-js` and the publishable key are not needed for this redirect flow, and no endpoint returns the publishable key.
 
-## Checkout flow for the browser
+## Webhook `POST /api/v1/webhooks/stripe`
 
-1. `POST /api/v1/subscriptions/checkout` with `InitiateCheckoutRequest { planType, billingCycle, successUrl, cancelUrl }` (`planType` ∈ `BASIC|PREMIUM|ENTERPRISE_BASIC|ENTERPRISE_PREMIUM`; `billingCycle` ∈ `MONTHLY|ANNUAL`; URLs must be absolute).
-2. Response `CheckoutUrlResponse { checkoutUrl, sessionId }` → `window.location.assign(checkoutUrl)` (hosted Stripe Checkout; Stripe.js is not required).
-3. Stripe redirects to `successUrl`/`cancelUrl`. **Do not treat the success redirect as proof of payment.** The subscription changes only when the webhook arrives; poll `GET /api/v1/subscriptions/me` (e.g. every 2 s up to 30 s) until `planType`/`status` changes.
-4. Manage payment method / invoices: `POST /api/v1/subscriptions/me/portal` `{ returnUrl }` → `{ portalUrl }` (redirect).
-5. Cancel: `POST /api/v1/subscriptions/me/cancel` `{ reason, feedback? }` → updated `MySubscriptionResponse` (`cancelAtPeriodEnd`, `status`).
-6. Show banners from `GET /api/v1/subscriptions/me/status-alert` (`204` when nothing to show; `GRACE_PERIOD` carries `gracePeriodEndsAt` and `customerPortalUrl`).
-7. Payment history: `GET /api/v1/subscriptions/me/payment-history?page&pageSize` → `PaymentHistoryResponse { page, pageSize, payments[] }`.
+Covered by HTTP integration tests (with a test signature provider, not against Stripe itself).
 
-## Webhook (server side only)
-
-`POST /api/v1/webhooks/stripe` — verified with `Stripe-Signature` + `Stripe:WebhookSecret`; idempotent per Stripe event id (processed-event inbox).
-
-| Stripe event | Effect |
+| Event | Effect |
 |---|---|
-| `checkout.session.completed` | Links the Stripe customer/subscription to the user's subscription. |
-| `invoice.payment_succeeded` | `subscription_create` → BASIC→PREMIUM activation; `subscription_cycle` → renewal, recovers from grace period; payment recorded (`payment-history`). |
-| `invoice.payment_failed` | Starts a **7-day grace period** (`GRACE_PERIOD`). |
-| `customer.subscription.deleted` | Subscription ends (degraded/cancelled state). |
+| `checkout.session.completed` | logged only |
+| `invoice.payment_succeeded` + `billing_reason=subscription_create` | activate Premium and record the payment (minor units) |
+| `invoice.payment_succeeded` + `subscription_cycle` | renew, leave the grace period, restore a `Suspended` profile to `Active` |
+| `invoice.payment_failed` | 7-day grace period; the profile becomes `Suspended` |
+| `customer.subscription.updated` | mirror billing cycle, current period and `cancel_at_period_end` (schedule or withdraw a cancellation) |
+| `customer.subscription.deleted` | downgrade to BASIC from any Premium status; repeated deliveries are harmless |
+| anything else | ignored (200) |
 
-Background jobs: `GracePeriodExpirationJob`, `MonthlyCounterResetJob` (1st day 00:00 UTC resets monthly request counters), `EnterpriseActivationPolicyJob`.
+The subscription id is read from `data.object.subscription` or, in newer API versions, from
+`data.object.parent.subscription_details.subscription`. An event that does not apply to the current state or to any known
+subscription is answered `200 { "ignored": true, "reason": … }`, so Stripe does not retry it.
 
-## Business limits the UI must reflect
+Events are processed once (inbox keyed by event id). Price ids: `Stripe:Prices:PremiumMonthly` and `PremiumAnnual`.
 
-BASIC homeowner: **2 service requests per month**; PREMIUM: unlimited and priority matching. Read `GET /subscriptions/me/eligibility` (`canRequest`, `isPriorityAllowed`, `remainingRequests`, `upgradeRequired`, `upgradePromptMessage`) and `GET /service-requests/eligibility` before offering the request wizard.
-
-## Failure modes
-
-Provider errors on checkout/portal/cancel surface as non-2xx from the subscription routes; webhook errors are `502` (provider) / `500` (unexpected) / `503` (secret missing) and are retried by Stripe.
+Amounts are stored in Stripe minor units. The activation interval defaults to MONTHLY when the invoice has no line price.

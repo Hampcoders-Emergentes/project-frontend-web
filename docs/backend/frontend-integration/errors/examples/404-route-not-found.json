@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/nope"
+  },
+  "status": 404,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+    "title": "Not Found",
+    "status": 404,
+    "detail": "Resource not found.",
+    "instance": "/api/v1/nope",
+    "traceId": "00-15b1eed6843849e79a614919b5b7a56d-ab5320dcbbc9b30b-02",
+    "errorCode": "RESOURCE_NOT_FOUND"
+  }
+}

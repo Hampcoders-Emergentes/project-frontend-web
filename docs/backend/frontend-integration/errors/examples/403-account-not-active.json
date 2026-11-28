@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/workers/me"
+  },
+  "status": 403,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.4",
+    "title": "Forbidden",
+    "status": 403,
+    "detail": "The account is not active.",
+    "instance": "/api/v1/workers/me",
+    "errorCode": "ACCOUNT_NOT_ACTIVE",
+    "traceId": "00-0592f0ebccc1d60d234b4c87e6460d7f-e427d1c6283e3ddb-02"
+  }
+}

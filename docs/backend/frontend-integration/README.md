@@ -1,81 +1,78 @@
-# Electrolink API — Frontend Integration Documentation
+# ElectroLink: frontend integration
 
-Single source of truth for client engineers (landing site, store-manager web app, kitchen touch panel, homeowner/company/technician apps, back-office console, edge gateways) integrating with the **Electrolink backend** (`Hampcoders.Electrolink.API`, ASP.NET Core 11 modular monolith, PostgreSQL/PostGIS, JWT).
+Source of truth: C# code at commit `0e39586` (branch `develop`). The original findings were checked against a local Docker run of
+`065841b`; the fixes in `c20c77c` and `0e39586` are covered by the HTTP integration tests in `tests/Electrolink.Backend.IntegrationTests`.
 
-Everything here was derived from the source code of this repository; features that are stubbed, log-only or not wired are called out in [`diagnostics/KNOWN_LIMITATIONS.md`](./diagnostics/KNOWN_LIMITATIONS.md). Payload types follow the **Request / Response** convention (the C# classes are named `*Resource`).
+## Read this first: release blockers
 
-## Base URLs
+| | Issue |
+|---|---|
+| 🟡 | **No push for a backgrounded worker app**: workers get real-time alerts on `/hubs/alerts` only while the app is open ([KL-03](diagnostics/KNOWN_LIMITATIONS.md#kl-03)) |
 
-| Environment | REST base | Realtime hub | Notes |
-|---|---|---|---|
-| Local (`dotnet run`) | Kestrel URL from `launchSettings` + `/api/v1` | `{origin}/hubs/alerts`  | Default CORS origin `http://localhost:4200` |
-| Docker Compose | `http://localhost:8080/api/v1` | same | Postgres `localhost:5433`, MQTT `localhost:1883`, providers disabled |
-| Staging / production | *not defined in the repository* — ask the deployment owner | | Add your web origin to `Cors:AllowedOrigins` |
+Resolved in `c20c77c` and `0e39586` (**production needs a redeploy, including both new migrations, to get them**): token refresh
+(KL-01), profile PATCH data loss (KL-02), worker real-time alerts (KL-03, except push), alert de-duplication (KL-04), worker
+area/equipment discovery (KL-05), acknowledged alerts staying active (KL-06), email casing (KL-07), password length (KL-08), payment
+amounts (KL-09), device clock tolerance (KL-10), honest notification status and an unconditional in-app feed (KL-11), complete
+signed photo upload (KL-12), clean subscription errors (KL-13), profile suspension and restore (KL-14), rename, delete and unbind
+(KL-15), `ReceiveAlertUpdated` (KL-16), critical staff reports (KL-17), idempotent handovers (KL-18), Stripe event coverage (KL-19)
+and part of KL-20.
+Details in [KNOWN_LIMITATIONS](diagnostics/KNOWN_LIMITATIONS.md).
 
-Utility endpoints (anonymous): `GET /health`, `GET /openapi/v1.json`, `GET /scalar/v1`.
+## Environments
 
-## Global headers
+| Environment | Base URL |
+|---|---|
+| Production (Railway) | `https://project-backend-api-production-94da4e71.up.railway.app` |
+| Local `dotnet run` | `http://localhost:5055` (https profile also `https://localhost:7175`) |
+| Local `docker compose up` | `http://localhost:8080` |
 
-| Header | When | Value |
+`GET /health` · docs UI `/scalar/v1` · spec `/openapi/v1.json`.
+
+On 2026-11-27, production `/health` answered `Healthy` and its OpenAPI path and method set matched the local build.
+**No other behaviour was tested against production**, and its provider configuration (SMTP, SMS, Stripe, Cloudinary, n8n, extra CORS origins) is unknown.
+
+## Versioning
+All REST routes are under `/api/v1`. There is no version negotiation. Error codes are stated to be add-only.
+`/api/v1/authentication/*` is a legacy alias.
+
+## Headers
+| Header | Direction | Use |
 |---|---|---|
-| `Authorization` | every call except public routes | `Bearer <accessToken>` (20 min lifetime) |
-| `Content-Type` | requests with a body | `application/json` (multipart only for `POST /profiles/me/picture`) |
-| `Accept` | recommended | `application/json` |
-| `X-Api-Key` | **edge devices only** | Edge key — never in browsers |
-| `Stripe-Signature` | Stripe → webhook only | not for clients |
+| `Authorization: Bearer <token>` | → | users |
+| `Content-Type: application/json` | → | JSON bodies |
+| `Idempotency-Key` | → | 4 POSTs only |
+| `X-Device-Key` | → | ESP32 only |
+| `X-Internal-Key` | → | internal dispatch only |
+| `X-Refreshed-Token`, `Location`, `Retry-After`, `Idempotent-Replayed` | ← | CORS-exposed |
 
-## Quick-start checklist
+## Two clients
 
-1. Read [`guides/frontend-conventions.md`](./guides/frontend-conventions.md) (ids, dates with offsets, pagination, enums, polling, token handling).
-2. Add your origin to the backend `Cors:AllowedOrigins` and point your app at the API base.
-3. Implement auth: sign-up/sign-in → keep tokens → single-flight refresh → `refresh-claims` after profile/subscription changes ([`security/authentication.md`](./security/authentication.md)).
-4. Implement a single error normaliser for the four error body shapes ([`errors/error-contract.md`](./errors/error-contract.md)).
-5. Copy [`schemas/requests.ts`](./schemas/requests.ts) and [`schemas/responses.ts`](./schemas/responses.ts) (compile with `tsc --strict`) or generate a client ([`schemas/openapi-notes.md`](./schemas/openapi-notes.md)).
-6. Open the guide for your persona (below) and follow its screen-by-screen flow.
-7. Use SignalR (`/hubs/alerts`) for push; keep polling as a reconnect fallback.
-8. If you need e-mails/SMS/uploads/payments to work end-to-end, confirm the environment has SMTP, an SMS gateway, Cloudinary and Stripe configured.
+| | **Web**: `project-frontend-web` (Angular, Vercel) | **Mobile**: `project-frontend-mobile` (Flutter) |
+|---|---|---|
+| Users | `Manager` (store owner); `Admin`/`SuperAdmin` back office | `Worker` |
+| Sign-in | `POST /api/v1/auth/sign-in` | `POST /api/v1/auth/worker/sign-in` (DNI + PIN) |
+| Scope | stores, assets, devices, alerts, planning, analytics, compliance, billing | own identity, active alerts, anomaly report, shift handover |
+| Real-time | SignalR + delta polling | polling |
+| Guide | [guides/web-angular.md](guides/web-angular.md) | [guides/mobile-flutter.md](guides/mobile-flutter.md) |
 
-## Navigation
+**Technicians have no account in either client.** They are contact records reached through n8n. There is no `OWNER`, `TECHNICIAN` or `DEVICE` role.
 
-### Start here by role
+## Index
+- **API:** [inventory](api/endpoint-inventory.md) · [role matrix](api/role-access-matrix.md) · [enums](api/enums.md)
+  - IAM: [auth](api/iam/authentication.md), [users, workers, audit](api/iam/users-workers-audit.md)
+  - [Profiles](api/profiles/profiles.md) · [Subscriptions](api/subscriptions/subscriptions.md) · [Assets](api/assets/equipment.md)
+  - Store management: [stores, devices](api/store-management/stores-devices.md), [shifts, panel, guide](api/store-management/shifts-panel-safety.md), [notifications](api/store-management/notifications.md)
+  - Monitoring: [telemetry](api/monitoring/telemetry.md), [alerts](api/monitoring/alerts.md), [SignalR events](api/monitoring/signalr-events.md)
+  - [Planning](api/planning/maintenance.md) · Processing: [rules](api/processing/anomaly-rules.md), [analytics](api/processing/analytics.md), [compliance](api/processing/compliance.md)
+- [Architecture](architecture/system-overview.md) · [Bounded contexts](bounded-contexts/)
+- Flows: [onboarding + Stripe](flows/01-web-onboarding-and-stripe.md), [worker shift](flows/02-mobile-worker-shift.md), [critical alert](flows/03-telemetry-to-critical-alert.md), [maintenance](flows/04-maintenance-resolution.md)
+- Integrations: [SignalR](integrations/signalr.md), [n8n](integrations/n8n-webhooks.md), [Stripe](integrations/stripe.md), [files, email, SMS](integrations/file-storage-email-sms.md), [ESP32](integrations/esp32-ingestion.md)
+- Security: [JWT and sessions](security/jwt-and-sessions.md), [RBAC, keys, CORS](security/rbac-and-machine-auth.md)
+- [Errors](errors/error-contract.md) · [Schemas](schemas/README.md)
+- Diagnostics: [limitations](diagnostics/KNOWN_LIMITATIONS.md) · [backlog map](diagnostics/BACKLOG_CROSSREFERENCE.md) · [discrepancies](diagnostics/DOC_DISCREPANCIES.md)
 
-| You build… | Guide |
-|---|---|
-| Public landing page / demo form | [`guides/landing-visitor-guide.md`](./guides/landing-visitor-guide.md) |
-| Store-manager web app | [`guides/web-store-manager-guide.md`](./guides/web-store-manager-guide.md) |
-| Kitchen touch panel | [`guides/kitchen-panel-guide.md`](./guides/kitchen-panel-guide.md) |
-| Homeowner / company app | [`guides/marketplace-client-guide.md`](./guides/marketplace-client-guide.md) |
-| Technician app | [`guides/technician-guide.md`](./guides/technician-guide.md) |
-| Back-office console | [`guides/backoffice-admin-guide.md`](./guides/backoffice-admin-guide.md) |
-
-### API reference
-
-| Document | Content |
-|---|---|
-| [`api/endpoint-inventory.md`](./api/endpoint-inventory.md) | All 235 route/verb combinations in one table |
-| [`api/role-access-matrix.md`](./api/role-access-matrix.md) | Who can call what (public / JWT / role / edge key) |
-| [`api/enums.md`](./api/enums.md) | Exact serialized enum values and formats |
-| Per context | [IAM](./api/iam/endpoints.md) · [Profiles](./api/profiles/endpoints.md) · [Assets](./api/assets/endpoints.md) · [Planning](./api/planning/endpoints.md) · [Monitoring](./api/monitoring/endpoints.md) · [Processing](./api/processing/endpoints.md) · [Analytics](./api/analytics/endpoints.md) · [Alert management](./api/alert-management/endpoints.md) · [Store management](./api/store-management/endpoints.md) · [Subscriptions](./api/subscriptions/endpoints.md) |
-
-### Architecture and domain
-
-[`architecture/overview.md`](./architecture/overview.md) · [`architecture/inter-context-communication.md`](./architecture/inter-context-communication.md) · bounded contexts: [iam](./bounded-contexts/iam.md), [profiles](./bounded-contexts/profiles.md), [assets](./bounded-contexts/assets.md), [planning](./bounded-contexts/planning.md), [monitoring](./bounded-contexts/monitoring.md), [processing](./bounded-contexts/processing.md), [analytics](./bounded-contexts/analytics.md), [alert-management](./bounded-contexts/alert-management.md), [store-management](./bounded-contexts/store-management.md), [subscriptions](./bounded-contexts/subscriptions.md)
-
-### Behaviour, integrations, diagnostics
-
-| Area | Documents |
-|---|---|
-| Flows | [`flows/sequence-diagrams.md`](./flows/sequence-diagrams.md) (auth, password recovery, critical alert, offline sync, service request, checkout) |
-| Errors | [`errors/error-contract.md`](./errors/error-contract.md), [`errors/examples/`](./errors/examples) |
-| Security | [`security/authentication.md`](./security/authentication.md), [`security/security-reference.md`](./security/security-reference.md) |
-| Integrations | [SignalR hub](./integrations/signalr-alerts-hub.md) · [Stripe](./integrations/stripe.md) · [SMTP e-mail](./integrations/smtp-email.md) · [SMS/webhook/email alert channels](./integrations/sms-and-webhook-alerts.md) · [Cloudinary uploads](./integrations/cloudinary-file-storage.md) · [MQTT](./integrations/mqtt-broker.md) · [Edge API](./integrations/edge-api.md) · [AI providers](./integrations/ai-providers.md) · [Report generation](./integrations/report-generation.md) |
-| Diagnostics | [`diagnostics/BACKLOG_CROSSREFERENCE.md`](./diagnostics/BACKLOG_CROSSREFERENCE.md) (US01–US42, TS01–TS06), [`diagnostics/KNOWN_LIMITATIONS.md`](./diagnostics/KNOWN_LIMITATIONS.md) |
-| Schemas | [`schemas/requests.ts`](./schemas/requests.ts), [`schemas/responses.ts`](./schemas/responses.ts), [`schemas/openapi-notes.md`](./schemas/openapi-notes.md) |
-
-## Top five things that will bite you
-
-1. **Realtime** uses SignalR at `/hubs/alerts` (JWT via `?access_token=`; call `JoinStore` after every reconnect).
-2. **Store data is owner-only** (even Admins get 404 on others' stores); the actor is always the JWT user.
-3. **Dates need explicit offsets** (`…Z` or `±HH:mm`) and ranges are ≤ 31 days.
-4. **One error envelope** (`application/problem+json`, RFC 7807) for every 4xx/5xx, 401/403 included — normalise it in one interceptor.
-5. **Claims are refreshed server-side** — the API re-reads role/profile claims per request, and profile completion returns a new access token in `X-Refreshed-Token`; store it.
+## How to read the examples
+- JSON blocks under success and error headings were **captured from the local run** with synthetic data. Tokens and keys are redacted, and some long arrays are trimmed to the first items, so counts can exceed the entries shown.
+- Local providers: payments and file storage **disabled**, no SMTP or SMS, n8n pointed at an unreachable URL.
+- Anything marked "from code" (including SignalR event frames, Stripe webhooks, and a few success shapes) was **not** observed at runtime.
+- Angular and Dart snippets and `schemas/` are hand-written and were not compiled or schema-validated against the API.

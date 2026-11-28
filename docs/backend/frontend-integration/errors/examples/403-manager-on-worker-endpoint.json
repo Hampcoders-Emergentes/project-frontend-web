@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/workers/me"
+  },
+  "status": 403,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.4",
+    "title": "Forbidden",
+    "status": 403,
+    "detail": "This endpoint is reserved to worker accounts.",
+    "instance": "/api/v1/workers/me",
+    "traceId": "00-9831a0de0c4b1a1735d2df7a6214795d-a3b25e167692fb16-02",
+    "errorCode": "FORBIDDEN"
+  }
+}

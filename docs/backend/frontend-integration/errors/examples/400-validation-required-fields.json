@@ -1,0 +1,41 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/auth/sign-up"
+  },
+  "status": 400,
+  "headers": {
+    "Content-Type": "application/problem+json; charset=utf-8"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+    "title": "One or more validation errors occurred.",
+    "status": 400,
+    "detail": "The request is invalid.",
+    "instance": "/api/v1/auth/sign-up",
+    "errors": {
+      "Email": [
+        "REQUIRED"
+      ],
+      "Password": [
+        "REQUIRED"
+      ],
+      "PasswordConfirmation": [
+        "REQUIRED"
+      ]
+    },
+    "traceId": "00-0c98b4637db0a0386a9292282b1e9655-edbab8ef5b0f559b-02",
+    "errorMessages": {
+      "Email": [
+        "The Email field is required."
+      ],
+      "Password": [
+        "The Password field is required."
+      ],
+      "PasswordConfirmation": [
+        "The PasswordConfirmation field is required."
+      ]
+    },
+    "errorCode": "VALIDATION_FAILED"
+  }
+}

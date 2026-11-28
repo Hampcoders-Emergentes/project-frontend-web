@@ -1,0 +1,105 @@
+# Web integration guide (Angular)
+
+Illustrative code: it follows the verified contracts but has **not been compiled** against your project.
+Packages: `@microsoft/signalr`. Types: [schemas/typescript/models.ts](../schemas/typescript/models.ts).
+
+```ts
+export const environment = { apiBase: 'https://project-backend-api-production-94da4e71.up.railway.app' }; // dev: http://localhost:5055
+```
+
+## Session and interceptor
+```ts
+export function decodeClaims(jwt: string) {
+  const b64 = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+  const json = new TextDecoder().decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
+  const c = JSON.parse(json);
+  return { userId: c['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'],
+           role: c['access_role'], profileStatus: c['profileStatus'], exp: c['exp'] as number };
+}
+
+let refreshing$: Observable<string> | null = null;   // single flight: parallel refreshes revoke all sessions
+
+export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  const session = inject(SessionStore);
+  if (!req.url.startsWith(environment.apiBase)) return next(req);
+  const withToken = (t: string | null) => t ? req.clone({ setHeaders: { Authorization: `Bearer ${t}` } }) : req;
+
+  return next(withToken(session.accessToken)).pipe(
+    tap(ev => {
+      if (ev instanceof HttpResponse) {
+        const t = ev.headers.get('X-Refreshed-Token');
+        if (t) session.setAccessToken(t);
+      }
+    }),
+    catchError((err: HttpErrorResponse) => {
+      if (err.status !== 401 || req.url.includes('/api/v1/auth/')) return throwError(() => err);
+      refreshing$ ??= session.refresh().pipe(finalize(() => refreshing$ = null), shareReplay(1));
+      return refreshing$.pipe(
+        catchError(() => { session.signOutLocally(); return throwError(() => err); }), // refresh rejected (400/401/403): sign in again
+        switchMap(t => next(withToken(t))));
+    }));
+};
+```
+`session.refresh()` posts `{ refreshToken }` and stores **both** returned tokens.
+
+## Errors
+```ts
+const problem = err.error as ApiProblem;
+switch (problem?.errorCode) { /* see errors/error-contract.md */ }
+```
+For `responseType: 'blob'` requests the error body is a Blob: `JSON.parse(await err.error.text())`.
+
+## SignalR
+```ts
+const hub = new HubConnectionBuilder()
+  .withUrl(`${environment.apiBase}/hubs/alerts`, { accessTokenFactory: () => session.accessToken ?? '' })
+  .withAutomaticReconnect()
+  .build();
+
+let cursor = 0;
+const upsert = (a: Alert) => store.upsertIfNewer(a);     // compare a.sequence
+
+hub.on('ReceiveAlert', upsert);   // do NOT advance the cursor from pushes; only /changes does
+hub.on('PanelPauseChanged', p => panel.apply(p));
+hub.on('ShiftHandover', h => toast.handover(h));
+hub.on('ComplianceNotice', n => toast.compliance(n));
+
+async function sync(storeId: string) {
+  let more = true;
+  while (more) {
+    const r = await firstValueFrom(api.changes(storeId, cursor));
+    if (r.latestSequence < cursor) { cursor = await reloadActive(storeId); return; }
+    r.items.forEach(upsert); cursor = r.latestSequence; more = r.hasMore;
+  }
+}
+async function join(storeId: string) { await hub.invoke('JoinStore', storeId); await sync(storeId); }
+
+cursor = await reloadActive(storeId);          // GET alerts/active → latestSequence
+hub.onreconnected(() => join(storeId));
+await hub.start(); await join(storeId);
+hub.on('ReceiveAlertUpdated', upsert);        // acknowledge, assign, resolve, attached reports, repeats
+setInterval(() => sync(storeId), 30_000);      // safety net for missed pushes
+```
+An ongoing fault does not create new alerts: the existing one gets a higher `repeatCount` and a new `sequence`, which `sync` picks up.
+`withAutomaticReconnect` gives up after a few tries, so also handle `onclose` and restart.
+Unsubscribe and call `LeaveStore` when switching stores, and keep one cursor per store.
+
+## Recipes
+- **Download:** `http.get(url, { responseType: 'blob', observe: 'response' })`; build the filename yourself.
+- **Dates:** `date.toISOString()` is accepted, and server timestamps (7 fraction digits) can be sent back unchanged.
+- **Downloads:** read the file name from `Content-Disposition` (it is CORS-exposed).
+- **Query params:** use `HttpParams` with ISO `Z` values; a literal `+` offset must reach the server as `%2B`.
+- **Idempotency:** `crypto.randomUUID()` per user intent, reused for retries, on the 4 supported POSTs.
+- **Whitelisted bodies:** never send response-only members.
+
+## UI checklist
+- [ ] Validate 8–128 character passwords before sign-up and change-password (the server returns `PASSWORD_REJECTED` too)
+- [ ] Profile editing sends only changed members; show 400 `detail` inline
+- [ ] Show acknowledged alerts as "seen, not fixed" (they stay in `/alerts/active` until resolved); show `repeatCount` / `lastDetectedAtUtc` for ongoing faults
+- [ ] Stale banner when polling or the hub fails
+- [ ] `LOG_ONLY` warning (dispatches to such channels end `SKIPPED_UNCONFIGURED`)
+- [ ] Rename and delete for stores, areas, equipment, workers and technicians; show the 409 `errorCode` (what to remove first)
+- [ ] Profile photo: JPEG/PNG/WebP ≤ 5 MB, handle 413 and `UNSUPPORTED_FORMAT`
+- [ ] Treat `INSUFFICIENT_DATA` and `UNVERIFIED` as unknown, never as safe
+- [ ] Hide cancel and checkout where they would return 500
+- [ ] Payment history `amountDecimal` is in major units (e.g. `149.9`); format with `currency`

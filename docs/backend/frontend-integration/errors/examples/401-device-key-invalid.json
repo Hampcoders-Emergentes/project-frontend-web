@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/devices/me/heartbeat"
+  },
+  "status": 401,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+    "title": "Unauthorized",
+    "status": 401,
+    "detail": "A valid device key is required.",
+    "instance": "/api/v1/devices/me/heartbeat",
+    "traceId": "00-94975e93d8faadfce10a4bd63e6d0626-b5db0fa7f658e14a-02",
+    "errorCode": "UNAUTHENTICATED"
+  }
+}

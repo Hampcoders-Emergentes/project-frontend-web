@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "PATCH",
+    "path": "/api/v1/profiles/me/personal-data"
+  },
+  "status": 409,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "Profile 'prof-082bc0c8-3f77-429c-bad2-8c10dbe77a79' has invalid status. Expected 'Active', actual 'Incomplete'.",
+    "instance": "/api/v1/profiles/me/personal-data",
+    "traceId": "00-f4824141213687b1eb5fe0eebc64354e-6ea741d5e72a1061-02",
+    "errorCode": "CONFLICT"
+  }
+}

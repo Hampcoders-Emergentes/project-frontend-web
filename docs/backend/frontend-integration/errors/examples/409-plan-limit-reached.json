@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/stores"
+  },
+  "status": 409,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "The BASIC plan allows at most 1 stores. Upgrade the plan to add more.",
+    "instance": "/api/v1/stores",
+    "errorCode": "PLAN_LIMIT_REACHED",
+    "traceId": "00-7c851ed46d9c8b41b75c75338a73ba43-c6cde951c9fce250-02"
+  }
+}

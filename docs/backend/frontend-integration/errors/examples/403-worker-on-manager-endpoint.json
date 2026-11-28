@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/stores/store-ec1e31c3e4704ba6bee65434936a4236"
+  },
+  "status": 403,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.4",
+    "title": "Forbidden",
+    "status": 403,
+    "detail": "Worker accounts can only use the mobile worker endpoints.",
+    "instance": "/api/v1/stores/store-ec1e31c3e4704ba6bee65434936a4236",
+    "traceId": "00-102ab4e7a31e3766447b841b35170ccf-936646cb2d7a6d96-02",
+    "errorCode": "FORBIDDEN"
+  }
+}

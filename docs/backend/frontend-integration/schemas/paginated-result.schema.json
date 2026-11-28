@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Paginated results",
+  "oneOf": [
+    {
+      "title": "HierarchyPage",
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "pageSize": {
+          "type": "integer"
+        },
+        "hasMore": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "items",
+        "page",
+        "pageSize",
+        "hasMore"
+      ],
+      "not": {
+        "required": [
+          "totalCount"
+        ]
+      }
+    },
+    {
+      "title": "PagedResponse",
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "pageSize": {
+          "type": "integer"
+        },
+        "hasMore": {
+          "type": "boolean"
+        },
+        "totalCount": {
+          "type": "integer"
+        },
+        "totalPages": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "page",
+        "pageSize",
+        "hasMore",
+        "totalCount",
+        "totalPages"
+      ]
+    }
+  ]
+}

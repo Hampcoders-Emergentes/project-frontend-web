@@ -1,0 +1,22 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/alerts/alert-86cd08ac7acc0187f97a98fdcc512f9551917961074586ff896cf4325b5ca483/assign"
+  },
+  "status": 409,
+  "headers": {
+    "Content-Type": "application/problem+json; charset=utf-8"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "The alert is already resolved.",
+    "instance": "/api/v1/alerts/alert-86cd08ac7acc0187f97a98fdcc512f9551917961074586ff896cf4325b5ca483/assign",
+    "errorCode": "ALERT_ALREADY_RESOLVED",
+    "traceId": "00-5c033d4786a1bc075944577c505f6138-6b6af193d488ba75-02",
+    "alertId": "alert-86cd08ac7acc0187f97a98fdcc512f9551917961074586ff896cf4325b5ca483",
+    "resolvedAtUtc": "2026-11-27T20:54:30.910405Z",
+    "case": "/api/v1/alerts/alert-86cd08ac7acc0187f97a98fdcc512f9551917961074586ff896cf4325b5ca483"
+  }
+}

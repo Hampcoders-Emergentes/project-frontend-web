@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/stores"
+  },
+  "status": 401,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+    "title": "Unauthorized",
+    "status": 401,
+    "detail": "A valid access token is required.",
+    "instance": "/api/v1/stores",
+    "traceId": "00-18e672390b5eba653acdb6846181df8d-4bd51b49c1d310db-02",
+    "errorCode": "UNAUTHENTICATED"
+  }
+}

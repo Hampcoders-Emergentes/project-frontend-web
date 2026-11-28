@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/stores"
+  },
+  "status": 401,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+    "title": "Unauthorized",
+    "status": 401,
+    "detail": "The access token is invalid or has expired.",
+    "instance": "/api/v1/stores",
+    "traceId": "00-2750943ea9d2d3f845ca0b30cd91726d-4c33d15f6176acde-02",
+    "errorCode": "UNAUTHENTICATED"
+  }
+}

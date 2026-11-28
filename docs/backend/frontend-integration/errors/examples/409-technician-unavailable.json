@@ -1,0 +1,32 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/alerts/alert-86cd08ac7acc0187f97a98fdcc512f9551917961074586ff896cf4325b5ca483/assign"
+  },
+  "status": 409,
+  "headers": {
+    "Content-Type": "application/problem+json; charset=utf-8"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "The selected technician is unavailable. Choose one of the suggested alternatives.",
+    "instance": "/api/v1/alerts/alert-86cd08ac7acc0187f97a98fdcc512f9551917961074586ff896cf4325b5ca483/assign",
+    "errorCode": "TECHNICIAN_UNAVAILABLE",
+    "traceId": "00-751ae51f6abe6872d7e661002283ae8d-702a2cad1f7a25a9-02",
+    "technicianId": "tech-7349994828904cfbb441269ec0f5121e",
+    "alternatives": [
+      {
+        "technicianId": "tech-9edf26283b474dd2b000cb8c347484de",
+        "fullName": "Carlos Ramos",
+        "specialty": "ELECTRICAL",
+        "phone": "+51911222333",
+        "email": "carlos@example.com",
+        "company": "ElectroFix",
+        "isCertified": true,
+        "isAvailable": true
+      }
+    ]
+  }
+}

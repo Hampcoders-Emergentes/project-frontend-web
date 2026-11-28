@@ -1,0 +1,35 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/stores"
+  },
+  "status": 400,
+  "headers": {
+    "Content-Type": "application/problem+json; charset=utf-8"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+    "title": "One or more validation errors occurred.",
+    "status": 400,
+    "detail": "The request is invalid.",
+    "instance": "/api/v1/stores",
+    "errors": {
+      "$": [
+        "INVALID_FORMAT"
+      ],
+      "body": [
+        "REQUIRED"
+      ]
+    },
+    "traceId": "00-7e41b247a56513f119340c263647ea3f-fcf2c7c61b17c760-02",
+    "errorMessages": {
+      "$": [
+        "'b' is an invalid start of a property name. Expected a '\"'. Path: $ | LineNumber: 0 | BytePositionInLine: 1."
+      ],
+      "body": [
+        "The body field is required."
+      ]
+    },
+    "errorCode": "VALIDATION_FAILED"
+  }
+}

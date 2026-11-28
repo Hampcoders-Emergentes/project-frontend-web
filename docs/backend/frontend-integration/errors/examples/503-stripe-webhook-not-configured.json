@@ -1,0 +1,21 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/webhooks/stripe"
+  },
+  "status": 503,
+  "headers": {
+    "Content-Type": "application/problem+json; charset=utf-8",
+    "Retry-After": "30"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.6.4",
+    "title": "Service Unavailable",
+    "status": 503,
+    "detail": "The service is temporarily unavailable.",
+    "instance": "/api/v1/webhooks/stripe",
+    "traceId": "00-c5a7718617f65588a64423dd674329c5-1e6a4c87d37e06e0-02",
+    "retryAfterSeconds": 30,
+    "errorCode": "SERVICE_UNAVAILABLE"
+  }
+}

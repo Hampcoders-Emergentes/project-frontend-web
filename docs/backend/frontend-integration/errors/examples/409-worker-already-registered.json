@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/stores/store-ec1e31c3e4704ba6bee65434936a4236/workers"
+  },
+  "status": 409,
+  "headers": {
+    "Content-Type": "application/problem+json; charset=utf-8"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "A worker account already exists for DNI 45678912. The existing account was kept.",
+    "instance": "/api/v1/stores/store-ec1e31c3e4704ba6bee65434936a4236/workers",
+    "errorCode": "WORKER_ALREADY_REGISTERED",
+    "traceId": "00-184f42af9b143a2a868cb90457dd8a84-0a5b35da5eaf1b3d-02"
+  }
+}

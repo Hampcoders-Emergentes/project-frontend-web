@@ -1,36 +1,14 @@
-# Monitoring (service execution)
+# Electrical Monitoring (`ElectricalMonitoring/`)
 
-**Endpoints:** [`../api/monitoring/endpoints.md`](../api/monitoring/endpoints.md)
+**Aggregates:** `EquipmentDeviceBinding` (one equipment to one device in the same store), `EquipmentMeasurement` (unique per binding and `readingId`).
 
-## Responsibilities
+**Invariants:** finite values; capture time not after server time; an identical resend is a duplicate and a different payload is a conflict; stored precision is microseconds.
 
-Everything that happens **after** a technician is assigned: scheduled visit, arrival/start, evidence (before/during/after photos), technical report, components actually used, completion, cancellation/reassignment, no-show detection, reviews in both directions, and remote circuit (relay) toggling during the service.
+States computed on read:
+- Operational: `UNMONITORED`, `UNKNOWN`, `STALE`, `NORMAL`, `ANOMALY` (the telemetry view also has `DEVICE_UNVERIFIED`).
+- Risk, worst first: `CRITICAL_RISK`, `DISCONNECTED`, `WARNING`, `UNKNOWN`, `SAFE`. Stale data yields `DISCONNECTED` before any hazard check.
+  `CRITICAL_RISK`: active critical alert, critical last detection, leakage at or above the alert limit, overcurrent with PF below 0.7, or surface moisture.
+- Grid: `NO_DATA`, `NORMAL`, `WARNING`, `CRITICAL`.
 
-## Model
-
-| Element | Kind | Notes |
-|---|---|---|
-| `ServiceExecution` | Aggregate root | `ExecutionId` (`exec-…`), assignment/request ids, technician, owner, property, `EExecutionStatus`, schedule/start/complete timestamps, **recipe snapshot** (category, price, components, duration, warranty), priority flag, work log. |
-| `WorkPhoto` | Entity | Type (`Before`/`During`/`After`), provider id/URL, thumbnail, size, format, taken at. |
-| `ComponentUsageRecord` | Entity | Components reserved vs actually used (`delta`). |
-| `ServiceEvaluation` | Entity | Client → technician and technician → client reviews with rating + categories. |
-| `RelayActionRecord` | Entity | Circuit toggles performed during the service. |
-| `ServiceCancellationRequest` | Aggregate | Cancel/reassignment request. |
-
-## State machine
-
-`Notified → EnRoute → Arrived → InProgress → PendingReview → Completed`, or `Cancelled` from non-terminal states. `actions/start` moves to `InProgress`; `actions/complete` requires the evidence/report preconditions (otherwise **422**) and opens a review window (`EvaluationWindowOpened/Expired`).
-
-## Rules and invariants
-
-- Creating an execution is a back-office action (`Admin`, `SuperAdmin`, `FieldManager`); duplicates for the same assignment → 409.
-- Technician actions resolve the technician from the JWT claim `roleSubjectId`, so the token must be refreshed after profile completion; other callers get 401/403.
-- Work photos are limited in total and per type (400 `MaxWorkPhotos…Exceeded`).
-- Review ratings use fixed category sets (client review: `EEvaluationCategory`; technician review: `ETechnicianEvaluationCategory`). Reviews return `204`.
-- `extend-wait` lets the homeowner extend the technician wait window by N minutes (no-show tracking: `TechnicianNoShowDetected`, `NoShowAlertResponse` with options for the client).
-- Remote relay toggling inside a service uses the service's property and the IoT device in Processing (`iot/toggle-relay`); the physical command still follows the MQTT lifecycle.
-
-## Events
-
-Published: `ServiceExecutionCreated/Started/StatusChanged/Cancelled`, `ServiceCompleted` (→ `ServiceCompletedExternalEvent`), `WorkPhotoUploaded`, `TechnicalReportUpdated`, `ComponentsActuallyUsedRecorded`, `ClientReviewSubmitted`/`TechnicianReviewSubmitted`/`HomeownerReviewSubmitted`, `TechnicianNoShowDetected`, `ReassignmentRequested`, `CircuitToggleRequested/Recorded/ToggledRemotely`, `ServiceWaitTimeExtended`.
-Consumed: `CircuitToggleRequestedEvent`, `RelayCommandExecutedEvent` (Processing), `ActiveServiceAnomalyAlertedEvent` (log-only).
+**Publishes:** stages alerts in the same transaction through `IAlertIntakeFacade`.
+**API:** [telemetry](../api/monitoring/telemetry.md). Capture times up to 10 s ahead of the server are accepted; old single readings are stored without evaluation (KL-10).

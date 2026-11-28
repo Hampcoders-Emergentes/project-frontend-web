@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/stores"
+  },
+  "status": 415,
+  "headers": {
+    "Content-Type": "application/problem+json; charset=utf-8"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.16",
+    "title": "Unsupported Media Type",
+    "status": 415,
+    "detail": "The request content type is not supported.",
+    "instance": "/api/v1/stores",
+    "traceId": "00-7ee3dfd93a6f5b49fe1906082acfac4c-ddf25536c397e94a-02",
+    "errorCode": "UNSUPPORTED_MEDIA_TYPE"
+  }
+}

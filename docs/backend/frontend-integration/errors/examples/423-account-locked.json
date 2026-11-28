@@ -1,0 +1,21 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/auth/worker/sign-in"
+  },
+  "status": 423,
+  "headers": {
+    "Content-Type": "application/problem+json; charset=utf-8",
+    "Retry-After": "900"
+  },
+  "body": {
+    "type": "about:blank",
+    "title": "Client Error",
+    "status": 423,
+    "detail": "Too many failed attempts. Try again later.",
+    "instance": "/api/v1/auth/worker/sign-in",
+    "errorCode": "ACCOUNT_LOCKED",
+    "traceId": "00-75f954a8518158da8fe8c4287abb193f-1b1945ce71ffbf80-02",
+    "lockedUntilUtc": "2026-11-27T21:09:34.4231781Z"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/auth/refresh"
+  },
+  "status": 401,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+    "title": "Unauthorized",
+    "status": 401,
+    "detail": "Refresh token reuse detected",
+    "instance": "/api/v1/auth/refresh",
+    "traceId": "00-5b4a922d5d14c2c4cf977a2b3816fdc5-572ffee00d11536a-02",
+    "errorCode": "UNAUTHENTICATED"
+  }
+}

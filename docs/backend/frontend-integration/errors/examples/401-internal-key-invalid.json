@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/alerts/dispatch"
+  },
+  "status": 401,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+    "title": "Unauthorized",
+    "status": 401,
+    "detail": "A valid internal API key is required.",
+    "instance": "/api/v1/alerts/dispatch",
+    "traceId": "00-80e2636f47ca038a22685bfcb14c54cb-b4abef726dcb8d31-02",
+    "errorCode": "UNAUTHENTICATED"
+  }
+}

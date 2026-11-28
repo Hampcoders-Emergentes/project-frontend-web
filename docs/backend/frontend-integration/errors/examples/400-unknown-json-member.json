@@ -1,0 +1,35 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/stores"
+  },
+  "status": 400,
+  "headers": {
+    "Content-Type": "application/problem+json; charset=utf-8"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+    "title": "One or more validation errors occurred.",
+    "status": 400,
+    "detail": "The request is invalid.",
+    "instance": "/api/v1/stores",
+    "errors": {
+      "body": [
+        "REQUIRED"
+      ],
+      "$.ownerId": [
+        "UNKNOWN_MEMBER"
+      ]
+    },
+    "traceId": "00-70f18ca4d78cd5602642fea2705b687e-dcea2cf25ab34b66-02",
+    "errorMessages": {
+      "body": [
+        "The body field is required."
+      ],
+      "$.ownerId": [
+        "The JSON property 'ownerId' could not be mapped to any .NET member contained in type 'CreateStoreResource'."
+      ]
+    },
+    "errorCode": "VALIDATION_FAILED"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "DELETE",
+    "path": "/api/v1/stores"
+  },
+  "status": 405,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.6",
+    "title": "Method Not Allowed",
+    "status": 405,
+    "detail": "The HTTP method is not allowed on this resource.",
+    "instance": "/api/v1/stores",
+    "traceId": "00-19d4a213e16692b3f9421162f2e15fa7-c82229494b543eb7-02",
+    "errorCode": "METHOD_NOT_ALLOWED"
+  }
+}

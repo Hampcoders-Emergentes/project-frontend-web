@@ -1,34 +1,23 @@
-# IAM — Identity & Access Management
+# IAM (`IAM/`)
 
-**Endpoints:** [`../api/iam/endpoints.md`](../api/iam/endpoints.md)
+**Aggregates:** `User` (manager or worker, with `WorkerCredential` for workers), `RefreshToken`, `AuditLogEntry`.
 
-## Responsibilities
+**Invariants**
+- Public registration creates `Manager` only. Workers are created by the store owner.
+- Worker DNI: 8 digits, unique platform-wide. Weak PINs are rejected.
+- Only SHA-256 hashes of refresh and reset tokens are stored. A reset token lives 15 minutes and works once.
+- Worker tokens are confined to worker routes.
 
-Account lifecycle and credentials, JWT issuance, refresh-token rotation, password recovery, role-based access (`AccessRole`), staff account creation, the request-authorization middleware used by *every* context, and the per-store **audit log**.
+```mermaid
+stateDiagram-v2
+  [*] --> Active
+  Active --> Suspended: manager deactivates worker
+  Suspended --> Active: manager activates
+```
+`PendingVerification` exists in the enum; no code path sets it.
 
-## Model
+Worker credential: 5 wrong PINs lock it for 15 minutes; a PIN reset unlocks it at once.
 
-| Element | Kind | Notes |
-|---|---|---|
-| `User` | Aggregate root | `UserId` (`us-…`), `Email` VO (validated), `HashedPassword` VO (BCrypt), `AccessRole`, `EUserStatus`, password-reset secret hash + expiry. |
-| `RefreshToken` | Entity (own repository) | Stored **hashed**; single use; has expiry and used/revoked markers (reuse detection). |
-| `AuditLogEntry` | Aggregate | Append-only record of authenticated actions (see `security-reference.md`). |
-| `PasswordResetToken`, `Email`, `HashedPassword` | Value objects | Reset token valid once, 15 minutes. |
-
-## Rules and invariants
-
-- Public registration creates only `AccessRole.User`; staff roles (`Maker`, `Admin`, `FieldManager`, also `Admin`/`SuperAdmin`) come from `POST /staff-users` (Admin/SuperAdmin only).
-- Email unique; password 8–128 chars and confirmation must match.
-- Only `Active` users pass the middleware (`Suspended`/`PendingVerification` → 403 even with a valid token). Sign-in of an inactive account → 403 `InactiveAccountException`.
-- Refresh rotates the refresh token; reusing a consumed token is rejected (possible theft).
-- Password reset: `forgot-password` is non-enumerating (always 200); the reset secret exists only in memory/event and as a hash; a successful reset revokes sessions.
-- `GET /users/{id}` returns **only the caller's own user** (any other id → 403, even for Admin). `GET /users` (list) needs Admin/SuperAdmin.
-- JWT contains profile-derived claims only after a profile exists; refresh them with `refresh-claims`.
-
-## Events
-
-Published: `UserRegisteredEvent` (→ Profiles), `UserSignedInEvent`, `UserPasswordChangedEvent`, `PasswordResetRequestedEvent` (→ email), `StaffUserCreatedEvent`, `UserAccountActivatedEvent`, `UserAccountSuspendedEvent`. Consumed: none from other contexts (audit logging is middleware-driven).
-
-## Cross-context dependencies
-
-Provides `IIamContextFacade`; its middleware loads users for all contexts; the audit-log query asks StoreManagement (`IStoreAccessFacade`) whether the caller owns the store.
+**Events published:** `UserRegisteredEvent` (Profiles creates an incomplete profile), sign-in, password and status events, `WorkerProvisionedEvent`.
+**Consumes:** Store Assets ACL (ownership).
+**API:** [authentication](../api/iam/authentication.md), [users and workers](../api/iam/users-workers-audit.md). **Open defects:** KL-08 (no lockout or logout). KL-01 and KL-07 resolved; the KL-08 password length rule is resolved.

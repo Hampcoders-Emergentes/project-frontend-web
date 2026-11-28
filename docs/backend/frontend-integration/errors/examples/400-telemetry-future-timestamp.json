@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/devices/me/readings"
+  },
+  "status": 400,
+  "headers": {
+    "Content-Type": "application/problem+json; charset=utf-8"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+    "title": "Bad Request",
+    "status": 400,
+    "detail": "Invalid capture time.",
+    "instance": "/api/v1/devices/me/readings",
+    "errorCode": "VALIDATION_FAILED",
+    "traceId": "00-8b0506ba2335f316e8ba752fd599933e-a216f152b4cc2a16-02"
+  }
+}

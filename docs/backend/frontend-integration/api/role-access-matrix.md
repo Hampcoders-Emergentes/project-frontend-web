@@ -1,243 +1,222 @@
-# Role & access matrix
+# Role access matrix
 
-Roles are the `AccessRole` enum of the IAM user (`User`, `Admin`, `SuperAdmin`, `Maker`, `FieldManager`) and are carried in the JWT as `access_role` / `role` claims. The *business role* (`Technician`, `HomeOwner`, `Company`) comes from the completed profile (`businessRole` claim) and is enforced **inside** handlers (ownership checks), not by attributes.
+Real roles: `Manager`, `Worker`, `Admin`, `SuperAdmin` (shown as ADMIN). **`OWNER` and `TECHNICIAN` do not exist**: the owner is the manager who created the store, and technicians have no access. DEVICE is a machine credential, not a role.
 
-Legend: ✅ allowed by role attribute · 🔑 any authenticated active user (additional ownership rules apply — see notes) · ⚙️ machine key · — not allowed
+## UI capabilities
 
-| Method | URI | Public | Any JWT | Admin | SuperAdmin | Maker | FieldManager | Edge key |
-|---|---|---|---|---|---|---|---|---|
-| POST | `/api/v1/alerts/dispatch` | — | — | — | — | — | — | ⚙️ |
-| POST | `/api/v1/alerts/{alertId}/assign` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/alerts/{alertId}/resolve` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/anomalies` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/alerts` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/alerts/{alertId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/alerts/{alertId}/acknowledgement` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/alerts` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/alerts/active` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/analytics/consumption` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/analytics/consumption/report` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/consumption` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/analytics/cost-projection` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/stores/{storeId}/analytics/reports` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/analytics/reports/{reportId}/download` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/analytics/comparison` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/analytics/off-hours-consumption` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/analytics/opening-hours` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PUT | `/api/v1/stores/{storeId}/analytics/opening-hours` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PUT | `/api/v1/stores/{storeId}/analytics/budget` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/analytics/budget-status` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/maintenance/predictions` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/technician-metrics/{technicianId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/technician-metrics/{technicianId}/initialize-period` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/technicians/{technicianId}/component-types` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/technicians/{technicianId}/component-types/{typeId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/technicians/{technicianId}/component-types` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PUT | `/api/v1/technicians/{technicianId}/component-types/{typeId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| DELETE | `/api/v1/technicians/{technicianId}/component-types/{typeId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PATCH | `/api/v1/technicians/{technicianId}/component-types/{typeId}/activate` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PATCH | `/api/v1/technicians/{technicianId}/component-types/{typeId}/deactivate` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/technicians/{technicianId}/components` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/technicians/{technicianId}/components/{componentId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/technicians/{technicianId}/components` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PUT | `/api/v1/technicians/{technicianId}/components/{componentId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| DELETE | `/api/v1/technicians/{technicianId}/components/{componentId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/iot-devices` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/iot-devices` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/iot-devices/{id}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/iot-devices/stock/{id}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/iot-devices/my-stock` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/iot-devices` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/iot-devices/by-property/{propertyId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/iot-devices/by-status/{status}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/iot-devices/active-count/{ownerId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/iot-devices/{id}/assign/{propertyId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PUT | `/api/v1/iot-devices/{id}/install/{propertyId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PUT | `/api/v1/iot-devices/{id}/connection-status` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PUT | `/api/v1/iot-devices/{id}/maintenance` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PUT | `/api/v1/iot-devices/{id}/reinstall` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/iot-devices/{id}/decommission` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/homeowners/{ownerId}/properties` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/companies/{ownerId}/properties` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/homeowners/{ownerId}/properties` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/companies/{ownerId}/properties` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/homeowners/{ownerId}/properties/{propertyId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/companies/{ownerId}/properties/{propertyId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PATCH | `/api/v1/homeowners/{ownerId}/properties/{propertyId}/location` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PATCH | `/api/v1/companies/{ownerId}/properties/{propertyId}/location` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PATCH | `/api/v1/homeowners/{ownerId}/properties/{propertyId}/activate` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PATCH | `/api/v1/companies/{ownerId}/properties/{propertyId}/activate` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PATCH | `/api/v1/homeowners/{ownerId}/properties/{propertyId}/deactivate` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PATCH | `/api/v1/companies/{ownerId}/properties/{propertyId}/deactivate` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| DELETE | `/api/v1/homeowners/{ownerId}/properties/{propertyId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| DELETE | `/api/v1/companies/{ownerId}/properties/{propertyId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/homeowners/{ownerId}/properties/{propertyId}/photos/upload-url` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/companies/{ownerId}/properties/{propertyId}/photos/upload-url` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/homeowners/{ownerId}/properties/{propertyId}/photos` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/companies/{ownerId}/properties/{propertyId}/photos` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/homeowners/{ownerId}/properties/{propertyId}/main-photo` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/companies/{ownerId}/properties/{propertyId}/main-photo` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/homeowners/{ownerId}/property-portfolios` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/companies/{ownerId}/property-portfolios` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/homeowners/{ownerId}/property-portfolios/properties` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/companies/{ownerId}/property-portfolios/properties` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| DELETE | `/api/v1/homeowners/{ownerId}/property-portfolios/properties/{propertyId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| DELETE | `/api/v1/companies/{ownerId}/property-portfolios/properties/{propertyId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/technicians/{technicianId}/inventory` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/technicians/{technicianId}/inventory/stock-items` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PUT | `/api/v1/technicians/{technicianId}/inventory/{componentId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| DELETE | `/api/v1/technicians/{technicianId}/inventory/{componentId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/technicians/{technicianId}/inventory` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PATCH | `/api/v1/technicians/{technicianId}/inventory/{componentId}/increase` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PATCH | `/api/v1/technicians/{technicianId}/inventory/{componentId}/decrease` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/technicians/{technicianId}/inventory/stock-items` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/auth/sign-in` | ✅ | — | — | — | — | — | — |
-| POST | `/api/v1/auth/sign-up` | ✅ | — | — | — | — | — | — |
-| POST | `/api/v1/auth/refresh` | ✅ | — | — | — | — | — | — |
-| POST | `/api/v1/auth/refresh-claims` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/auth/forgot-password` | ✅ | — | — | — | — | — | — |
-| POST | `/api/v1/auth/reset-password` | ✅ | — | — | — | — | — | — |
-| POST | `/api/v1/auth/forgot-password` | ✅ | — | — | — | — | — | — |
-| POST | `/api/v1/auth/reset-password` | ✅ | — | — | — | — | — | — |
-| POST | `/api/v1/staff-users` | — | — | ✅ | ✅ | — | — | — |
-| GET | `/api/v1/stores/{storeId}/audit-logs` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/users/{id}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/users` | — | — | ✅ | ✅ | — | — | — |
-| PUT | `/api/v1/users/{id}/password` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/service-executions/{executionId}/actions/start` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/service-executions/{executionId}/actions/photos/upload-url` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/service-executions/{executionId}/actions/photos` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/service-executions/{executionId}/actions/components` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PUT | `/api/v1/service-executions/{executionId}/actions/report` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/service-executions/{executionId}/actions/complete` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/service-executions/{executionId}/actions/cancel` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/service-executions/{executionId}/actions/extend-wait` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/service-executions/{executionId}/actions/reviews/client` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/service-executions/{executionId}/actions/reviews/technician` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/service-executions/{executionId}/iot/toggle-relay` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/service-executions` | — | — | ✅ | ✅ | — | ✅ | — |
-| GET | `/api/v1/service-executions/{executionId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/service-executions/{executionId}/work-log` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/service-executions/technicians/{technicianId}/assigned` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/service-executions/homeowners/{homeownerId}/history` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/service-executions/technicians/{technicianId}/history` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/service-executions/homeowners/{homeownerId}/active` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/dispatch/assign-staff` | — | — | ✅ | ✅ | — | ✅ | — |
-| GET | `/api/v1/service-assignments/queue` | — | — | ✅ | ✅ | — | ✅ | — |
-| POST | `/api/v1/service-assignments/execute` | — | — | ✅ | ✅ | — | ✅ | — |
-| GET | `/api/v1/service-assignments/{assignmentId}/matching-details` | — | — | ✅ | — | — | — | — |
-| POST | `/api/v1/technicians/{technicianId}/catalog` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/technicians/{technicianId}/catalog` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/technicians/{technicianId}/catalog/recipes` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/technicians/{technicianId}/catalog/recipes/{recipeId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PATCH | `/api/v1/technicians/{technicianId}/catalog/recipes/{recipeId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| DELETE | `/api/v1/technicians/{technicianId}/catalog/recipes/{recipeId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/technicians/{technicianId}/catalog/recipes/{recipeId}/reactivate` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/service-requests/eligibility` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/service-requests` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/service-requests/{requestId}/property` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/service-requests/{requestId}/available-services` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/service-requests/{requestId}/recipe` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/service-requests/{requestId}/details` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/service-requests/{requestId}/confirm` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| DELETE | `/api/v1/service-requests/{requestId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/service-requests/{requestId}/installation-property` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/service-requests/{requestId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/suggestions` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PATCH | `/api/v1/suggestions/{suggestionId}/viewed` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/suggestions/{suggestionId}/accept` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/suggestions/{suggestionId}/dismiss` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/iot/devices/{deviceId}/status` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/iot/devices/{deviceId}/readings/recent` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/iot/devices/properties/{propertyId}/anomalies` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/iot/devices/{deviceId}/relay/history` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | ⚙️ |
-| POST | `/api/v1/iot/devices/anomalies/{anomalyId}/acknowledge` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/iot/devices/anomalies/{anomalyId}/force-resolve` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/iot/edge/readings` | — | — | — | — | — | — | ⚙️ |
-| POST | `/api/v1/iot/edge/sync-batch` | — | — | — | — | — | — | ⚙️ |
-| POST | `/api/v1/iot/edge/anomalies` | — | — | — | — | — | — | ⚙️ |
-| POST | `/api/v1/iot/edge/relay/acknowledge` | — | — | — | — | — | — | ⚙️ |
-| GET | `/api/v1/iot/edge/devices/{deviceId}/thresholds` | — | — | — | — | — | — | ⚙️ |
-| POST | `/api/v1/iot/devices/{deviceId}/relay` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/profiles/me/device-onboarding/analyze` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/profiles/me/device-onboarding/adjust` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/profiles/me` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/profiles/me/complete/technician` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/profiles/me/complete/homeowner` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/profiles/me/complete/company` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/profiles/me/status` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PATCH | `/api/v1/profiles/me/personal-data` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/profiles/me/picture` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PATCH | `/api/v1/profiles/me/technician` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PATCH | `/api/v1/profiles/me/homeowner` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/profiles/me/deactivate` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/profiles/me/reactivate` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/profiles/me/photo/upload-url` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PUT | `/api/v1/profiles/me/photo` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PUT | `/api/v1/profiles/{profileId}/thresholds` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| DELETE | `/api/v1/profiles/me/photo` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/staff-members` | — | — | ✅ | ✅ | — | — | — |
-| GET | `/api/v1/staff-members/{id}` | — | — | ✅ | ✅ | — | ✅ | — |
-| GET | `/api/v1/staff-members` | — | — | ✅ | ✅ | — | — | — |
-| PUT | `/api/v1/staff-members/{id}/zone` | — | — | ✅ | ✅ | — | — | — |
-| PUT | `/api/v1/staff-members/{id}/iot-certification` | — | — | ✅ | ✅ | — | — | — |
-| DELETE | `/api/v1/staff-members/{id}/iot-certification` | — | — | ✅ | ✅ | — | — | — |
-| PUT | `/api/v1/staff-members/{id}/deactivate` | — | — | ✅ | ✅ | — | — | — |
-| GET | `/api/v1/stores/{storeId}/compliance/checklists/template` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/stores/{storeId}/compliance/checklists` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/compliance/checklists` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/stores/{storeId}/equipment/{equipmentId}/certificates` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/equipment/{equipmentId}/certificates` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/compliance/expirations` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/compliance/score` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/stores/{storeId}/compliance/signature` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/compliance/signature` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/compliance/signature/image` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/stores/{storeId}/compliance/reports/generate` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/compliance/reports` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/compliance/reports/{reportId}/download` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/device-binding` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/device-binding` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/telemetry` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/measurements` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/thresholds` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PUT | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/thresholds` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/safety-status` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/shutdown-protocol` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PUT | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/shutdown-protocol` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/safety-guides/electrical-incident` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/stores/{storeId}/shifts/assignments` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/shifts/assignments` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| DELETE | `/api/v1/stores/{storeId}/shifts/assignments/{shiftId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/shifts/on-duty` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/stores/{storeId}/shifts/handover` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/shifts/handover` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/stores/{storeId}/panel/pause` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/panel/pause` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| DELETE | `/api/v1/stores/{storeId}/panel/pause` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/layout` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PUT | `/api/v1/stores/{storeId}/layout` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/dashboard-summary` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/notification-preferences` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| PUT | `/api/v1/stores/{storeId}/notification-preferences` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/risk-level` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/grid-status` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/sensors/connectivity` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/stores` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/stores/{storeId}/areas` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/areas` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/areas/{areaId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/stores/{storeId}/areas/{areaId}/equipment` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/contact-requests` | ✅ | — | — | — | — | — | — |
-| GET | `/api/v1/subscriptions/me` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/subscriptions/me/eligibility` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/subscriptions/me/payment-history` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| GET | `/api/v1/subscriptions/me/status-alert` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/subscriptions/checkout` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/subscriptions/me/cancel` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/subscriptions/me/portal` | — | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 | — |
-| POST | `/api/v1/webhooks/stripe` | ✅ | — | — | — | — | — | — |
+| Capability | Manager (Web) | Admin (back office) | Worker (Mobile) | Technician | Device |
+|---|---|---|---|---|---|
+| Sign in | email + password | email + password (seeded) | DNI + PIN | none | device key |
+| Stores, areas, equipment | create, read, rename, delete | own only | ❌ | ❌ | ❌ |
+| Thresholds, layout, protocols, devices | ✅ | own only | ❌ | ❌ | reads thresholds |
+| See active alerts | ✅ real-time | own only | ✅ own store, real-time + poll | ❌ | ❌ |
+| List areas and equipment | ✅ | own only | ✅ own store, read-only | ❌ | ❌ |
+| Acknowledge, assign, resolve | ✅ | own only | ❌ | ❌ | ❌ |
+| Report an anomaly | ✅ | own only | ✅ | ❌ | ❌ |
+| Shift handover | ✅ | own only | ✅ | ❌ | ❌ |
+| Safety status, protocol, guide, touch pause | ✅ | own only | ❌ | ❌ | ❌ |
+| Workers, shifts, technicians, certificates | ✅ | own only | ❌ | ❌ (record only) | ❌ |
+| Analytics, compliance, audit log | ✅ | own only | ❌ | ❌ | ❌ |
+| Subscription and Stripe | ✅ | ⚠️ | ❌ | ❌ | ❌ |
+| List users and demo leads | ❌ | ✅ | ❌ | ❌ | ❌ |
+| Send telemetry | ❌ | ❌ | ❌ | ❌ | ✅ |
+| SignalR (`/hubs/alerts`) | ✅ owned stores (`JoinStore`) | own stores | ✅ own store only (joined on connect) | ❌ | ❌ |
+
+No endpoint creates an Admin account.
+
+## Endpoint matrix
+
+² An admin passes authentication but store routes still require ownership (404 otherwise); subscription routes also need an eligible profile. ³ Read any user; password change is own account only.
+Anonymous routes accept any caller; with `X-Internal-Key` or `Stripe-Signature` routes, no user role grants access.
+
+### IAM
+
+| Endpoint | MANAGER | ADMIN | WORKER | DEVICE | No credential |
+|---|---|---|---|---|---|
+| `POST /api/v1/auth/sign-up` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `POST /api/v1/auth/sign-in` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `POST /api/v1/auth/refresh` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `POST /api/v1/auth/refresh-claims` | ✅ | ✅ | ❌ | ❌ | ❌ |
+| `POST /api/v1/auth/forgot-password` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `POST /api/v1/auth/reset-password` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `POST /api/v1/auth/worker/sign-in` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `GET /api/v1/users/{id}` | ✅ own | ✅³ | ❌ | ❌ | ❌ |
+| `GET /api/v1/users` | ❌ | ✅ | ❌ | ❌ | ❌ |
+| `PUT /api/v1/users/{id}/password` | ✅ own | ✅ own | ❌ | ❌ | ❌ |
+| `GET /api/v1/workers/me` | ❌ | ❌ | ✅ | ❌ | ❌ |
+| `POST /api/v1/stores/{storeId}/workers` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/workers` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `PUT /api/v1/stores/{storeId}/workers/{workerId}/pin` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/stores/{storeId}/workers/{workerId}/deactivation` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/stores/{storeId}/workers/{workerId}/activation` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `PATCH /api/v1/stores/{storeId}/workers/{workerId}` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `DELETE /api/v1/stores/{storeId}/workers/{workerId}` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/audit-logs` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+
+### Profiles
+
+| Endpoint | MANAGER | ADMIN | WORKER | DEVICE | No credential |
+|---|---|---|---|---|---|
+| `GET /api/v1/profiles/me` | ✅ | ✅ | ❌ | ❌ | ❌ |
+| `GET /api/v1/profiles/me/status` | ✅ | ✅ | ❌ | ❌ | ❌ |
+| `POST /api/v1/profiles/me/complete` | ✅ | ✅ | ❌ | ❌ | ❌ |
+| `PATCH /api/v1/profiles/me/personal-data` | ✅ | ✅ | ❌ | ❌ | ❌ |
+| `POST /api/v1/profiles/me/picture` | ✅ | ✅ | ❌ | ❌ | ❌ |
+| `POST /api/v1/profiles/me/photo/upload-url` | ✅ | ✅ | ❌ | ❌ | ❌ |
+| `PUT /api/v1/profiles/me/photo` | ✅ | ✅ | ❌ | ❌ | ❌ |
+| `DELETE /api/v1/profiles/me/photo` | ✅ | ✅ | ❌ | ❌ | ❌ |
+| `POST /api/v1/profiles/me/deactivate` | ✅ | ✅ | ❌ | ❌ | ❌ |
+| `POST /api/v1/profiles/me/reactivate` | ✅ | ✅ | ❌ | ❌ | ❌ |
+| `GET /api/v1/profiles/me/notification-channels` | ✅ | ✅ | ❌ | ❌ | ❌ |
+| `PUT /api/v1/profiles/me/notification-channels` | ✅ | ✅ | ❌ | ❌ | ❌ |
+
+### Subscriptions
+
+| Endpoint | MANAGER | ADMIN | WORKER | DEVICE | No credential |
+|---|---|---|---|---|---|
+| `GET /api/v1/subscriptions/plans` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `GET /api/v1/subscriptions/me` | ✅ | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/subscriptions/me/payment-history` | ✅ | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/subscriptions/me/status-alert` | ✅ | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/subscriptions/checkout` | ✅ | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/subscriptions/me/portal` | ✅ | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/subscriptions/me/cancel` | ✅ | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/contact-requests` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `GET /api/v1/contact-requests/{requestId}` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `GET /api/v1/contact-requests` | ❌ | ✅ | ❌ | ❌ | ❌ |
+| `POST /api/v1/webhooks/stripe` (Stripe only) | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+### Store management
+
+| Endpoint | MANAGER | ADMIN | WORKER | DEVICE | No credential |
+|---|---|---|---|---|---|
+| `POST /api/v1/stores` | ✅ | ✅ | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores` | ✅ | ✅ | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `PATCH /api/v1/stores/{storeId}` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `DELETE /api/v1/stores/{storeId}` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/stores/{storeId}/areas` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/areas` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/areas/{areaId}` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `PATCH /api/v1/stores/{storeId}/areas/{areaId}` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `DELETE /api/v1/stores/{storeId}/areas/{areaId}` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/stores/{storeId}/devices` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/devices` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/devices/{deviceId}` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/stores/{storeId}/devices/{deviceId}/key-rotation` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/stores/{storeId}/devices/{deviceId}/decommission` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/device-binding` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/device-binding` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `DELETE /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/device-binding` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/stores/{storeId}/shifts/assignments` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/shifts/assignments` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `DELETE /api/v1/stores/{storeId}/shifts/assignments/{shiftId}` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/shifts/on-duty` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/stores/{storeId}/shifts/handover` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/shifts/handover` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/workers/me/shift-handovers` | ❌ | ❌ | ✅ | ❌ | ❌ |
+| `POST /api/v1/stores/{storeId}/panel/pause` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/panel/pause` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `DELETE /api/v1/stores/{storeId}/panel/pause` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/safety-guides/electrical-incident` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/notification-channels` | ✅ | ✅ | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/notification-preferences` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `PUT /api/v1/stores/{storeId}/notification-preferences` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+
+### Assets
+
+| Endpoint | MANAGER | ADMIN | WORKER | DEVICE | No credential |
+|---|---|---|---|---|---|
+| `POST /api/v1/stores/{storeId}/areas/{areaId}/equipment` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/areas/{areaId}/equipment` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `PATCH /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `DELETE /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/thresholds` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `PUT /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/thresholds` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/layout` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `PUT /api/v1/stores/{storeId}/layout` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/safety-status` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/shutdown-protocol` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `PUT /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/shutdown-protocol` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+
+### Monitoring: telemetry and live views
+
+| Endpoint | MANAGER | ADMIN | WORKER | DEVICE | No credential |
+|---|---|---|---|---|---|
+| `POST /api/v1/devices/me/heartbeat` | ❌ | ❌ | ❌ | ✅ | ❌ |
+| `GET /api/v1/devices/me/thresholds` | ❌ | ❌ | ❌ | ✅ | ❌ |
+| `POST /api/v1/devices/me/readings` | ❌ | ❌ | ❌ | ✅ | ❌ |
+| `POST /api/v1/devices/me/readings/batch` | ❌ | ❌ | ❌ | ✅ | ❌ |
+| `GET /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/telemetry` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/measurements` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/risk-level` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/grid-status` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/sensors/connectivity` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/dashboard-summary` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+
+### Monitoring: alerts
+
+| Endpoint | MANAGER | ADMIN | WORKER | DEVICE | No credential |
+|---|---|---|---|---|---|
+| `GET /api/v1/stores/{storeId}/alerts` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/alerts/active` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/alerts/changes` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/alerts` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/alerts/{alertId}` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/alerts/{alertId}/acknowledgement` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/alerts/{alertId}/assign` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/alerts/{alertId}/resolve` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/anomalies` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/workers/me/alerts/active` | ❌ | ❌ | ✅ | ❌ | ❌ |
+| `GET /api/v1/workers/me/areas` | ❌ | ❌ | ✅ own store | ❌ | ❌ |
+| `GET /api/v1/workers/me/equipment` | ❌ | ❌ | ✅ own store | ❌ | ❌ |
+| `POST /api/v1/workers/me/anomaly-reports` | ❌ | ❌ | ✅ | ❌ | ❌ |
+| `POST /api/v1/alerts/dispatch` (X-Internal-Key only) | ❌ | ❌ | ❌ | ❌ | ❌ |
+| SignalR `/hubs/alerts` (+ `/negotiate`) | ✅ `JoinStore` owned stores | ⚠️² | ✅ own store, joined on connect | ❌ | ❌ |
+
+### Planning
+
+| Endpoint | MANAGER | ADMIN | WORKER | DEVICE | No credential |
+|---|---|---|---|---|---|
+| `POST /api/v1/stores/{storeId}/technicians` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/technicians` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `PUT /api/v1/stores/{storeId}/technicians/{technicianId}` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `PUT /api/v1/stores/{storeId}/technicians/{technicianId}/availability` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `DELETE /api/v1/stores/{storeId}/technicians/{technicianId}` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/stores/{storeId}/equipment/{equipmentId}/certificates` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/equipment/{equipmentId}/certificates` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/compliance/expirations` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/maintenance/predictions` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/analytics/opening-hours` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `PUT /api/v1/stores/{storeId}/analytics/opening-hours` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `PUT /api/v1/stores/{storeId}/analytics/budget` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/analytics/budget-status` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/analytics/off-hours-consumption` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+
+### Processing: analytics
+
+| Endpoint | MANAGER | ADMIN | WORKER | DEVICE | No credential |
+|---|---|---|---|---|---|
+| `GET /api/v1/stores/{storeId}/analytics/consumption` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/analytics/consumption/report` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/consumption` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/analytics/cost-projection` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/analytics/comparison` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/stores/{storeId}/analytics/reports` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/analytics/reports/{reportId}/download` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+
+### Processing: compliance
+
+| Endpoint | MANAGER | ADMIN | WORKER | DEVICE | No credential |
+|---|---|---|---|---|---|
+| `GET /api/v1/stores/{storeId}/compliance/checklists/template` | ✅ | ✅ | ❌ | ❌ | ❌ |
+| `POST /api/v1/stores/{storeId}/compliance/checklists` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/compliance/checklists` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/compliance/score` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/stores/{storeId}/compliance/reports/generate` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/compliance/reports` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/compliance/reports/{reportId}/download` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/stores/{storeId}/compliance/signature` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/compliance/signature` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/compliance/signature/image` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |

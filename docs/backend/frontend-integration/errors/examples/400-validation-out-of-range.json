@@ -1,0 +1,29 @@
+{
+  "request": {
+    "method": "PUT",
+    "path": "/api/v1/stores/store-ec1e31c3e4704ba6bee65434936a4236/areas/area-154473f775144d83a1d1b6982188a171/equipment/equipment-69f2ebdc433c4232bf5cca870f99514a/thresholds"
+  },
+  "status": 400,
+  "headers": {
+    "Content-Type": "application/problem+json; charset=utf-8"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+    "title": "One or more validation errors occurred.",
+    "status": 400,
+    "detail": "The request is invalid.",
+    "instance": "/api/v1/stores/store-ec1e31c3e4704ba6bee65434936a4236/areas/area-154473f775144d83a1d1b6982188a171/equipment/equipment-69f2ebdc433c4232bf5cca870f99514a/thresholds",
+    "errors": {
+      "DisconnectionThresholdMin": [
+        "OUT_OF_RANGE"
+      ]
+    },
+    "traceId": "00-d013dd037bea4e801138f001c21b57eb-297046c3abd3f3ed-02",
+    "errorMessages": {
+      "DisconnectionThresholdMin": [
+        "The field DisconnectionThresholdMin must be between 1 and 1440."
+      ]
+    },
+    "errorCode": "VALIDATION_FAILED"
+  }
+}

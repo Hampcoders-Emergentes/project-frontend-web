@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/auth/worker/sign-in"
+  },
+  "status": 401,
+  "headers": {
+    "Content-Type": "application/problem+json; charset=utf-8"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+    "title": "Unauthorized",
+    "status": 401,
+    "detail": "Invalid DNI or PIN.",
+    "instance": "/api/v1/auth/worker/sign-in",
+    "errorCode": "UNAUTHENTICATED",
+    "traceId": "00-b9bff784fc7b953d0aec420c043e35a3-89ded1c6c9c5ba3a-02"
+  }
+}

@@ -1,0 +1,333 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Alert",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "bindingId": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "readingId": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "equipmentId": {
+      "type": "string"
+    },
+    "anomalyType": {
+      "type": "string",
+      "enum": [
+        "CURRENT_LEAKAGE",
+        "OVERCURRENT",
+        "VOLTAGE_SAG",
+        "SHORT_CIRCUIT_RISK",
+        "OVERVOLTAGE",
+        "OVERCONSUMPTION",
+        "LOW_POWER_FACTOR",
+        "ABNORMAL_FREQUENCY",
+        "CONNECTION_LOST",
+        "UNUSUAL_CONSUMPTION",
+        "MOISTURE_HAZARD",
+        "MANUAL_REPORT"
+      ]
+    },
+    "detectionSeverity": {
+      "type": "string",
+      "enum": [
+        "Low",
+        "Medium",
+        "High",
+        "Critical"
+      ]
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "CRITICAL",
+        "NON_CRITICAL"
+      ]
+    },
+    "capturedAtUtc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "createdAtUtc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "OPEN",
+        "ACKNOWLEDGED",
+        "ASSIGNED",
+        "RESOLVED"
+      ]
+    },
+    "acknowledgedByUserId": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "acknowledgedAtUtc": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "isCriticalLeakage": {
+      "type": "boolean"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "TELEMETRY",
+        "MANUAL_REPORT"
+      ]
+    },
+    "reportCategory": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "ABNORMAL_NOISE",
+            "SPARKS",
+            "BURNING_SMELL",
+            "OVERHEATING",
+            "FLICKERING_LIGHTS",
+            "SMOKE",
+            "OTHER"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "description": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reportedBy": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "workerCode": {
+              "type": "string"
+            },
+            "workerName": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "workerCode",
+            "workerName"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "onDutyWorker": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "workerCode": {
+              "type": "string"
+            },
+            "workerName": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "workerCode",
+            "workerName"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "assignedTechnicianId": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "assignedTechnicianName": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "assignedByUserId": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "assignedAtUtc": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "resolvedByUserId": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "resolvedAtUtc": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "resolutionNotes": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "sequence": {
+      "type": "integer"
+    },
+    "repeatCount": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Later detections of the same condition folded into this active alert during the cooldown."
+    },
+    "lastDetectedAtUtc": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Capture time of the latest folded detection; null when there has been none."
+    },
+    "attachedReports": {
+      "type": "array",
+      "description": "Further staff reports attached to a manual incident, oldest first.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "category": { "type": "string" },
+          "description": { "type": "string" },
+          "reportedBy": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "workerCode": { "type": "string" }, "workerName": { "type": "string" } },
+                "required": ["workerCode", "workerName"]
+              },
+              { "type": "null" }
+            ]
+          },
+          "reportedAtUtc": { "type": "string", "format": "date-time" }
+        },
+        "required": ["category", "description", "reportedBy", "reportedAtUtc"]
+      }
+    }
+  },
+  "required": [
+    "id",
+    "bindingId",
+    "readingId",
+    "equipmentId",
+    "anomalyType",
+    "detectionSeverity",
+    "severity",
+    "capturedAtUtc",
+    "createdAtUtc",
+    "status",
+    "acknowledgedByUserId",
+    "acknowledgedAtUtc",
+    "isCriticalLeakage",
+    "source",
+    "reportCategory",
+    "description",
+    "reportedBy",
+    "onDutyWorker",
+    "assignedTechnicianId",
+    "assignedTechnicianName",
+    "assignedByUserId",
+    "assignedAtUtc",
+    "resolvedByUserId",
+    "resolvedAtUtc",
+    "resolutionNotes",
+    "sequence",
+    "repeatCount",
+    "lastDetectedAtUtc",
+    "attachedReports"
+  ]
+}

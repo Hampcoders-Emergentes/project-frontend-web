@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/devices/me/readings"
+  },
+  "status": 409,
+  "headers": {
+    "Content-Type": "application/problem+json; charset=utf-8"
+  },
+  "body": {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "Conflicting device link or reading identity.",
+    "instance": "/api/v1/devices/me/readings",
+    "errorCode": "CONFLICT",
+    "traceId": "00-314e8dbed0935109bd20ec474f04d4a9-ed9325b6f1df48e6-02"
+  }
+}

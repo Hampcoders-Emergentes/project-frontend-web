@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DeviceReading (request)",
+  "type": "object",
+  "properties": {
+    "readingId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "voltage": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000
+    },
+    "current": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "powerFactor": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "frequency": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "source": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "EdgeDevice",
+            "EdgeBufferReplay",
+            "EDGE"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "deviceId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 36
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "leakageCurrentAmps": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "relativeHumidityPercent": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "panelSurfaceMoistureDetected": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "readingId",
+    "timestamp",
+    "voltage",
+    "current",
+    "powerFactor",
+    "frequency"
+  ]
+}

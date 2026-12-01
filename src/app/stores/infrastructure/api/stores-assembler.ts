@@ -1,4 +1,4 @@
-import type { ElectricalThresholds, ShutdownProtocol } from '@stores/domain/model/equipment-safety';
+import type { ElectricalThresholds, SafetyState, SafetyStatus, ShutdownProtocol } from '@stores/domain/model/equipment-safety';
 import type { OnDutyStaff, ShiftAssignment } from '@stores/domain/model/shift-roster';
 import type { Area, DeviceBinding, Equipment, Store } from '@stores/domain/model/store-hierarchy';
 import { type StoreLayout, toLayoutRiskLevel } from '@stores/domain/model/store-layout';
@@ -8,11 +8,14 @@ import type {
   EquipmentResponse,
   EquipmentThresholdsResponse,
   OnDutyStaffResponse,
+  SafetyStatusResponse,
   ShutdownProtocolResponse,
   StaffShiftResponse,
   StoreLayoutResponse,
   StoreResponse,
 } from '@stores/infrastructure/api/stores-resources';
+
+const SAFETY_STATES: readonly SafetyState[] = ['SAFE_TO_CLEAN', 'ENERGIZED', 'HAZARD', 'UNVERIFIED'];
 
 /** Maps store-management resources to stores domain models. */
 export const StoresAssembler = {
@@ -69,6 +72,32 @@ export const StoresAssembler = {
       emergencyIsolationSteps: resource.emergencyIsolationSteps,
       safeToCleanRule: { ...resource.isSafeToCleanRule },
       updatedAt: resource.updatedAtUtc === null ? null : new Date(resource.updatedAtUtc),
+    };
+  },
+
+  toSafetyStatus(resource: SafetyStatusResponse): SafetyStatus {
+    const reading = resource.lastReading;
+    return {
+      status: SAFETY_STATES.find((state) => state === resource.status) ?? 'UNVERIFIED',
+      isSafeToClean: resource.isSafeToClean === true,
+      reasons: resource.reasons,
+      activeCriticalAlerts: resource.activeCriticalAlerts,
+      lastReading:
+        reading === null
+          ? null
+          : {
+              capturedAt: new Date(reading.capturedAtUtc),
+              voltage: reading.voltage,
+              current: reading.current,
+              powerFactor: reading.powerFactor,
+              frequency: reading.frequency,
+              activePowerKw: reading.activePowerKw,
+              leakageCurrentAmps: reading.leakageCurrentAmps,
+              detectedAnomalyType: reading.detectedAnomalyType,
+              detectedSeverity: reading.detectedSeverity,
+            },
+      rule: { ...resource.rule },
+      evaluatedAt: new Date(resource.evaluatedAtUtc),
     };
   },
 

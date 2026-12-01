@@ -10,6 +10,7 @@ import type {
   ElectricalThresholds,
   ThresholdValues,
   SafeToCleanRule,
+  SafetyStatus,
   ShutdownProtocol,
 } from '@stores/domain/model/equipment-safety';
 import type { OnDutyStaff, ShiftAssignment, ShiftDraft, ShiftHandover } from '@stores/domain/model/shift-roster';
@@ -29,6 +30,7 @@ import type {
   EquipmentResponse,
   EquipmentThresholdsResponse,
   OnDutyStaffResponse,
+  SafetyStatusResponse,
   ShutdownProtocolResponse,
   StaffShiftResponse,
   StoreLayoutResponse,
@@ -142,6 +144,12 @@ export class StoresApi
     return this.api
       .put<EquipmentThresholdsResponse>(this.equipmentPath(storeId, areaId, equipmentId, 'thresholds'), body)
       .pipe(map(StoresAssembler.toThresholds));
+  }
+
+  getSafetyStatus(storeId: string, areaId: string, equipmentId: string): Observable<SafetyStatus> {
+    return this.api
+      .get<SafetyStatusResponse>(this.equipmentPath(storeId, areaId, equipmentId, 'safety-status'))
+      .pipe(map(StoresAssembler.toSafetyStatus));
   }
 
   getShutdownProtocol(storeId: string, areaId: string, equipmentId: string): Observable<ShutdownProtocol> {

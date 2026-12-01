@@ -4,6 +4,7 @@ import type {
   ElectricalThresholds,
   ThresholdValues,
   SafeToCleanRule,
+  SafetyStatus,
   ShutdownProtocol,
 } from '@stores/domain/model/equipment-safety';
 import type { LayoutChanges, StoreLayout } from '@stores/domain/model/store-layout';
@@ -31,6 +32,15 @@ export class UpdateEquipmentThresholdUseCase {
 
   execute(storeId: string, areaId: string, equipmentId: string, thresholds: ThresholdValues): Observable<ElectricalThresholds> {
     return this.safety.updateThresholds(storeId, areaId, equipmentId, thresholds);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class GetSafetyStatusUseCase {
+  private readonly safety = inject(EquipmentSafetyPort);
+
+  execute(storeId: string, areaId: string, equipmentId: string): Observable<SafetyStatus> {
+    return this.safety.getSafetyStatus(storeId, areaId, equipmentId);
   }
 }
 

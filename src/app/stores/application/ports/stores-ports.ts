@@ -4,6 +4,7 @@ import type {
   ElectricalThresholds,
   ThresholdValues,
   SafeToCleanRule,
+  SafetyStatus,
   ShutdownProtocol,
 } from '@stores/domain/model/equipment-safety';
 import type { OnDutyStaff, ShiftAssignment, ShiftDraft, ShiftHandover } from '@stores/domain/model/shift-roster';
@@ -50,6 +51,7 @@ export abstract class EquipmentSafetyPort {
     equipmentId: string,
     thresholds: ThresholdValues,
   ): Observable<ElectricalThresholds>;
+  abstract getSafetyStatus(storeId: string, areaId: string, equipmentId: string): Observable<SafetyStatus>;
   abstract getShutdownProtocol(storeId: string, areaId: string, equipmentId: string): Observable<ShutdownProtocol>;
   abstract updateShutdownProtocol(
     storeId: string,

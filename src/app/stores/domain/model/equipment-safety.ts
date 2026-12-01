@@ -94,3 +94,43 @@ export function isValidStepList(steps: readonly string[]): boolean {
     filled.length <= SHUTDOWN_PROTOCOL_LIMITS.maxSteps
   );
 }
+
+export type SafetyState = 'SAFE_TO_CLEAN' | 'ENERGIZED' | 'HAZARD' | 'UNVERIFIED';
+
+/** Latest reading behind a safety evaluation. */
+export interface SafetyReading {
+  readonly capturedAt: Date;
+  readonly voltage: number | null;
+  readonly current: number | null;
+  readonly powerFactor: number | null;
+  readonly frequency: number | null;
+  readonly activePowerKw: number | null;
+  readonly leakageCurrentAmps: number | null;
+  readonly detectedAnomalyType: string | null;
+  readonly detectedSeverity: string | null;
+}
+
+/** Safe-to-clean evaluation of an equipment (US11). */
+export interface SafetyStatus {
+  readonly status: SafetyState;
+  readonly isSafeToClean: boolean;
+  readonly reasons: readonly string[];
+  readonly activeCriticalAlerts: number;
+  readonly lastReading: SafetyReading | null;
+  readonly rule: SafeToCleanRule;
+  readonly evaluatedAt: Date;
+}
+
+/** An evaluation received longer ago than this is no longer presented as safe. */
+export const SAFETY_CONFIRMATION_MAX_AGE_MS = 45_000;
+
+/**
+ * The state that may be presented. `SAFE_TO_CLEAN` requires the status and the flag to agree on a
+ * recently received evaluation (`confirmed`); anything doubtful is `UNVERIFIED`.
+ */
+export function presentableSafetyState(safety: SafetyStatus, confirmed: boolean): SafetyState {
+  if (safety.status !== 'SAFE_TO_CLEAN') {
+    return safety.status;
+  }
+  return safety.isSafeToClean && confirmed ? 'SAFE_TO_CLEAN' : 'UNVERIFIED';
+}

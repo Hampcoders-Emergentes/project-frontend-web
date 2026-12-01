@@ -65,6 +65,26 @@ export interface UpdateShutdownProtocolRequest {
   isSafeToCleanRule: SafeToCleanRuleResponse;
 }
 
+export interface SafetyStatusResponse {
+  status: string;
+  isSafeToClean: boolean;
+  reasons: string[];
+  activeCriticalAlerts: number;
+  lastReading: {
+    capturedAtUtc: string;
+    voltage: number | null;
+    current: number | null;
+    powerFactor: number | null;
+    frequency: number | null;
+    activePowerKw: number | null;
+    leakageCurrentAmps: number | null;
+    detectedAnomalyType: string | null;
+    detectedSeverity: string | null;
+  } | null;
+  rule: SafeToCleanRuleResponse;
+  evaluatedAtUtc: string;
+}
+
 export interface EquipmentLayoutResponse {
   equipmentId: string;
   name: string;

@@ -1,7 +1,8 @@
 import { computed, DestroyRef, inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { auditTime, type Observable, type Subscription } from 'rxjs';
+import { type Observable, type Subscription } from 'rxjs';
 import { AsyncResource, MutationState } from '@shared/application/async-resource';
+import { toAppError } from '@shared/application/app-error';
 import type { Page } from '@shared/application/page';
 import { PageVisibilityPort, pollWhileVisible } from '@shared/application/polling';
 import {
@@ -16,7 +17,6 @@ import { AlertStreamPort, AlertsPort } from '@alerts/application/ports/alerts.po
 import {
   AcknowledgeAlertUseCase,
   AssignAlertUseCase,
-  GetActiveAlertsUseCase,
   GetAlertDetailUseCase,
   GetAlertDeliveriesUseCase,
   GetAlertHistoryUseCase,
@@ -35,7 +35,6 @@ export const ACTIVE_ALERTS_POLL_MS = 30_000;
 @Injectable({ providedIn: 'root' })
 export class AlertsStore {
   private readonly visibility = inject(PageVisibilityPort);
-  private readonly activeUseCase = inject(GetActiveAlertsUseCase);
   private readonly syncActiveUseCase = inject(SyncActiveAlertsUseCase);
   private readonly historyUseCase = inject(GetAlertHistoryUseCase);
   private readonly detailUseCase = inject(GetAlertDetailUseCase);
@@ -58,6 +57,7 @@ export class AlertsStore {
 
   private readonly stream = inject(AlertStreamPort);
   private storeId: string | null = null;
+  private refreshSubscription: Subscription | null = null;
   private lastHistory: { filter: AlertHistoryFilter; page: number } | null = null;
 
   constructor() {
@@ -70,11 +70,12 @@ export class AlertsStore {
         this.selected.patch((current) => current.sequence < alert.sequence ? alert : current);
       }
     });
-    this.stream.received$.pipe(auditTime(1000), takeUntilDestroyed(destroyRef)).subscribe(() => this.refreshActive());
     this.stream.reconnected$.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => this.refreshActive());
+    destroyRef.onDestroy(() => this.refreshSubscription?.unsubscribe());
   }
 
   watchActive(storeId: string): Subscription {
+    this.refreshSubscription?.unsubscribe();
     this.storeId = storeId;
     this.loadEquipment(storeId);
     return this.active.follow(
@@ -161,8 +162,19 @@ export class AlertsStore {
   }
 
   private refreshActive(): void {
-    if (this.storeId !== null) {
-      this.active.load(this.storeId, this.activeUseCase.execute(this.storeId));
-    }
+    const storeId = this.storeId;
+    if (storeId === null || this.active.key() !== storeId) return;
+    this.refreshSubscription?.unsubscribe();
+    this.refreshSubscription = this.syncActiveUseCase.execute(storeId, this.active.data()).subscribe({
+      next: (active) => {
+        if (this.storeId === storeId && this.active.key() === storeId
+          && (this.active.data()?.latestSequence ?? -1) <= active.latestSequence) {
+          this.active.accept(storeId, active);
+        }
+      },
+      error: (error: unknown) => {
+        if (this.storeId === storeId && this.active.key() === storeId) this.active.reject(storeId, toAppError(error));
+      },
+    });
   }
 }

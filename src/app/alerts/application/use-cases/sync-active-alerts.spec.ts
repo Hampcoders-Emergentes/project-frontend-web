@@ -14,7 +14,7 @@ function alert(id: string, sequence: number): Alert {
     status: 'OPEN',
     source: 'TELEMETRY',
     capturedAt: new Date('2026-03-14T15:30:00Z'),
-    createdAt: new Date('2026-03-14T15:30:00Z'),
+    createdAt: new Date(Date.parse('2026-03-14T15:30:00Z') + sequence * 1000),
     isCriticalLeakage: false,
     reportCategory: null,
     description: null,
@@ -36,9 +36,9 @@ function alert(id: string, sequence: number): Alert {
 
 const current: ActiveAlerts = {
   generatedAt: new Date('2026-03-14T15:00:00Z'),
-  openCritical: 1,
+  openCritical: 0,
   openNonCritical: 1,
-  hasCriticalLeakage: true,
+  hasCriticalLeakage: false,
   latestSequence: 10,
   items: [alert('a1', 10)],
 };
@@ -63,28 +63,27 @@ describe('SyncActiveAlertsUseCase', () => {
     expect(port.getChanges).not.toHaveBeenCalled();
   });
 
-  it('reads changes then reconciles authoritative counts from the active endpoint', () => {
+  it('merges changes into the complete active list without rereading every page', () => {
     port.getChanges.mockReturnValue(
       of<AlertChanges>({ items: [alert('a2', 11)], latestSequence: 11, hasMore: false }),
     );
-    const refreshed = { ...current, latestSequence: 11, items: [alert('a2', 11), alert('a1', 10)] };
-    port.getActive.mockReturnValue(of(refreshed));
     let result: ActiveAlerts | undefined;
     sync.execute('store-1', current).subscribe((value) => (result = value));
     expect(port.getChanges).toHaveBeenCalledWith('store-1', 10);
-    expect(port.getActive).toHaveBeenCalledWith('store-1');
+    expect(port.getActive).not.toHaveBeenCalled();
     expect(result?.items.map((item) => item.id)).toEqual(['a2', 'a1']);
     expect(result?.latestSequence).toBe(11);
+    expect(result?.openNonCritical).toBe(2);
   });
 
   it('follows pages while hasMore is true', () => {
     port.getChanges
       .mockReturnValueOnce(of<AlertChanges>({ items: [alert('a2', 11)], latestSequence: 11, hasMore: true }))
       .mockReturnValueOnce(of<AlertChanges>({ items: [alert('a3', 12)], latestSequence: 12, hasMore: false }));
-    port.getActive.mockReturnValue(of({ ...current, latestSequence: 12, items: [alert('a3', 12), alert('a2', 11), alert('a1', 10)] }));
     let result: ActiveAlerts | undefined;
     sync.execute('store-1', current).subscribe((value) => (result = value));
     expect(port.getChanges).toHaveBeenNthCalledWith(2, 'store-1', 11);
+    expect(port.getActive).not.toHaveBeenCalled();
     expect(result?.items.map((item) => item.id)).toEqual(['a3', 'a2', 'a1']);
     expect(result?.latestSequence).toBe(12);
   });

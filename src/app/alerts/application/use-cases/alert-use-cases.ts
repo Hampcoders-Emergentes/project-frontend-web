@@ -40,8 +40,7 @@ export class SyncActiveAlertsUseCase {
       expand((page) => (page.hasMore ? this.alerts.getChanges(storeId, page.latestSequence) : EMPTY)),
       toArray(),
       switchMap((pages) => {
-        if (pages.some((page) => page.latestSequence < cursor || page.items.length > 0)) {
-          // The active endpoint owns the store-wide counters, regardless of its current item limit.
+        if (pages.some((page) => page.latestSequence < cursor)) {
           return this.alerts.getActive(storeId);
         }
         return of(pages.reduce((active, page) => mergeAlertChanges(active, page), current));

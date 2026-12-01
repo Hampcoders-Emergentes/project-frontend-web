@@ -1,5 +1,13 @@
 {
   "alerts": {
+    "photos": {
+      "title": "Report photos",
+      "alt": "Report photo {{number}}, uploaded {{date}}",
+      "opensNewTab": "Opens the full image in a new tab",
+      "openFull": "Open the full image",
+      "unavailable": "This photo cannot be shown right now.",
+      "reload": "Reload photos"
+    },
     "onDuty": { "title": "On-duty worker", "hint": "Complete or correct who was on duty when the alert occurred.", "code": "Worker code", "name": "Worker name", "save": "Save on-duty worker" },
     "actions": {
       "acknowledge": "Acknowledge",
@@ -421,6 +429,21 @@
   },
   "iam": {
     "profile": {
+      "photo": {
+        "title": "Profile photo",
+        "alt": "Your profile photo",
+        "none": "No photo",
+        "choose": "Upload a photo",
+        "change": "Change photo",
+        "hint": "JPEG, PNG or WebP, up to 5 MB.",
+        "remove": "Remove photo",
+        "removeConfirm": "Your profile photo will be deleted.",
+        "problems": {
+          "empty": "The file is empty.",
+          "format": "Choose a JPEG, PNG or WebP image.",
+          "size": "The image is larger than 5 MB."
+        }
+      },
       "title": "My profile", "incomplete": "Complete your personal details to activate the profile.", "saved": "Profile saved.",
       "complete": "Complete profile", "invalid": "Review the fields: you must be at least 18 and complete all required details.",
       "channelsTitle": "Preferred channel", "primaryChannel": "Primary channel", "fallbackChannel": "Fallback channel", "noFallback": "No fallback",
@@ -1018,6 +1041,93 @@
       },
       "formTitle": "Create your first store",
       "formHint": "You can add more stores later from this page."
+    }
+  },
+  "subscriptions": {
+    "title": "Subscription",
+    "unknown": "Unknown",
+    "current": {
+      "title": "Current plan",
+      "billingCycle": "Billing cycle",
+      "periodEnd": "Current period ends",
+      "endsOn": "Premium ends on",
+      "cancellationScheduled": "Cancellation is scheduled. You keep Premium until the end of the paid period.",
+      "gracePeriod": "A payment failed. Update your payment method in the billing portal to keep Premium.",
+      "gracePeriodEnds": "You have until {{date}}."
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "GRACE_PERIOD": "Payment pending",
+      "CANCELLED_PENDING": "Cancellation pending",
+      "DEGRADED": "Limited"
+    },
+    "cycle": {
+      "MONTHLY": "Monthly",
+      "ANNUAL": "Annual"
+    },
+    "plans": {
+      "title": "Plans",
+      "names": {
+        "BASIC": "Basic",
+        "PREMIUM": "Premium",
+        "ENTERPRISE": "Enterprise"
+      },
+      "currentPlan": "Your plan",
+      "perMonth": "{{price}} per store, per month",
+      "perYear": "{{price}} per store, per year",
+      "salesOnly": "Not sold online. Contact sales.",
+      "priceUnavailable": "Price not available",
+      "stores": "Stores: up to {{count}}",
+      "unlimitedStores": "Unlimited stores",
+      "equipment": "Equipment per store: up to {{count}}",
+      "unlimitedEquipment": "Unlimited equipment",
+      "sensors": "Sensors per store: up to {{count}}",
+      "unlimitedSensors": "Unlimited sensors"
+    },
+    "actions": {
+      "upgrade": "Upgrade to Premium",
+      "redirecting": "Opening…",
+      "manageBilling": "Manage billing",
+      "cancel": "Cancel subscription"
+    },
+    "checkout": {
+      "hint": "You will pay on the secure Stripe page. ElectroLink never receives your card details.",
+      "cancelled": "Checkout was cancelled. Your plan has not changed.",
+      "confirming": "Confirming your payment…",
+      "confirmed": "Premium is active.",
+      "pending": "Your payment is still processing. The plan changes once it is confirmed.",
+      "checkAgain": "Check again"
+    },
+    "cancel": {
+      "description": "You keep Premium until the end of the paid period.",
+      "reason": "Reason",
+      "feedback": "Comments (optional)",
+      "keep": "Keep subscription",
+      "confirm": "Confirm cancellation",
+      "done": "Cancellation scheduled."
+    },
+    "payments": {
+      "title": "Payment history",
+      "empty": "No payments yet",
+      "unavailable": "Payment history is not available yet.",
+      "date": "Date",
+      "amount": "Amount",
+      "status": "Status",
+      "statuses": {
+        "SUCCEEDED": "Paid",
+        "FAILED": "Failed",
+        "REFUNDED": "Refunded"
+      }
+    },
+    "profileRequired": {
+      "title": "Complete your profile first",
+      "message": "Your plan is available once your profile is active.",
+      "action": "Go to my profile"
+    },
+    "errors": {
+      "stateConflict": "Your subscription changed. Review its current state and try again.",
+      "notFound": "Your subscription is not ready yet. Try again shortly.",
+      "providerUnavailable": "The payment service is not available right now. Try again later."
     }
   }
 }

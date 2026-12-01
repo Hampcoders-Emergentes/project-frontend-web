@@ -1,5 +1,13 @@
 {
   "alerts": {
+    "photos": {
+      "title": "Fotos del reporte",
+      "alt": "Foto {{number}} del reporte, subida el {{date}}",
+      "opensNewTab": "Abre la imagen completa en una pestaña nueva",
+      "openFull": "Abrir la imagen completa",
+      "unavailable": "Esta foto no se puede mostrar en este momento.",
+      "reload": "Recargar fotos"
+    },
     "onDuty": { "title": "Trabajador de turno", "hint": "Completa o corrige quién estaba de turno cuando ocurrió la alerta.", "code": "Código del trabajador", "name": "Nombre del trabajador", "save": "Guardar trabajador de turno" },
     "actions": {
       "acknowledge": "Reconocer",
@@ -421,6 +429,21 @@
   },
   "iam": {
     "profile": {
+      "photo": {
+        "title": "Foto de perfil",
+        "alt": "Tu foto de perfil",
+        "none": "Sin foto",
+        "choose": "Subir una foto",
+        "change": "Cambiar foto",
+        "hint": "JPEG, PNG o WebP, de hasta 5 MB.",
+        "remove": "Quitar foto",
+        "removeConfirm": "Se eliminará tu foto de perfil.",
+        "problems": {
+          "empty": "El archivo está vacío.",
+          "format": "Elige una imagen JPEG, PNG o WebP.",
+          "size": "La imagen supera los 5 MB."
+        }
+      },
       "title": "Mi perfil", "incomplete": "Completa tus datos personales para activar el perfil.", "saved": "Perfil guardado.",
       "complete": "Completar perfil", "invalid": "Revisa los campos: debes ser mayor de 18 años y completar todos los datos obligatorios.",
       "channelsTitle": "Canal preferido", "primaryChannel": "Canal principal", "fallbackChannel": "Canal de respaldo", "noFallback": "Sin respaldo",
@@ -1018,6 +1041,93 @@
       },
       "formTitle": "Crea tu primera tienda",
       "formHint": "Puedes agregar más tiendas después desde esta página."
+    }
+  },
+  "subscriptions": {
+    "title": "Suscripción",
+    "unknown": "Desconocido",
+    "current": {
+      "title": "Plan actual",
+      "billingCycle": "Ciclo de facturación",
+      "periodEnd": "Fin del periodo actual",
+      "endsOn": "Premium termina el",
+      "cancellationScheduled": "La cancelación está programada. Conservas Premium hasta el final del periodo pagado.",
+      "gracePeriod": "Un pago falló. Actualiza tu método de pago en el portal de facturación para conservar Premium.",
+      "gracePeriodEnds": "Tienes hasta el {{date}}."
+    },
+    "status": {
+      "ACTIVE": "Activa",
+      "GRACE_PERIOD": "Pago pendiente",
+      "CANCELLED_PENDING": "Cancelación pendiente",
+      "DEGRADED": "Limitada"
+    },
+    "cycle": {
+      "MONTHLY": "Mensual",
+      "ANNUAL": "Anual"
+    },
+    "plans": {
+      "title": "Planes",
+      "names": {
+        "BASIC": "Basic",
+        "PREMIUM": "Premium",
+        "ENTERPRISE": "Enterprise"
+      },
+      "currentPlan": "Tu plan",
+      "perMonth": "{{price}} por tienda al mes",
+      "perYear": "{{price}} por tienda al año",
+      "salesOnly": "No se vende en línea. Contacta a ventas.",
+      "priceUnavailable": "Precio no disponible",
+      "stores": "Tiendas: hasta {{count}}",
+      "unlimitedStores": "Tiendas ilimitadas",
+      "equipment": "Equipos por tienda: hasta {{count}}",
+      "unlimitedEquipment": "Equipos ilimitados",
+      "sensors": "Sensores por tienda: hasta {{count}}",
+      "unlimitedSensors": "Sensores ilimitados"
+    },
+    "actions": {
+      "upgrade": "Mejorar a Premium",
+      "redirecting": "Abriendo…",
+      "manageBilling": "Gestionar facturación",
+      "cancel": "Cancelar suscripción"
+    },
+    "checkout": {
+      "hint": "Pagarás en la página segura de Stripe. ElectroLink nunca recibe los datos de tu tarjeta.",
+      "cancelled": "Se canceló el pago. Tu plan no ha cambiado.",
+      "confirming": "Confirmando tu pago…",
+      "confirmed": "Premium está activo.",
+      "pending": "Tu pago aún se está procesando. El plan cambia cuando se confirme.",
+      "checkAgain": "Volver a comprobar"
+    },
+    "cancel": {
+      "description": "Conservas Premium hasta el final del periodo pagado.",
+      "reason": "Motivo",
+      "feedback": "Comentarios (opcional)",
+      "keep": "Conservar suscripción",
+      "confirm": "Confirmar cancelación",
+      "done": "Cancelación programada."
+    },
+    "payments": {
+      "title": "Historial de pagos",
+      "empty": "Aún no hay pagos",
+      "unavailable": "El historial de pagos aún no está disponible.",
+      "date": "Fecha",
+      "amount": "Monto",
+      "status": "Estado",
+      "statuses": {
+        "SUCCEEDED": "Pagado",
+        "FAILED": "Fallido",
+        "REFUNDED": "Reembolsado"
+      }
+    },
+    "profileRequired": {
+      "title": "Primero completa tu perfil",
+      "message": "Tu plan está disponible cuando tu perfil esté activo.",
+      "action": "Ir a mi perfil"
+    },
+    "errors": {
+      "stateConflict": "Tu suscripción cambió. Revisa su estado actual e inténtalo de nuevo.",
+      "notFound": "Tu suscripción aún no está lista. Inténtalo en unos momentos.",
+      "providerUnavailable": "El servicio de pagos no está disponible en este momento. Inténtalo más tarde."
     }
   }
 }

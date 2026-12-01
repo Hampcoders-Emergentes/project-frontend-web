@@ -1,5 +1,11 @@
 {
   "alerts": {
+    "detectionSeverity": {
+      "Low": "Baja",
+      "Medium": "Media",
+      "High": "Alta",
+      "Critical": "Crítica"
+    },
     "photos": {
       "title": "Fotos del reporte",
       "alt": "Foto {{number}} del reporte, subida el {{date}}",
@@ -8,7 +14,8 @@
       "unavailable": "Esta foto no se puede mostrar en este momento.",
       "reload": "Recargar fotos"
     },
-    "onDuty": { "title": "Trabajador de turno", "hint": "Completa o corrige quién estaba de turno cuando ocurrió la alerta.", "code": "Código del trabajador", "name": "Nombre del trabajador", "save": "Guardar trabajador de turno" },
+    "onDuty": {
+      "correct": "Corregir el trabajador de turno", "title": "Trabajador de turno", "hint": "Completa o corrige quién estaba de turno cuando ocurrió la alerta.", "code": "Código del trabajador", "name": "Nombre del trabajador", "save": "Guardar trabajador de turno" },
     "actions": {
       "acknowledge": "Reconocer",
       "assign": "Asignar técnico",
@@ -20,12 +27,25 @@
     "repeatCount": "Detecciones adicionales",
     "attachedReports": "Reportes del personal adjuntos",
     "deliveries": {
+      "channel": {
+        "DASHBOARD_PUSH": "En la app",
+        "EMAIL": "Correo",
+        "SMS": "SMS",
+        "WEBHOOK": "Webhook",
+        "N8N": "Automatización (n8n)"
+      },
       "title": "Entrega de notificaciones",
       "noExternalRoute": "Solo está configurada la bandeja de la aplicación. Configura una ruta externa para este local.",
       "status": { "SENT": "Aceptada por el proveedor", "PENDING": "Pendiente", "STANDBY": "Respaldo en espera", "FAILED": "Fallida", "SKIPPED_UNCONFIGURED": "Proveedor sin configurar" }
     },
     "chooseTechnician": "Elige un técnico disponible",
     "technicians": {
+      "removeHint": "Las alertas y certificados conservan el nombre registrado. No se puede eliminar a un técnico asignado a una alerta abierta.",
+      "removeNamed": "¿Eliminar a {{name}}?",
+      "emptyMessage": "Agrega a los técnicos que llamas para poder asignarles alertas.",
+      "contactHint": "Ingresa un teléfono, un correo o ambos.",
+      "availability": "Disponibilidad",
+      "contact": "Contacto",
       "title": "Técnicos", "subtitle": "Contactos para asignar mantenimiento eléctrico.",
       "add": "Agregar técnico", "edit": "Editar", "name": "Nombre completo", "specialty": "Especialidad",
       "phone": "Teléfono", "email": "Correo", "company": "Empresa", "certificationNumber": "Número de certificación",
@@ -139,6 +159,10 @@
     },
     "cost": "Costo",
     "costs": {
+      "methods": {
+        "LINEAR": "estimación lineal",
+        "MOVING_AVERAGE_7D": "promedio de 7 días"
+      },
       "alertAt": "Umbral de alerta",
       "budget": "Presupuesto mensual",
       "consumedOf": "{{consumed}} de {{target}} kWh consumidos",
@@ -181,6 +205,13 @@
     "insufficient": "Datos insuficientes",
     "insufficientTelemetry": "Telemetría insuficiente para este resultado; no indica un consumo saludable.",
     "maintenance": {
+      "noneAnalysedMessage": "Las predicciones necesitan al menos 30 lecturas por equipo mientras funciona. Esto no significa que los equipos estén en buen estado.",
+      "noneAnalysed": "Aún no hay datos suficientes para predecir desgaste",
+      "severities": {
+        "LOW": "baja",
+        "MEDIUM": "media",
+        "HIGH": "alta"
+      },
       "analysed": "{{count}} equipos analizados · {{time}}",
       "days": "{{days}} días",
       "daysToLimit": "Unos {{days}} días hasta el límite del factor de potencia",
@@ -275,6 +306,12 @@
   },
   "compliance": {
     "certificates": {
+      "fileHintOnly": "PDF, JPEG, PNG o WebP, de hasta 10 MB.",
+      "sourceUrl": "Pegar enlace",
+      "sourceFile": "Subir archivo",
+      "expiredAgo": "Vencido hace {{days}} d",
+      "renew": "Renovar",
+      "registerFor": "Registrar para {{name}}",
       "daysLeft": "Días restantes",
       "document": "Documento",
       "equipment": "Equipo",
@@ -320,6 +357,7 @@
       "fileOrUrl": "Usa un archivo o una URL, no ambos."
     },
     "checklist": {
+      "progress": "Respondidos {{answered}} de {{total}}",
       "confirmMessage": "Un checklist enviado queda bloqueado y no se puede editar.",
       "confirmTitle": "¿Enviar el checklist?",
       "continue": "Continuar borrador",
@@ -462,6 +500,7 @@
       "PASSWORD_REJECTED": "Esta contraseña no es aceptada."
     },
     "fields": {
+      "showPassword": "Mostrar contraseña",
       "confirmPassword": "Confirma la nueva contraseña",
       "currentPassword": "Contraseña actual",
       "email": "Correo electrónico",
@@ -488,6 +527,7 @@
     "signIn": {
       "createAccount": "Crear una cuenta",
       "errors": {
+        "lockCountdownClock": "Inténtalo de nuevo en {{time}}.",
         "inactive": "Esta cuenta no está activa. Contacta a soporte para recuperar el acceso.",
         "invalidCredentials": "Correo o contraseña incorrectos.",
         "locked": "La cuenta está bloqueada temporalmente por intentos repetidos. Puedes esperar o restablecer la contraseña.",
@@ -527,6 +567,7 @@
   },
   "monitoring": {
     "connectivity": {
+      "disconnectedCount": "Desconectados: {{count}}",
       "connected": "Conectado",
       "disconnected": "Desconectado",
       "empty": "No hay sensores vinculados",
@@ -542,27 +583,32 @@
     },
     "dashboard": {
       "activeAlerts": "Alertas activas",
-      "alertSplit": "{{critical}} críticas · {{nonCritical}} no críticas",
       "configure": "Configurar equipos",
-      "details": "Detalle",
       "equipment": "Equipos",
       "gridAverages": "{{current}} A · prom. {{voltage}} V · FP {{pf}}",
-      "gridStatus": "Red eléctrica",
       "gridUnavailable": "Estado de la red no disponible",
       "kpis": "Indicadores clave",
       "loading": "Cargando panel…",
-      "maxLeakage": "Fuga máxima {{value}} mA",
-      "monitored": "Equipos monitoreados",
       "noEquipment": "Aún no hay equipos",
       "noEquipmentMessage": "Registra áreas y equipos y luego vincula sus sensores.",
-      "offlineUnmonitored": "{{offline}} desconectados · {{unmonitored}} sin sensor",
-      "openAlerts": "Alertas abiertas: {{critical}} críticas, {{nonCritical}} no críticas",
-      "power": "Consumo instantáneo",
+      "openAlerts": "Alertas abiertas: críticas {{critical}} · no críticas {{nonCritical}}",
       "protocol": "Protocolo",
-      "reporting": "{{reporting}} de {{total}} equipos reportando",
       "riskCounts": "Equipos por nivel de riesgo",
       "title": "Monitoreo en tiempo real",
-      "viewAlerts": "Ver alertas"
+      "viewAlerts": "Ver alertas",
+      "reportingNow": "Reportando ahora",
+      "noLiveReadings": "Ningún equipo está enviando lecturas en vivo.",
+      "allEquipment": "Todos",
+      "readingAt": "Lectura {{time}}",
+      "lastReadingAgo": "Sin datos recientes · última lectura {{time}}",
+      "noSensor": "Sin sensor vinculado.",
+      "linkSensor": "Vincular sensor",
+      "cardAlerts": "Alertas críticas: {{critical}} · Otras: {{nonCritical}}",
+      "noOpenAlerts": "Sin alertas abiertas",
+      "alertSplit": "Críticas: {{critical}} · No críticas: {{nonCritical}}",
+      "offlineUnmonitored": "Sin datos recientes: {{offline}} · Sin sensor: {{unmonitored}}",
+      "gridStatus": "Red eléctrica",
+      "silent": {"title": "Ningún sensor está enviando datos", "since": "La última lectura llegó el {{time}}.", "hint": "Los valores en pantalla no son actuales. Revisa la alimentación y la red de los sensores.", "action": "Revisar conectividad"}
     },
     "equipment": {
       "alerts": "Alertas",
@@ -614,6 +660,9 @@
     }
   },
   "notifications": {
+    "unsaved": "Cambios sin guardar",
+    "notConfigured": "sin configurar",
+    "logOnlyTitle": "Sin configurar en este servidor:",
     "addRoute": "Agregar ruta",
     "channels": {
       "DASHBOARD_PUSH": "Notificación en el panel",
@@ -781,6 +830,7 @@
       "title": "Página no encontrada"
     },
     "pagination": {
+      "of": "Página {{page}} de {{total}}",
       "label": "Paginación",
       "next": "Siguiente",
       "page": "Página {{page}}",
@@ -794,6 +844,7 @@
       "tagline": "Seguridad eléctrica y continuidad operativa para tus cocinas"
     },
     "settings": {
+      "sections": "Secciones de la cuenta",
       "subtitle": "Gestiona tu cuenta",
       "title": "Ajustes"
     },
@@ -810,7 +861,10 @@
     }
   },
   "stores": {
-    "manage": { "edit": "Editar", "editStore": "Editar local", "deleteStore": "¿Eliminar local?", "deleteStoreHint": "Primero elimina las áreas, dispositivos activos y cuentas de trabajadores.", "deleteTitle": "¿Eliminar elemento?", "deleteAreaHint": "Primero elimina todos los equipos del área.", "deleteEquipmentHint": "Primero desvincula el sensor y resuelve las alertas críticas activas." },
+    "manage": {
+      "deleteNamed": "¿Eliminar \"{{name}}\"?",
+      "renameNamed": "Renombrar \"{{name}}\"",
+      "rename": "Renombrar", "edit": "Editar", "editStore": "Editar local", "deleteStore": "¿Eliminar local?", "deleteStoreHint": "Primero elimina las áreas, dispositivos activos y cuentas de trabajadores.", "deleteTitle": "¿Eliminar elemento?", "deleteAreaHint": "Primero elimina todos los equipos del área.", "deleteEquipmentHint": "Primero desvincula el sensor y resuelve las alertas críticas activas." },
     "binding": {
       "confirm": "Vincular sensor",
       "confirmMessage": "Revisa el dispositivo antes de vincularlo a este equipo.",
@@ -836,6 +890,12 @@
       "unlinked": "No hay sensor vinculado: este equipo no se monitorea."
     },
     "workers": {
+      "resetPinHint": "Al definir un PIN nuevo también se quita el bloqueo. Comunica el PIN al trabajador en persona.",
+      "resetPinNamed": "Nuevo PIN para {{name}}",
+      "pinHint": "4 dígitos; ni repetidos (1111) ni consecutivos (1234).",
+      "unlock": "Desbloquear con nuevo PIN",
+      "state": "Estado",
+      "emptyMessage": "Crea una cuenta para que un trabajador entre a la app móvil con su DNI y PIN.",
       "title": "Cuentas de trabajadores", "subtitle": "Acceso de trabajadores con DNI y PIN.", "empty": "Aún no hay cuentas de trabajadores.",
       "create": "Crear cuenta", "name": "Nombre completo", "rename": "Cambiar nombre", "resetPin": "Cambiar PIN", "newPin": "Nuevo PIN",
       "activate": "Activar", "deactivate": "Desactivar", "locked": "PIN bloqueado", "invalid": "Ingresa un DNI de 8 dígitos, nombre de 2 a 120 caracteres y PIN seguro de 4 dígitos.",
@@ -844,6 +904,13 @@
       "status": { "ACTIVE": "Activa", "SUSPENDED": "Suspendida" }
     },
     "devices": {
+      "rotateNamed": "¿Rotar la clave de {{serial}}?",
+      "decommissionNamed": "¿Dar de baja {{serial}}?",
+      "keyFor": "Sensor {{serial}}",
+      "firmwareShort": "Firmware",
+      "lastSeen": "Última señal",
+      "state": "Estado",
+      "emptyMessage": "Registra el número de serie de cada sensor y luego vincúlalo a un equipo.",
       "title": "Dispositivos",
       "subtitle": "Registra sensores y gestiona sus credenciales.",
       "registerTitle": "Registrar un dispositivo",
@@ -893,6 +960,7 @@
       "name": "Nombre del local"
     },
     "hierarchy": {
+      "equipmentCount": "Equipos: {{count}}",
       "addArea": "Agregar área",
       "addEquipment": "Agregar equipo",
       "configure": "Configurar",
@@ -962,6 +1030,11 @@
       "title": "Equipo"
     },
     "shifts": {
+      "roles": {
+        "OPERATIONAL_STAFF": "Personal operativo",
+        "STORE_MANAGER": "Administrador del local",
+        "TECHNICIAN": "Técnico"
+      },
       "accountable": "Responsable",
       "emptyMessage": "Elige otro periodo o programa un turno.",
       "emptyTitle": "No hay turnos en este periodo",

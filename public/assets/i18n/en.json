@@ -1,5 +1,11 @@
 {
   "alerts": {
+    "detectionSeverity": {
+      "Low": "Low",
+      "Medium": "Medium",
+      "High": "High",
+      "Critical": "Critical"
+    },
     "photos": {
       "title": "Report photos",
       "alt": "Report photo {{number}}, uploaded {{date}}",
@@ -8,7 +14,8 @@
       "unavailable": "This photo cannot be shown right now.",
       "reload": "Reload photos"
     },
-    "onDuty": { "title": "On-duty worker", "hint": "Complete or correct who was on duty when the alert occurred.", "code": "Worker code", "name": "Worker name", "save": "Save on-duty worker" },
+    "onDuty": {
+      "correct": "Correct the on-duty worker", "title": "On-duty worker", "hint": "Complete or correct who was on duty when the alert occurred.", "code": "Worker code", "name": "Worker name", "save": "Save on-duty worker" },
     "actions": {
       "acknowledge": "Acknowledge",
       "assign": "Assign technician",
@@ -20,12 +27,25 @@
     "repeatCount": "Further detections",
     "attachedReports": "Attached staff reports",
     "deliveries": {
+      "channel": {
+        "DASHBOARD_PUSH": "In-app",
+        "EMAIL": "Email",
+        "SMS": "SMS",
+        "WEBHOOK": "Webhook",
+        "N8N": "Automation (n8n)"
+      },
       "title": "Notification delivery",
       "noExternalRoute": "Only the in-app feed is configured. Set up an external notification route for this store.",
       "status": { "SENT": "Accepted by provider", "PENDING": "Pending", "STANDBY": "Fallback on standby", "FAILED": "Failed", "SKIPPED_UNCONFIGURED": "Provider not configured" }
     },
     "chooseTechnician": "Choose an available technician",
     "technicians": {
+      "removeHint": "Alerts and certificates keep the name as recorded. A technician assigned to an open alert cannot be removed.",
+      "removeNamed": "Remove {{name}}?",
+      "emptyMessage": "Add the technicians you call, so alerts can be assigned to them.",
+      "contactHint": "Enter a phone, an email or both.",
+      "availability": "Availability",
+      "contact": "Contact",
       "title": "Technicians", "subtitle": "Contacts for electrical maintenance assignments.",
       "add": "Add technician", "edit": "Edit", "name": "Full name", "specialty": "Specialty",
       "phone": "Phone", "email": "Email", "company": "Company", "certificationNumber": "Certification number",
@@ -139,6 +159,10 @@
     },
     "cost": "Cost",
     "costs": {
+      "methods": {
+        "LINEAR": "linear estimate",
+        "MOVING_AVERAGE_7D": "7-day average"
+      },
       "alertAt": "Alert threshold",
       "budget": "Monthly budget",
       "consumedOf": "{{consumed}} of {{target}} kWh consumed",
@@ -181,6 +205,13 @@
     "insufficient": "Insufficient data",
     "insufficientTelemetry": "Insufficient telemetry for this result; it is not a sign of healthy consumption.",
     "maintenance": {
+      "noneAnalysedMessage": "Predictions need at least 30 readings per equipment while it is running. This does not mean the equipment is healthy.",
+      "noneAnalysed": "Not enough data to predict wear yet",
+      "severities": {
+        "LOW": "low",
+        "MEDIUM": "medium",
+        "HIGH": "high"
+      },
       "analysed": "{{count}} equipment analysed · {{time}}",
       "days": "{{days}} days",
       "daysToLimit": "About {{days}} days to the power-factor limit",
@@ -275,6 +306,12 @@
   },
   "compliance": {
     "certificates": {
+      "fileHintOnly": "PDF, JPEG, PNG or WebP, up to 10 MB.",
+      "sourceUrl": "Paste a link",
+      "sourceFile": "Upload a file",
+      "expiredAgo": "Expired {{days}} d ago",
+      "renew": "Renew",
+      "registerFor": "Register for {{name}}",
       "daysLeft": "Days left",
       "document": "Document",
       "equipment": "Equipment",
@@ -320,6 +357,7 @@
       "fileOrUrl": "Use a file or URL, not both."
     },
     "checklist": {
+      "progress": "Answered {{answered}} of {{total}}",
       "confirmMessage": "A submitted checklist is locked and cannot be edited.",
       "confirmTitle": "Submit the checklist?",
       "continue": "Continue draft",
@@ -462,6 +500,7 @@
       "PASSWORD_REJECTED": "This password is not accepted."
     },
     "fields": {
+      "showPassword": "Show password",
       "confirmPassword": "Confirm the new password",
       "currentPassword": "Current password",
       "email": "Email",
@@ -488,6 +527,7 @@
     "signIn": {
       "createAccount": "Create an account",
       "errors": {
+        "lockCountdownClock": "Try again in {{time}}.",
         "inactive": "This account is not active. Contact support to restore access.",
         "invalidCredentials": "Invalid email or password.",
         "locked": "This account is temporarily locked after repeated attempts. You can wait or reset your password.",
@@ -527,6 +567,7 @@
   },
   "monitoring": {
     "connectivity": {
+      "disconnectedCount": "Disconnected: {{count}}",
       "connected": "Connected",
       "disconnected": "Disconnected",
       "empty": "No sensors linked",
@@ -542,27 +583,32 @@
     },
     "dashboard": {
       "activeAlerts": "Active alerts",
-      "alertSplit": "{{critical}} critical · {{nonCritical}} non-critical",
       "configure": "Configure equipment",
-      "details": "Details",
       "equipment": "Equipment",
       "gridAverages": "{{current}} A · avg {{voltage}} V · PF {{pf}}",
-      "gridStatus": "Electrical grid",
       "gridUnavailable": "Grid status unavailable",
       "kpis": "Key indicators",
       "loading": "Loading dashboard…",
-      "maxLeakage": "Max leakage {{value}} mA",
-      "monitored": "Monitored equipment",
       "noEquipment": "No equipment yet",
       "noEquipmentMessage": "Register areas and equipment, then link their sensors.",
-      "offlineUnmonitored": "{{offline}} offline · {{unmonitored}} without sensor",
-      "openAlerts": "Open alerts: {{critical}} critical, {{nonCritical}} non-critical",
-      "power": "Instant consumption",
+      "openAlerts": "Open alerts: critical {{critical}} · non-critical {{nonCritical}}",
       "protocol": "Protocol",
-      "reporting": "{{reporting}} of {{total}} equipment reporting",
       "riskCounts": "Equipment by risk level",
       "title": "Real-time monitoring",
-      "viewAlerts": "View alerts"
+      "viewAlerts": "View alerts",
+      "reportingNow": "Reporting now",
+      "noLiveReadings": "No equipment is sending live readings.",
+      "allEquipment": "All",
+      "readingAt": "Reading {{time}}",
+      "lastReadingAgo": "No recent data · last reading {{time}}",
+      "noSensor": "No sensor linked.",
+      "linkSensor": "Link a sensor",
+      "cardAlerts": "Critical alerts: {{critical}} · Other: {{nonCritical}}",
+      "noOpenAlerts": "No open alerts",
+      "alertSplit": "Critical: {{critical}} · Non-critical: {{nonCritical}}",
+      "offlineUnmonitored": "No recent data: {{offline}} · No sensor: {{unmonitored}}",
+      "gridStatus": "Electrical grid",
+      "silent": {"title": "No sensor is sending data", "since": "The last reading arrived {{time}}.", "hint": "Values on screen are not current. Check the power and network of the sensors.", "action": "Check connectivity"}
     },
     "equipment": {
       "alerts": "Alerts",
@@ -614,6 +660,9 @@
     }
   },
   "notifications": {
+    "unsaved": "Unsaved changes",
+    "notConfigured": "not configured",
+    "logOnlyTitle": "Not configured on this server:",
     "addRoute": "Add route",
     "channels": {
       "DASHBOARD_PUSH": "Dashboard push",
@@ -781,6 +830,7 @@
       "title": "Page not found"
     },
     "pagination": {
+      "of": "Page {{page}} of {{total}}",
       "label": "Pagination",
       "next": "Next",
       "page": "Page {{page}}",
@@ -794,6 +844,7 @@
       "tagline": "Electrical safety and operational continuity for your kitchens"
     },
     "settings": {
+      "sections": "Account sections",
       "subtitle": "Manage your account",
       "title": "Settings"
     },
@@ -810,7 +861,10 @@
     }
   },
   "stores": {
-    "manage": { "edit": "Edit", "editStore": "Edit store", "deleteStore": "Delete store?", "deleteStoreHint": "First remove its areas, active devices, and worker accounts.", "deleteTitle": "Delete item?", "deleteAreaHint": "First remove all equipment in this area.", "deleteEquipmentHint": "First unbind the sensor and resolve active critical alerts." },
+    "manage": {
+      "deleteNamed": "Remove \"{{name}}\"?",
+      "renameNamed": "Rename \"{{name}}\"",
+      "rename": "Rename", "edit": "Edit", "editStore": "Edit store", "deleteStore": "Delete store?", "deleteStoreHint": "First remove its areas, active devices, and worker accounts.", "deleteTitle": "Delete item?", "deleteAreaHint": "First remove all equipment in this area.", "deleteEquipmentHint": "First unbind the sensor and resolve active critical alerts." },
     "binding": {
       "confirm": "Link sensor",
       "confirmMessage": "Check the device before linking it to this equipment.",
@@ -836,6 +890,12 @@
       "unlinked": "No sensor is linked: this equipment is not monitored."
     },
     "workers": {
+      "resetPinHint": "Setting a new PIN also removes a lockout. Tell the worker the new PIN in person.",
+      "resetPinNamed": "New PIN for {{name}}",
+      "pinHint": "4 digits; not repeated (1111) or consecutive (1234).",
+      "unlock": "Unlock with new PIN",
+      "state": "Status",
+      "emptyMessage": "Create an account so a worker can sign in to the mobile app with their DNI and PIN.",
       "title": "Worker accounts", "subtitle": "Worker access with DNI and PIN.", "empty": "No worker accounts yet.",
       "create": "Create account", "name": "Full name", "rename": "Rename", "resetPin": "Reset PIN", "newPin": "New PIN",
       "activate": "Activate", "deactivate": "Deactivate", "locked": "PIN locked", "invalid": "Enter an 8-digit DNI, a name of 2 to 120 characters, and a secure 4-digit PIN.",
@@ -844,6 +904,13 @@
       "status": { "ACTIVE": "Active", "SUSPENDED": "Suspended" }
     },
     "devices": {
+      "rotateNamed": "Rotate the key of {{serial}}?",
+      "decommissionNamed": "Decommission {{serial}}?",
+      "keyFor": "Sensor {{serial}}",
+      "firmwareShort": "Firmware",
+      "lastSeen": "Last signal",
+      "state": "Status",
+      "emptyMessage": "Register the serial number of each sensor, then link it to an equipment.",
       "title": "Devices",
       "subtitle": "Register sensors and manage their credentials.",
       "registerTitle": "Register a device",
@@ -893,6 +960,7 @@
       "name": "Store name"
     },
     "hierarchy": {
+      "equipmentCount": "Equipment: {{count}}",
       "addArea": "Add area",
       "addEquipment": "Add equipment",
       "configure": "Configure",
@@ -962,6 +1030,11 @@
       "title": "Equipment"
     },
     "shifts": {
+      "roles": {
+        "OPERATIONAL_STAFF": "Operational staff",
+        "STORE_MANAGER": "Store manager",
+        "TECHNICIAN": "Technician"
+      },
       "accountable": "Accountable",
       "emptyMessage": "Choose another period or schedule a shift.",
       "emptyTitle": "No shifts in this period",

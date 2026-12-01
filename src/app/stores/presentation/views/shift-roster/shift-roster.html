@@ -164,7 +164,7 @@
         <div class="ui-table-wrap" role="region" tabindex="0" [attr.aria-label]="'stores.shifts.handoverHistory' | translate">
           <table class="ui-table"><thead><tr><th scope="col">{{ 'stores.shifts.handoverDate' | translate }}</th><th scope="col">{{ 'stores.shifts.fields.workerName' | translate }}</th><th scope="col">{{ 'stores.shifts.gridStatus' | translate }}</th><th scope="col">{{ 'stores.shifts.criticalAlerts' | translate }}</th><th scope="col">{{ 'stores.shifts.notes' | translate }}</th></tr></thead>
             <tbody>@for (handover of result.items; track handover.id) {
-              <tr><th scope="row">{{ handover.recordedAt | localizedDate: 'dateTime' }}</th><td>{{ handover.workerName }}</td><td>{{ handover.gridStatus }}</td><td>{{ handover.activeCriticalAlerts }}</td><td>{{ handover.notes ?? '—' }}</td></tr>
+              <tr><th scope="row">{{ handover.recordedAt | localizedDate: 'dateTime' }}</th><td>{{ handover.workerName }}</td><td>{{ 'monitoring.grid.' + handover.gridStatus | translate }}</td><td>{{ handover.activeCriticalAlerts }}</td><td>{{ handover.notes ?? '—' }}</td></tr>
             }</tbody>
           </table>
         </div>

@@ -1,0 +1,57 @@
+<section class="ui-card ui-stack ui-stack--tight" aria-labelledby="fp-selected-title">
+  <h2 id="fp-selected-title">{{ 'stores.layout.selected' | translate }}</h2>
+  @if (item(); as selected) {
+    <div class="editor__head">
+      <app-kitchen-equipment-icon [equipmentName]="selected.name" />
+      <div>
+        <p class="ui-flush"><strong>{{ selected.name }}</strong></p>
+        <p class="text-meta ui-flush">{{ selected.areaName }}</p>
+      </div>
+    </div>
+    @if (selected.box; as box) {
+      <div class="editor__fields">
+        @for (field of boxFields; track field) {
+          <div class="ui-field">
+            <label class="ui-field__label" [for]="'fp-' + field">{{ 'stores.layout.fields.' + field | translate }}</label>
+            <input class="ui-input tnum" type="number" [id]="'fp-' + field" [value]="box[field]"
+              (change)="onFieldChange(selected.equipmentId, field, $event)" />
+          </div>
+        }
+      </div>
+      <div class="ui-actions">
+        <button class="ui-button ui-button--secondary ui-button--small" type="button"
+          (click)="action.emit({ equipmentId: selected.equipmentId, action: 'rotate' })">{{ 'stores.layout.rotate' | translate }}</button>
+        <button class="ui-button ui-button--secondary ui-button--small" type="button"
+          (click)="action.emit({ equipmentId: selected.equipmentId, action: 'remove' })">{{ 'stores.layout.removeFromPlan' | translate }}</button>
+      </div>
+    }
+  } @else {
+    <p class="text-meta ui-flush">{{ 'stores.layout.noSelection' | translate }}</p>
+  }
+</section>
+
+<section class="ui-card ui-stack ui-stack--tight" aria-labelledby="fp-unplaced-title">
+  <div class="editor__unplaced-head">
+    <h2 id="fp-unplaced-title">{{ 'stores.layout.unplaced' | translate: { count: unplaced().length } }}</h2>
+    @if (unplaced().length > 1) {
+      <button class="ui-button ui-button--secondary ui-button--small" type="button" (click)="placeAll.emit()">
+        {{ 'stores.layout.placeAll' | translate }}
+      </button>
+    }
+  </div>
+  @if (unplaced().length === 0) {
+    <p class="text-meta ui-flush">{{ 'stores.layout.allPlaced' | translate }}</p>
+  } @else {
+    <ul class="editor__list">
+      @for (entry of unplaced(); track entry.equipmentId) {
+        <li class="editor__item" draggable="true" (dragstart)="onDragStart($event, entry)">
+          <app-kitchen-equipment-icon [equipmentName]="entry.name" />
+          <span class="editor__name">{{ entry.name }} <span class="text-meta">· {{ entry.areaName }}</span></span>
+          <button class="ui-button ui-button--secondary ui-button--small" type="button"
+            [attr.aria-label]="'stores.layout.placeNamed' | translate: { name: entry.name }"
+            (click)="place.emit(entry.equipmentId)">+ {{ 'stores.layout.place' | translate }}</button>
+        </li>
+      }
+    </ul>
+  }
+</section>

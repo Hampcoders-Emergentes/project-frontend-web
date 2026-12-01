@@ -1,0 +1,120 @@
+<section class="ui-card ui-stack ui-stack--tight" aria-labelledby="fp-sheet-title">
+  <header class="sheet__head">
+    <app-kitchen-equipment-icon [equipmentName]="item().name" />
+    <div class="sheet__title">
+      <h2 id="fp-sheet-title">{{ item().name }}</h2>
+      <p class="text-meta ui-flush">{{ item().areaName }}</p>
+    </div>
+    <button class="ui-button ui-button--ghost ui-button--small" type="button" (click)="closed.emit()">
+      {{ 'stores.layout.sheet.close' | translate }}
+    </button>
+  </header>
+  <app-status-tag [label]="'stores.risk.' + item().riskLevel | translate" [appearance]="riskAppearance()" />
+
+  <h3 class="sheet__subtitle">{{ 'stores.layout.sheet.safety' | translate }}</h3>
+  @if (safety().error; as failure) {
+    <app-error-notice [error]="failure" [retryable]="true" (retry)="retrySafety.emit()" />
+  }
+  <div aria-live="polite">
+    @if (state(); as current) {
+      <div class="sheet__state" [class]="'sheet__state sheet__state--' + current">
+        <app-status-tag [label]="'stores.layout.sheet.states.' + current | translate" [appearance]="stateAppearance()" />
+        @if (current !== 'SAFE_TO_CLEAN') {
+          <strong>{{ 'stores.layout.sheet.doNotClean' | translate }}</strong>
+        }
+      </div>
+    } @else if (!safety().error) {
+      <p class="text-meta ui-flush">{{ 'stores.layout.sheet.evaluating' | translate }}</p>
+    }
+  </div>
+  @if (safety().data; as status) {
+    @if (outdatedSafe()) {
+      <p class="ui-notice ui-notice--warning">{{ 'stores.layout.sheet.outdated' | translate }}</p>
+    } @else if (status.reasons.length > 0) {
+      <ul class="sheet__reasons">
+        @for (reason of status.reasons; track $index) {
+          <li>{{ reason }}</li>
+        }
+      </ul>
+    }
+    <p class="text-meta ui-flush">{{ 'stores.layout.sheet.criticalAlerts' | translate: { count: status.activeCriticalAlerts } }}</p>
+    <p class="text-meta ui-flush">
+      {{ 'stores.layout.sheet.rule' | translate: { amps: status.rule.maxDeEnergizedCurrentAmps, minutes: status.rule.maxReadingAgeMinutes } }}
+    </p>
+    <app-freshness [lastUpdatedAt]="safety().lastUpdatedAt" [stale]="safety().error !== null" />
+
+    <h3 class="sheet__subtitle">{{ 'stores.layout.sheet.lastReading' | translate }}</h3>
+    @if (status.lastReading; as reading) {
+      <dl class="sheet__metrics">
+        @for (metric of metrics; track metric.key) {
+          <div>
+            <dt class="text-meta">{{ 'stores.layout.sheet.metrics.' + metric.label | translate }}</dt>
+            <dd class="tnum">{{ metricValue(reading, metric.key) }} {{ metric.unit }}</dd>
+          </div>
+        }
+      </dl>
+      <p class="ui-flush">
+        {{ 'stores.layout.sheet.anomaly' | translate }}:
+        @if (reading.detectedAnomalyType; as anomaly) {
+          <strong>{{ (isKnownAnomaly(anomaly) ? 'alerts.anomaly.' + anomaly : 'alerts.anomalyUnknown') | translate }}</strong>
+          @if (isKnownSeverity(reading.detectedSeverity)) {
+            ({{ 'alerts.detectionSeverity.' + reading.detectedSeverity | translate }})
+          }
+        } @else {
+          {{ 'stores.layout.sheet.noAnomaly' | translate }}
+        }
+      </p>
+      <p class="text-meta ui-flush">
+        {{ 'stores.layout.sheet.capturedAt' | translate: { time: (reading.capturedAt | localizedDate: 'dateTime') } }}
+      </p>
+    } @else {
+      <p class="text-meta ui-flush">{{ 'stores.layout.sheet.noReading' | translate }}</p>
+    }
+  }
+
+  <h3 class="sheet__subtitle">{{ 'stores.layout.sheet.thresholds' | translate }}</h3>
+  @if (thresholds().error; as failure) {
+    <app-error-notice [error]="failure" [retryable]="true" (retry)="retryThresholds.emit()" />
+  } @else if (thresholds().data; as limits) {
+    @if (limits.isDefault) {
+      <span class="ui-tag ui-tag--warning">
+        <app-icon class="ui-tag__icon" name="alert-triangle" />
+        {{ 'stores.layout.sheet.defaultThresholds' | translate }}
+      </span>
+    } @else {
+      <p class="text-meta ui-flush">{{ 'stores.layout.sheet.customThresholds' | translate }}</p>
+    }
+  } @else {
+    <p class="text-meta ui-flush">{{ 'shared.states.loading' | translate }}</p>
+  }
+  <a [routerLink]="['/stores', storeId(), 'setup', 'areas', item().areaId, 'equipment', item().equipmentId]">
+    {{ 'stores.layout.sheet.configure' | translate }}
+  </a>
+
+  <h3 class="sheet__subtitle">{{ 'stores.layout.sheet.protocol' | translate }}</h3>
+  @if (protocol().error; as failure) {
+    <app-error-notice [error]="failure" [retryable]="true" (retry)="retryProtocol.emit()" />
+  } @else if (protocol().data; as steps) {
+    @if (steps.isDefault) {
+      <p class="text-meta ui-flush">{{ 'stores.layout.sheet.defaultProtocol' | translate }}</p>
+    }
+    <details class="sheet__details" name="fp-protocol" open>
+      <summary>{{ 'stores.layout.sheet.shutdownSteps' | translate }}</summary>
+      <ol>
+        @for (step of steps.shutdownSteps; track $index) {
+          <li>{{ step }}</li>
+        }
+      </ol>
+    </details>
+    <details class="sheet__details" name="fp-protocol">
+      <summary>{{ 'stores.layout.sheet.emergencySteps' | translate }}</summary>
+      <ol>
+        @for (step of steps.emergencyIsolationSteps; track $index) {
+          <li>{{ step }}</li>
+        }
+      </ol>
+    </details>
+  } @else {
+    <p class="text-meta ui-flush">{{ 'shared.states.loading' | translate }}</p>
+  }
+</section>

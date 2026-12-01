@@ -1,0 +1,24 @@
+@if (item().box; as box) {
+  <div class="node"
+    [style.width.px]="box.width * zoom()" [style.height.px]="box.height * zoom()"
+    [style.transform]="'scale(' + 1 / zoom() + ')'">
+    <div class="node__face"
+      [class]="live() ? 'node__face node__face--' + item().riskLevel : 'node__face node__face--edit'"
+      [class.node__face--selected]="selected()"
+      [class.node__face--conflict]="conflict()">
+      <app-kitchen-equipment-icon class="node__art" [equipmentName]="item().name" />
+      <span class="node__text">
+        <span class="node__name">{{ item().name }}</span>
+        <span class="node__area">{{ item().areaName }}</span>
+        @if (live()) {
+          <app-status-tag class="node__risk" [label]="'stores.risk.' + item().riskLevel | translate" [appearance]="appearance()" />
+        }
+      </span>
+      @if (live()) {
+        <span class="node__led" [class]="'node__led node__led--' + item().riskLevel">
+          <app-icon [name]="appearance().icon" />
+        </span>
+      }
+    </div>
+  </div>
+}

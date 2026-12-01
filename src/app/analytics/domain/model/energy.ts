@@ -3,8 +3,8 @@ export type Granularity = 'hourly' | 'daily';
 /** Energy report file format. */
 export type EnergyReportFormat = 'csv' | 'pdf';
 
-/** English day names expected by the opening-hours API. */
-export const DAYS_OF_WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
+/** Uppercase day names expected by the opening-hours API. */
+export const DAYS_OF_WEEK = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'] as const;
 export type DayOfWeek = (typeof DAYS_OF_WEEK)[number];
 
 /** One opening window (`HH:mm`, store time zone). */

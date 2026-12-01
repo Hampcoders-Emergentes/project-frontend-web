@@ -27,13 +27,13 @@ import { whenChanged } from '@shared/presentation/routing/when-changed';
         <div class="ui-grid">
           <div class="ui-kpi"><p class="ui-kpi__label">{{ 'analytics.costs.monthToDate' | translate }}</p>
             <p class="ui-kpi__value">{{ p.monthToDateCost | localizedCurrency: p.currency }}</p>
-            <p class="text-meta ui-flush">{{ p.monthToDateKwh | localizedNumber: 1 }} kWh · {{ 'analytics.costs.elapsed' | translate: { elapsed: p.elapsedDays, total: p.daysInMonth } }}</p></div>
+            <p class="text-meta ui-flush">{{ p.monthToDateKwh | localizedNumber: 1 }} kWh · {{ 'analytics.costs.elapsed' | translate: { elapsed: (p.elapsedDays | localizedNumber: 0), total: p.daysInMonth } }}</p></div>
           <div class="ui-kpi"><p class="ui-kpi__label">{{ 'analytics.costs.projected' | translate }}</p>
             @if (p.elapsedDays === 0 || p.monthToDateKwh === 0) {
               <p class="ui-flush">{{ 'analytics.insufficientTelemetry' | translate }}</p>
             } @else {
               <p class="ui-kpi__value">{{ p.projectedCost | localizedCurrency: p.currency }}</p>
-              <p class="text-meta ui-flush">{{ p.projectedKwh | localizedNumber: 1 }} kWh · {{ 'analytics.costs.method' | translate: { method: p.method } }}</p>
+              <p class="text-meta ui-flush">{{ p.projectedKwh | localizedNumber: 1 }} kWh · {{ 'analytics.costs.methods.' + p.method | translate }}</p>
             }</div>
         </div>
         <p class="text-meta">{{ 'analytics.costs.generated' | translate: { time: (p.generatedAt | localizedDate: 'dateTime'), zone: p.timeZone } }}</p>

@@ -1,7 +1,6 @@
 import { Component, inject, input, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AnalyticsStore } from '@analytics/application/analytics.store';
-import { DataQualityTag } from '@shared/presentation/components/data-quality/data-quality';
 import { ErrorNotice } from '@shared/presentation/components/error-notice/error-notice';
 import { StatePanel } from '@shared/presentation/components/state-panel/state-panel';
 import { LocalizedDatePipe } from '@shared/presentation/pipes/localized-date.pipe';
@@ -12,7 +11,7 @@ import { whenChanged } from '@shared/presentation/routing/when-changed';
  * prediction is not the same as healthy.
  */
 @Component({
-  imports: [TranslatePipe, DataQualityTag, ErrorNotice, StatePanel, LocalizedDatePipe],
+  imports: [TranslatePipe, ErrorNotice, StatePanel, LocalizedDatePipe],
   selector: 'app-maintenance-view',
   template: `
     <section class="ui-stack" aria-labelledby="pred-title">
@@ -32,17 +31,18 @@ import { whenChanged } from '@shared/presentation/routing/when-changed';
       } @else if (store.predictions.data(); as data) {
         <p class="text-meta ui-flush">{{ 'analytics.maintenance.analysed' | translate: { count: data.analysedEquipment, time: (data.generatedAt | localizedDate: 'dateTime') } }}</p>
         @if (data.insufficientDataEquipmentIds.length > 0) {
-          <app-data-quality quality="insufficient" />
           <p class="ui-notice ui-notice--warning">{{ 'analytics.maintenance.insufficient' | translate: { count: data.insufficientDataEquipmentIds.length } }}</p>
         }
-        @if (data.predictions.length === 0) {
+        @if (data.predictions.length === 0 && data.analysedEquipment === 0) {
+          <app-state-panel kind="empty" [heading]="'analytics.maintenance.noneAnalysed' | translate" [message]="'analytics.maintenance.noneAnalysedMessage' | translate" />
+        } @else if (data.predictions.length === 0) {
           <app-state-panel kind="empty" [heading]="'analytics.maintenance.none' | translate" [message]="'analytics.maintenance.noneMessage' | translate" />
         } @else {
           <ul class="ui-grid ui-list">
             @for (p of data.predictions; track p.equipmentId) {
               <li class="ui-card ui-stack ui-stack--tight">
                 <h3>{{ p.equipmentName }}</h3>
-                <p class="ui-tag ui-tag--warning ui-flush ui-self-start">{{ 'analytics.maintenance.severity' | translate: { severity: p.severity } }}</p>
+                <p class="ui-tag ui-flush ui-self-start" [class.ui-tag--critical]="p.severity === 'HIGH'" [class.ui-tag--warning]="p.severity !== 'HIGH'">{{ 'analytics.maintenance.severity' | translate: { severity: ('analytics.maintenance.severities.' + p.severity | translate) } }}</p>
                 @if (p.daysToPowerFactorLimit !== null) {
                   <p class="ui-flush">{{ 'analytics.maintenance.daysToLimit' | translate: { days: p.daysToPowerFactorLimit } }}</p>
                 }

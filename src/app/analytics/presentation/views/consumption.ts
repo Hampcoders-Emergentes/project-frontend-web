@@ -44,7 +44,7 @@ import { whenChanged } from '@shared/presentation/routing/when-changed';
         @if (data.series.length === 0) {
           <app-state-panel kind="empty" [heading]="'analytics.noData' | translate" [message]="'analytics.noDataMessage' | translate" />
         } @else {
-          <div class="ui-kpi" style="max-width: 20rem">
+          <div class="ui-kpi ui-self-start">
             <p class="ui-kpi__label">{{ 'analytics.consumption.total' | translate }}</p>
             <p class="ui-kpi__value">{{ data.totalKwh | localizedNumber: 1 }} kWh</p>
             <p class="text-meta ui-flush">{{ 'analytics.granularity.' + data.granularity | translate }}</p>

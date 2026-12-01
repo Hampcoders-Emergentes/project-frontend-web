@@ -3,6 +3,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { TranslatePipe } from '@ngx-translate/core';
 import { ManagerProfileStore } from '@iam/application/manager-profile.store';
 import type { ChannelPreference } from '@iam/domain/model/manager-profile';
+import { ProfilePhoto } from '@iam/presentation/components/profile-photo/profile-photo';
 import { ErrorNotice } from '@shared/presentation/components/error-notice/error-notice';
 import { StatePanel } from '@shared/presentation/components/state-panel/state-panel';
 
@@ -10,8 +11,16 @@ const FIELDS = ['firstName', 'lastName', 'phoneNumber', 'dni', 'dateOfBirth', 's
 
 @Component({
   selector: 'app-manager-profile-view',
-  imports: [ReactiveFormsModule, TranslatePipe, ErrorNotice, StatePanel],
+  imports: [ReactiveFormsModule, TranslatePipe, ErrorNotice, StatePanel, ProfilePhoto],
   template: `
+    @if (store.profile.data(); as profile) {
+      <app-profile-photo
+        [pictureUrl]="profile.profilePictureUrl"
+        [submitting]="store.pictureMutation.submitting()"
+        [error]="store.pictureMutation.error()"
+        (upload)="store.uploadPicture($event, $event.name)"
+        (remove)="store.removePicture()" />
+    }
     <section class="ui-card ui-stack">
       <h2>{{ 'iam.profile.title' | translate }}</h2>
       @if (store.profile.initialLoading()) { <app-state-panel kind="loading" [heading]="'shared.states.loading' | translate" /> }

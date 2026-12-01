@@ -1,5 +1,6 @@
 export interface ManagerProfile {
   readonly status: string;
+  readonly profilePictureUrl: string | null;
   readonly firstName: string | null;
   readonly lastName: string | null;
   readonly phoneNumber: string | null;

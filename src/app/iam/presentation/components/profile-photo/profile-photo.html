@@ -1,0 +1,37 @@
+<section class="ui-card ui-stack" aria-labelledby="profile-photo-title">
+  <h2 id="profile-photo-title">{{ 'iam.profile.photo.title' | translate }}</h2>
+  <div class="profile-photo">
+    @if (pictureUrl(); as url) {
+      <img class="profile-photo__image" width="96" height="96" [src]="url" [alt]="'iam.profile.photo.alt' | translate" />
+    } @else {
+      <p class="profile-photo__placeholder">{{ 'iam.profile.photo.none' | translate }}</p>
+    }
+    <div class="ui-field">
+      <label class="ui-field__label" for="profile-photo-file">
+        {{ (pictureUrl() ? 'iam.profile.photo.change' : 'iam.profile.photo.choose') | translate }}
+      </label>
+      <input #file class="ui-input" id="profile-photo-file" type="file" [accept]="accept" [disabled]="submitting()"
+        aria-describedby="profile-photo-hint" (change)="choose(file)" />
+      <p class="ui-field__hint" id="profile-photo-hint">{{ 'iam.profile.photo.hint' | translate }}</p>
+      @if (problem(); as key) {
+        <p class="ui-field__error" role="alert">{{ 'iam.profile.photo.problems.' + key | translate }}</p>
+      }
+    </div>
+  </div>
+  @if (submitting()) { <p class="ui-notice" role="status">{{ 'shared.actions.saving' | translate }}</p> }
+  @if (error(); as failure) {
+    <app-error-notice [error]="failure" [message]="unsupported() ? ('iam.profile.photo.problems.format' | translate) : null" />
+  }
+  @if (pictureUrl()) {
+    <button class="ui-button ui-button--ghost ui-button--small ui-self-start" type="button" [disabled]="submitting()"
+      (click)="confirming.set(true)">{{ 'iam.profile.photo.remove' | translate }}</button>
+  }
+</section>
+
+@if (confirming()) {
+  <app-dialog [heading]="'iam.profile.photo.remove' | translate" [description]="'iam.profile.photo.removeConfirm' | translate"
+    (closed)="confirming.set(false)">
+    <button dialogActions class="ui-button ui-button--secondary" type="button" (click)="confirming.set(false)">{{ 'shared.actions.cancel' | translate }}</button>
+    <button dialogActions class="ui-button" type="button" (click)="confirmRemoval()">{{ 'iam.profile.photo.remove' | translate }}</button>
+  </app-dialog>
+}

@@ -6,6 +6,7 @@ import { type Alert, type AlertDeliveries, RESOLUTION_NOTES_MAX_LENGTH } from '@
 import type { Technician } from '@alerts/domain/model/technician';
 import type { AlertEquipmentRef } from '@alerts/application/ports/alert-equipment-directory.port';
 import { SEVERITY_APPEARANCE, STATUS_APPEARANCE } from '@alerts/presentation/components/alert-table/alert-table';
+import { ReportPhotos } from '@alerts/presentation/components/report-photos/report-photos';
 import { Dialog } from '@shared/presentation/components/dialog/dialog';
 import { ErrorNotice } from '@shared/presentation/components/error-notice/error-notice';
 import { StatusTag } from '@shared/presentation/components/status-tag/status-tag';
@@ -21,7 +22,7 @@ export interface AssignIntent {
  * Alert detail and actions allowed for any unresolved alert.
  */
 @Component({
-  imports: [ReactiveFormsModule, TranslatePipe, Dialog, ErrorNotice, StatusTag, LocalizedDatePipe, AnomalyLabelPipe],
+  imports: [ReactiveFormsModule, TranslatePipe, Dialog, ErrorNotice, StatusTag, LocalizedDatePipe, AnomalyLabelPipe, ReportPhotos],
   selector: 'app-alert-detail-dialog',
   templateUrl: './alert-detail-dialog.html',
 })
@@ -36,6 +37,8 @@ export class AlertDetailDialog {
   readonly acknowledge = output<void>();
   readonly assign = output<AssignIntent>();
   readonly resolve = output<string>();
+  /** Asks to read the alert again, which returns fresh photo links. */
+  readonly reloadPhotos = output<void>();
   readonly onDutyChange = output<{ workerCode: string; workerName: string }>();
 
   protected readonly notesMax = RESOLUTION_NOTES_MAX_LENGTH;

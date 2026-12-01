@@ -18,6 +18,17 @@ export interface Worker {
 }
 
 /**
+ * A photo a worker attached to a manual report. Both links are signed and temporary: every read of the
+ * alert returns fresh ones. They are `null` when the server has no photo storage configured.
+ */
+export interface ReportPhoto {
+  readonly photoId: string;
+  readonly url: string | null;
+  readonly thumbnailUrl: string | null;
+  readonly uploadedAt: Date;
+}
+
+/**
  * One alert. Repeated live detections can fold into one alert (`repeatCount`), while several alerts can
  * still refer to the same equipment and anomaly. `sequence` is the store's change sequence of the alert's
  * latest change (`0` for alerts changed before sequencing was deployed).
@@ -52,7 +63,10 @@ export interface Alert {
     readonly description: string | null;
     readonly reportedBy: Worker | null;
     readonly reportedAt: Date;
+    readonly photos: readonly ReportPhoto[];
   }[];
+  /** Photos of the report that opened a manual incident; empty for telemetry alerts. */
+  readonly photos: readonly ReportPhoto[];
 }
 
 export interface AlertDeliveries {

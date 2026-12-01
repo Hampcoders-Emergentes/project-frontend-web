@@ -45,6 +45,12 @@
       <dd>{{ alert().resolutionNotes ?? '—' }}</dd>
     }
   </dl>
+  @if (alert().photos.length > 0) {
+    <section class="ui-stack">
+      <h3>{{ 'alerts.photos.title' | translate }}</h3>
+      <app-report-photos [photos]="alert().photos" (reload)="reloadPhotos.emit()" />
+    </section>
+  }
   @if (alert().attachedReports.length > 0) {
     <section class="ui-stack">
       <h3>{{ 'alerts.attachedReports' | translate }}</h3>
@@ -52,6 +58,9 @@
         @for (report of alert().attachedReports; track $index) {
           <li>{{ 'alerts.category.' + report.category | translate }} · {{ report.reportedAt | localizedDate: 'dateTime' }}
             @if (report.description) { <p>{{ report.description }}</p> }
+            @if (report.photos.length > 0) {
+              <app-report-photos [photos]="report.photos" (reload)="reloadPhotos.emit()" />
+            }
           </li>
         }
       </ul>

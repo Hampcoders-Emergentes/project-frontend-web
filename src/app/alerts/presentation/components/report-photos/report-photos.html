@@ -1,0 +1,24 @@
+<ul class="report-photos">
+  @for (photo of photos(); track photo.photoId; let index = $index) {
+    <li class="report-photos__item">
+      @if (photo.thumbnailUrl && !failed().has(photo.photoId)) {
+        <a [href]="photo.url ?? photo.thumbnailUrl" target="_blank" rel="noopener noreferrer">
+          <img class="report-photos__image" width="200" height="150" loading="lazy" [src]="photo.thumbnailUrl"
+            [alt]="'alerts.photos.alt' | translate: { number: index + 1, date: (photo.uploadedAt | localizedDate: 'dateTime') }"
+            (error)="markFailed(photo.photoId)" />
+          <span class="sr-only">{{ 'alerts.photos.opensNewTab' | translate }}</span>
+        </a>
+      } @else {
+        <p class="ui-field__hint">{{ 'alerts.photos.unavailable' | translate }}</p>
+        @if (photo.url) {
+          <a [href]="photo.url" target="_blank" rel="noopener noreferrer">{{ 'alerts.photos.openFull' | translate }}</a>
+        }
+      }
+    </li>
+  }
+</ul>
+@if (failed().size > 0) {
+  <button class="ui-button ui-button--secondary ui-button--small" type="button" (click)="reload.emit()">
+    {{ 'alerts.photos.reload' | translate }}
+  </button>
+}

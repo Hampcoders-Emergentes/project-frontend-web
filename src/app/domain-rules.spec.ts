@@ -55,7 +55,7 @@ describe('alerts domain', () => {
     source: 'TELEMETRY', capturedAt: new Date(), createdAt: new Date(), isCriticalLeakage: true, reportCategory: null, description: null,
     reportedBy: null, onDutyWorker: null, acknowledgedAt: null, assignedTechnicianId: null, assignedTechnicianName: null, assignedAt: null,
     resolvedAt: null, resolutionNotes: null, sequence: 1, repeatCount: 0, lastDetectedAt: null,
-    usesDefaultThresholds: false, attachedReports: [],
+    usesDefaultThresholds: false, attachedReports: [], photos: [],
   };
 
 

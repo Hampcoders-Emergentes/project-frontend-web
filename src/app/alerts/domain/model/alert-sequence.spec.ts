@@ -30,7 +30,7 @@ function alert(overrides: Partial<Alert> & Pick<Alert, 'id'>): Alert {
     repeatCount: 0,
     lastDetectedAt: null,
     usesDefaultThresholds: false,
-    attachedReports: [],
+    attachedReports: [], photos: [],
     ...overrides,
   };
 }

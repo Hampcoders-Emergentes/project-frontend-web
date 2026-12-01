@@ -39,6 +39,18 @@ describe('alert assembler (tolerant reader)', () => {
     expect(alert.acknowledgedAt?.toISOString()).toBe('2026-03-14T15:45:00.000Z');
   });
 
+  it('maps report photos and defaults them to an empty list', () => {
+    const photo = { photoId: 'rph-1', url: null, thumbnailUrl: 'https://cdn.test/t.jpg', uploadedAtUtc: '2026-03-14T15:31:00Z' };
+    const alert = toAlert(alertResponse({
+      photos: [photo],
+      attachedReports: [{ category: 'OTHER', description: null, reportedBy: null, reportedAtUtc: '2026-03-14T15:40:00Z' }],
+    }));
+    expect(alert.photos[0]?.thumbnailUrl).toBe('https://cdn.test/t.jpg');
+    expect(alert.photos[0]?.uploadedAt.toISOString()).toBe('2026-03-14T15:31:00.000Z');
+    expect(alert.attachedReports[0]?.photos).toEqual([]);
+    expect(toAlert(alertResponse()).photos).toEqual([]);
+  });
+
   it('ignores unknown additive fields', () => {
     const alert = toAlert(alertResponse());
     expect(alert).not.toHaveProperty('futureField');

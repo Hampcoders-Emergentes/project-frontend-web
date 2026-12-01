@@ -30,7 +30,7 @@ function alert(id: string, sequence: number): Alert {
     repeatCount: 0,
     lastDetectedAt: null,
     usesDefaultThresholds: false,
-    attachedReports: [],
+    attachedReports: [], photos: [],
   };
 }
 

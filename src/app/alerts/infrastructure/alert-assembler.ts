@@ -3,8 +3,17 @@ import {
   type Alert,
   type AlertChanges,
   type AlertSeverity,
+  type ReportPhoto,
   type Worker,
 } from '@alerts/domain/model/alert';
+
+/** `ReportPhoto` resource; only the members the web shows are declared. */
+export interface ReportPhotoResponse {
+  photoId: string;
+  url: string | null;
+  thumbnailUrl: string | null;
+  uploadedAtUtc: string;
+}
 
 /**
  * `AlertResponse` (also the `ReceiveAlert` realtime payload). Additive fields are tolerated: only the
@@ -36,7 +45,14 @@ export interface AlertResponse {
   repeatCount?: number;
   lastDetectedAtUtc?: string | null;
   usesDefaultThresholds?: boolean;
-  attachedReports?: { category: string; description: string | null; reportedBy: Worker | null; reportedAtUtc: string }[];
+  attachedReports?: {
+    category: string;
+    description: string | null;
+    reportedBy: Worker | null;
+    reportedAtUtc: string;
+    photos?: ReportPhotoResponse[];
+  }[];
+  photos?: ReportPhotoResponse[];
 }
 
 /** `AlertChangesResponse`. */
@@ -47,6 +63,14 @@ export interface AlertChangesResponse {
 }
 
 const date = (value: string | null): Date | null => (value === null ? null : new Date(value));
+
+const toPhotos = (photos: readonly ReportPhotoResponse[] | undefined): ReportPhoto[] =>
+  (photos ?? []).map((photo) => ({
+    photoId: photo.photoId,
+    url: photo.url,
+    thumbnailUrl: photo.thumbnailUrl,
+    uploadedAt: new Date(photo.uploadedAtUtc),
+  }));
 
 /** Maps an alert resource; unknown statuses are treated as open (still needing attention). */
 export function toAlert(r: AlertResponse): Alert {
@@ -79,7 +103,9 @@ export function toAlert(r: AlertResponse): Alert {
     attachedReports: (r.attachedReports ?? []).map((report) => ({
       category: report.category, description: report.description, reportedBy: report.reportedBy,
       reportedAt: new Date(report.reportedAtUtc),
+      photos: toPhotos(report.photos),
     })),
+    photos: toPhotos(r.photos),
   };
 }
 

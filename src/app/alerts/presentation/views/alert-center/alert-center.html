@@ -112,6 +112,7 @@
     [submitting]="alerts.workflowState.submitting()"
     [error]="alerts.workflowState.error()"
     (closed)="alerts.close()"
+    (reloadPhotos)="open(alert)"
     (acknowledge)="acknowledge(alert)"
     (assign)="assign(alert, $event)"
     (resolve)="resolve(alert, $event)"

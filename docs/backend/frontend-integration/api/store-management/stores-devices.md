@@ -47,7 +47,8 @@ These request bodies **reject unknown JSON members** (400 `UNKNOWN_MEMBER`), so 
 }
 ```
 
-Hierarchy lists return `{ items, page, pageSize, hasMore }`; `page` ≥ 1 and `pageSize` 1–100 are **rejected** (400), not clamped.
+Hierarchy lists return the standard `PagedResult` (`{ items, page, pageSize, totalItems, totalPages }`); out-of-range `page` /
+`pageSize` are **clamped** (page ≥ 1, pageSize 1–100), never rejected.
 Stores, areas and equipment can be renamed (`PATCH`) and deleted (`DELETE`, soft: history is kept); see
 [Rename and delete](#rename-and-delete). Equipment is documented in [assets/equipment.md](../assets/equipment.md).
 
@@ -105,7 +106,8 @@ Query `page`, `pageSize`. `200`:
   ],
   "page": 1,
   "pageSize": 20,
-  "hasMore": false
+  "totalItems": 1,
+  "totalPages": 1
 }
 ```
 
@@ -161,7 +163,8 @@ Query `page`, `pageSize`. `200`:
   ],
   "page": 1,
   "pageSize": 20,
-  "hasMore": false
+  "totalItems": 1,
+  "totalPages": 1
 }
 ```
 

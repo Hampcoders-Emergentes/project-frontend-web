@@ -84,6 +84,53 @@ An ongoing fault does not create new alerts: the existing one gets a higher `rep
 `withAutomaticReconnect` gives up after a few tries, so also handle `onclose` and restart.
 Unsubscribe and call `LeaveStore` when switching stores, and keep one cursor per store.
 
+## Contract conventions (KL-20 cleanup)
+These were **breaking changes**; update any client built against older docs.
+
+- **One pagination envelope** for every list: `PagedResult<T>` = `{ items, page, pageSize, totalItems, totalPages }`. There is no
+  `hasMore` or `totalCount` any more (payment history no longer uses `payments[]`). Out-of-range `page`/`pageSize` are clamped,
+  never rejected, so a paginator can send whatever the user typed. `alerts/changes` is a cursor feed, not a page, and keeps its own
+  `hasMore`.
+
+  ```ts
+  list<T>(url: string, q: PageQuery & Record<string, string | number | boolean | undefined> = {}) {
+    let params = new HttpParams();
+    Object.entries(q).forEach(([k, v]) => v !== undefined && (params = params.set(k, String(v))));
+    return this.http.get<PagedResult<T>>(`${environment.apiBase}${url}`, { params });
+  }
+  // <mat-paginator [length]="page.totalItems" [pageIndex]="page.page - 1" [pageSize]="page.pageSize">
+  ```
+- **One anomaly vocabulary** (`AnomalyType`, UPPER_SNAKE_CASE) for readings, grid status, alerts and hub events: map labels once,
+  e.g. `CURRENT_LEAKAGE` → "Fuga de corriente", `VOLTAGE_SWELL` → "Sobretensión" (formerly `OVERVOLTAGE`).
+- **Thresholds:** `normalLimitAmps` / `alertLimitAmps` everywhere (also `GET /devices/me/thresholds`).
+
+## Audit log screen
+`GET /stores/{storeId}/audit-logs` → `PagedResult<AuditLogEntry>`. Render a timeline row per entry: `summary` as the title,
+`actorName` + `actorRole` + `clientChannel` as the subtitle, and `changes` as an "old → new" table when present. Offer filter chips
+for `category` (`SECURITY`, `ALERTS`, `CONFIGURATION`, `COMPLIANCE`, `OPERATIONS`), a free `eventType` filter and an "Include reads"
+toggle (`includeReads=true`). Show `status: UNAUTHORIZED`/`FORBIDDEN` entries (`ACCESS_DENIED`) in a security colour.
+
+## Reports, compliance and costs
+- **Queued reports (preferred for big periods):** `POST …/analytics/report-jobs` or `…/compliance/report-jobs` → `202 ReportJob`;
+  poll `statusUrl` every 1–2 s until `COMPLETED`, then download `downloadUrl` as a blob. While `QUEUED` with `attempts > 0`, show
+  `message` ("still queued, will retry"); on `FAILED`, show `error` and let the user change the period.
+
+  ```ts
+  queueReport(storeId: string, body: QueueEnergyReport) {
+    return this.http.post<ReportJob>(`${api}/stores/${storeId}/analytics/report-jobs`, body).pipe(
+      switchMap(job => timer(0, 1500).pipe(
+        switchMap(() => this.http.get<ReportJob>(`${api}${job.statusUrl}`)),
+        takeWhile(j => j.status === 'QUEUED' || j.status === 'PROCESSING', true))),
+      filter(j => j.status === 'COMPLETED' || j.status === 'FAILED'));
+  }
+  ```
+- **Cost projection:** banner "Preliminary estimate, check again on {recommendedRequeryDate}" when `isPreliminary`; "Tariff update
+  pending (rates from {tariffLastUpdatedUtc})" when `isStaleTariff`.
+- **Compliance score:** show `sensorCoveragePercent` next to the score and `coverageWarning` (with `unmonitoredEquipment`) when it is
+  not null.
+- **Certificates:** upload the file with the multipart variant (`FormData`, field `file`, PDF/JPEG/PNG/WebP ≤ 10 MB; do not set
+  `Content-Type` yourself). Handle `413` and `errors.file = UNSUPPORTED_FORMAT`. Open `documentFileUrl` in a new tab.
+
 ## Recipes
 - **Download:** `http.get(url, { responseType: 'blob', observe: 'response' })`; build the filename yourself.
 - **Dates:** `date.toISOString()` is accepted, and server timestamps (7 fraction digits) can be sent back unchanged.
@@ -91,6 +138,22 @@ Unsubscribe and call `LeaveStore` when switching stores, and keep one cursor per
 - **Query params:** use `HttpParams` with ISO `Z` values; a literal `+` offset must reach the server as `%2B`.
 - **Idempotency:** `crypto.randomUUID()` per user intent, reused for retries, on the 4 supported POSTs.
 - **Whitelisted bodies:** never send response-only members.
+
+## Monitoring screens
+- **Thresholds form:** show a "system defaults, review them" badge while `isDefault` is true. Temperature limits
+  (`warningTemperatureCelsius` < `maxTemperatureCelsius`) are optional on PUT; never send `isDefault` / `customizedAtUtc` back
+  (the body rejects unknown members).
+- **Grid status:** `temperatureCelsius` per equipment is `null` without a temperature probe or when the sensor is disconnected;
+  render "—", not 0.
+- **Alert detail:** badge "evaluated with default thresholds" when `usesDefaultThresholds`; load
+  `GET /stores/{storeId}/alerts/{alertId}/deliveries` for the channel timeline (`SENT`, `PENDING`, `STANDBY`, `FAILED`,
+  `SKIPPED_UNCONFIGURED`). `noExternalRoute: true` → link to notification channel settings.
+- **On-duty worker:** when `onDutyWorker` is `null`, offer "assign on-duty worker" (worker accounts, roster shifts or a free
+  code + name) → `PUT .../alerts/{alertId}/on-duty-worker` with exactly one source.
+- **New alert types:** `HIGH_TEMPERATURE`, `CONNECTION_LOST` (sensor silent longer than its disconnection window) and
+  `UNUSUAL_CONSUMPTION` (consumption outside opening hours). The last two have no reading (`bindingId`/`readingId` null).
+- **Weekly checklist:** submitting an incomplete checklist returns `200` with `status: "DRAFT"`, `submissionRequested: true` and
+  `missingFields`; keep the form open, highlight the missing items (`CODE` or `CODE.notes`) and resend with `checklistId`.
 
 ## UI checklist
 - [ ] Validate 8–128 character passwords before sign-up and change-password (the server returns `PASSWORD_REJECTED` too)
@@ -102,4 +165,10 @@ Unsubscribe and call `LeaveStore` when switching stores, and keep one cursor per
 - [ ] Profile photo: JPEG/PNG/WebP ≤ 5 MB, handle 413 and `UNSUPPORTED_FORMAT`
 - [ ] Treat `INSUFFICIENT_DATA` and `UNVERIFIED` as unknown, never as safe
 - [ ] Hide cancel and checkout where they would return 500
-- [ ] Payment history `amountDecimal` is in major units (e.g. `149.9`); format with `currency`
+- [ ] Payment history `amountDecimal` is in major units (e.g. `149.9`); format with `currency`; it is a `PagedResult` (`items`), not `payments`
+- [ ] Paginators read `totalItems` / `totalPages` (no `hasMore`)
+- [ ] One label map for `AnomalyType` (readings and alerts share the codes; `VOLTAGE_SWELL` replaced `OVERVOLTAGE`)
+- [ ] Audit log: category chips, `includeReads` toggle, `changes` diff table
+- [ ] Preliminary / stale-tariff banners on the cost projection; coverage warning on the compliance score
+- [ ] Certificate upload with `FormData` (≤ 10 MB, PDF/JPEG/PNG/WebP)
+- [ ] Queued reports: poll the job, show the queued/retry message, download when `COMPLETED`

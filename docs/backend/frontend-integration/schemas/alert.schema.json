@@ -36,13 +36,14 @@
         "OVERCURRENT",
         "VOLTAGE_SAG",
         "SHORT_CIRCUIT_RISK",
-        "OVERVOLTAGE",
+        "VOLTAGE_SWELL",
         "OVERCONSUMPTION",
         "LOW_POWER_FACTOR",
         "ABNORMAL_FREQUENCY",
         "CONNECTION_LOST",
         "UNUSUAL_CONSUMPTION",
         "MOISTURE_HAZARD",
+        "HIGH_TEMPERATURE",
         "MANUAL_REPORT"
       ]
     },
@@ -297,6 +298,21 @@
         },
         "required": ["category", "description", "reportedBy", "reportedAtUtc"]
       }
+    },
+    "usesDefaultThresholds": {
+      "type": "boolean",
+      "description": "The equipment still used the system default thresholds when the alert was raised."
+    },
+    "onDutyShiftId": {
+      "anyOf": [{ "type": "string" }, { "type": "null" }],
+      "description": "Roster shift a manager took the on-duty worker from."
+    },
+    "onDutyAssignedByUserId": {
+      "anyOf": [{ "type": "string" }, { "type": "null" }],
+      "description": "Manager who completed the on-duty attribution; null when it was automatic."
+    },
+    "onDutyAssignedAtUtc": {
+      "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
     }
   },
   "required": [
@@ -328,6 +344,10 @@
     "sequence",
     "repeatCount",
     "lastDetectedAtUtc",
-    "attachedReports"
+    "attachedReports",
+    "usesDefaultThresholds",
+    "onDutyShiftId",
+    "onDutyAssignedByUserId",
+    "onDutyAssignedAtUtc"
   ]
 }

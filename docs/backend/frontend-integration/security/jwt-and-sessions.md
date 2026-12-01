@@ -62,9 +62,20 @@ single-flight, store both returned tokens, make any non-200 result sign the user
 ## `X-Refreshed-Token`
 Returned (CORS-exposed) after profile complete, deactivate, reactivate and subscription cancel. Replace the stored access token.
 
-## Revocation
-No logout endpoint. A password **reset** revokes refresh tokens; a password **change** does not. Deactivating a worker blocks
-their token immediately (403 `ACCOUNT_NOT_ACTIVE`). Already-issued access tokens otherwise stay valid until they expire.
+## Revocation (TS05)
+- `POST /api/v1/auth/logout` → `204`: with `{ "refreshToken" }` it ends that session; with only the bearer access token it ends
+  **every** session of the account. Managers and workers alike. See [authentication.md](../api/iam/authentication.md#post-apiv1authlogout).
+- A password **change** (`PUT /users/{id}/password`) and a password **reset** revoke every refresh token of the account,
+  including the caller's: after changing the password, sign in again (or keep using the access token until it expires).
+- A revoked (logged-out) refresh token answers 401 `Refresh token revoked` and does not trigger reuse detection; only a
+  **rotated** token presented again revokes all sessions.
+- Deactivating a worker blocks their token immediately (403 `ACCOUNT_NOT_ACTIVE`). Already-issued access tokens otherwise stay
+  valid until they expire (20 min): drop them on logout.
+
+## Lockout
+Managers (email + password) and workers (DNI + PIN) share one policy: 5 consecutive failures → `423 ACCOUNT_LOCKED` for
+15 minutes, with `Retry-After` and `lockedUntilUtc`. Managers unlock by waiting or by resetting the password; workers by
+waiting or by a manager PIN reset.
 
 ## Storage
 | Client | Access token | Refresh token |

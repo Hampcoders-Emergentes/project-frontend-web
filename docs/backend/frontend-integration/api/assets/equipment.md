@@ -54,7 +54,8 @@ Errors: `400`, `404`, `409 PLAN_LIMIT_REACHED` (per store: BASIC 10, PREMIUM 60)
   ],
   "page": 1,
   "pageSize": 20,
-  "hasMore": false
+  "totalItems": 1,
+  "totalPages": 1
 }
 ```
 
@@ -75,11 +76,18 @@ Errors: `400`, `404`, `409 PLAN_LIMIT_REACHED` (per store: BASIC 10, PREMIUM 60)
   "nominalFrequency": 60,
   "disconnectionThresholdMin": 10,
   "normalLimitAmps": 0.2,
-  "alertLimitAmps": 0.6
+  "alertLimitAmps": 0.6,
+  "warningTemperatureCelsius": 60,
+  "maxTemperatureCelsius": 80,
+  "isDefault": true,
+  "customizedAtUtc": null
 }
 ```
 
-The response has no "defaults / pending configuration" flag. There is **no temperature threshold**.
+- `isDefault: true` while no manager has saved thresholds for the equipment (system defaults apply). Show a "default values,
+  review them" badge. It turns `false` on the first `PUT`, even if the saved values equal the defaults; `customizedAtUtc` says when.
+- Equipment whose limits already differed from the defaults before this flag existed was marked as customized by the migration.
+- Alerts raised while the equipment used defaults carry `usesDefaultThresholds: true`.
 
 ### `PUT /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/thresholds`
 Full replacement. Unknown members are rejected.
@@ -94,6 +102,8 @@ Full replacement. Unknown members are rejected.
 | `disconnectionThresholdMin` | 1–1440 | staleness **and the live-alert window** |
 | `normalLimitAmps` | 0.0001–10 000 | leakage above it → HIGH |
 | `alertLimitAmps` | 0.0001–10 000, **> `normalLimitAmps`** | leakage at or above it → CRITICAL |
+| `warningTemperatureCelsius` | optional, −40–300 °C; kept when omitted | temperature at or above it → `HIGH_TEMPERATURE` NON_CRITICAL |
+| `maxTemperatureCelsius` | optional, −40–300 °C, **> warning**; kept when omitted | temperature at or above it → `HIGH_TEMPERATURE` CRITICAL |
 
 `200` (same shape). Errors: `400`, `404`.
 
@@ -236,7 +246,7 @@ Footprints on the **same `zIndex`** must not overlap (touching edges is fine).
     "frequency": 60,
     "activePowerKw": 1.6758,
     "leakageCurrentAmps": 0.85,
-    "detectedAnomalyType": "CurrentLeakage",
+    "detectedAnomalyType": "CURRENT_LEAKAGE",
     "detectedSeverity": "Critical",
     "relativeHumidityPercent": null,
     "panelSurfaceMoistureDetected": null

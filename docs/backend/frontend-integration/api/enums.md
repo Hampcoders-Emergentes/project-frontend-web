@@ -11,7 +11,7 @@ Requests also accept the numeric value. Most "enums" in this API are **string co
 | `EUserStatus` | `Active`, `Suspended`, `PendingVerification` | not returned directly (workers show `ACTIVE`/`SUSPENDED`) |
 | `AuthenticationType` | JWT `auth_type`: `PASSWORD`, `PIN` | JWT |
 | `EProfileStatus` | `Incomplete`, `Active`, `Deactivated`, `Rejected`, `Suspended` | profile resources, JWT `profileStatus` |
-| `EAnomalyType` | `VoltageSpike`(0), `VoltageSag`, `SustainedOverconsumption`, `ShortCircuitRisk`, `PowerFactorDegradation`, `AbnormalFrequency`, `ConnectionLost`, `UnusualConsumptionPattern`, `Overcurrent`, `CurrentLeakage`(9) | **telemetry** `detectedAnomalyType` (plus the string `MoistureHazard`) |
+| `EAnomalyType` | internal detector names | **never on the wire** since the KL-20 cleanup: readings carry the UPPER_SNAKE_CASE codes below |
 | `EAnomalySeverity` | `Low`(0), `Medium`, `High`, `Critical`(3) | `detectedSeverity`, alert `detectionSeverity` |
 | `EReadingSource` | `EdgeDevice` (live default), `EdgeBufferReplay` (batch default), `EDGE` | reading `source` (**name only, case-sensitive**) |
 | `Granularity` | `Hourly`, `Daily` | query accepts any case; responses are lower-case `hourly`/`daily` |
@@ -29,10 +29,31 @@ Requests also accept the numeric value. Most "enums" in this API are **string co
 | status | `OPEN`, `ACKNOWLEDGED`, `ASSIGNED`, `RESOLVED` (active = `OPEN`, `ACKNOWLEDGED`, `ASSIGNED`: everything except `RESOLVED`) |
 | severity | `CRITICAL`, `NON_CRITICAL` |
 | source | `TELEMETRY`, `MANUAL_REPORT` |
-| anomalyType | `CURRENT_LEAKAGE`, `OVERCURRENT`, `VOLTAGE_SAG`, `SHORT_CIRCUIT_RISK`, `OVERVOLTAGE`, `OVERCONSUMPTION`, `LOW_POWER_FACTOR`, `ABNORMAL_FREQUENCY`, `CONNECTION_LOST`*, `UNUSUAL_CONSUMPTION`*, `MOISTURE_HAZARD`, `MANUAL_REPORT` (*no rule raises it) |
+| anomalyType | see [Anomaly types](#anomaly-types) |
 | reportCategory | `ABNORMAL_NOISE`, `SPARKS`, `BURNING_SMELL`, `OVERHEATING`, `FLICKERING_LIGHTS`, `SMOKE`, `OTHER` |
 
-Telemetry → alert names: `VoltageSpike`→`OVERVOLTAGE`, `SustainedOverconsumption`→`OVERCONSUMPTION`, `PowerFactorDegradation`→`LOW_POWER_FACTOR`, `UnusualConsumptionPattern`→`UNUSUAL_CONSUMPTION`; the others are the upper-snake form.
+## Anomaly types
+
+One UPPER_SNAKE_CASE vocabulary for telemetry readings (`detectedAnomalyType`), grid status / live risk (`lastReading.detectedAnomalyType`),
+alerts (`anomalyType`), SignalR events and n8n webhooks:
+
+| Code | Raised by |
+|---|---|
+| `CURRENT_LEAKAGE` | earth-leakage above the normal (High) or alert (Critical) limit |
+| `OVERCURRENT` | current above `maxCurrentAmps` |
+| `VOLTAGE_SAG` | 3 readings below 85 % of nominal voltage |
+| `VOLTAGE_SWELL` | voltage above 120 % of nominal (**was `OVERVOLTAGE`**; stored alerts were migrated) |
+| `HIGH_TEMPERATURE` | equipment temperature at/above its warning or max limit |
+| `MOISTURE_HAZARD` | humidity ≥ 80 % or water on the panel surface |
+| `CONNECTION_LOST` | bound sensor silent longer than `disconnectionThresholdMin` (scheduled sweep) |
+| `UNUSUAL_CONSUMPTION` | consumption above standby outside opening hours (energy evaluation) |
+| `SHORT_CIRCUIT_RISK` | over-current with power factor < 0.7 |
+| `OVERCONSUMPTION` | 30-minute average power above `maxConsumptionWatts` |
+| `LOW_POWER_FACTOR` | 5 readings below `minPowerFactor` |
+| `ABNORMAL_FREQUENCY` | 3 readings more than 1 Hz from nominal |
+| `MANUAL_REPORT` | staff report (alerts only, never a reading) |
+
+Readings stored before migration `DomainAuditLogReportJobsAndAnomalyCodes` were converted from the former PascalCase names.
 
 ## Monitoring and devices
 | Vocabulary | Values |
@@ -74,6 +95,11 @@ Telemetry → alert names: `VoltageSpike`→`OVERVOLTAGE`, `SustainedOverconsump
 | compliance grade | `COMPLIANT`, `AT_RISK`, `NON_COMPLIANT` |
 | score component | `WEEKLY_CHECKLISTS`, `MAINTENANCE_CERTIFICATES`, `CRITICAL_ALARMS_RESOLVED` |
 | contact request | `RECEIVED`, `NOTIFIED` |
-| audit action / status | `AUTHENTICATE`, `READ`, `CREATE`, `UPDATE`, `DELETE` / `SUCCESS`, `FORBIDDEN`, `FAILED` |
+| audit action / status | `AUTHENTICATE`, `READ`, `CREATE`, `UPDATE`, `DELETE` / `SUCCESS`, `UNAUTHORIZED` (401), `FORBIDDEN` (403), `FAILED` |
+| audit category | `SECURITY`, `ALERTS`, `CONFIGURATION`, `COMPLIANCE`, `OPERATIONS`, `HTTP_READ` |
+| audit actor role / client channel | `Manager`, `Worker`, `Admin`, `System` / `Web`, `Mobile`, `IoT`, `System` |
+| report job kind / status | `ENERGY`, `OHS` / `QUEUED`, `PROCESSING`, `COMPLETED`, `FAILED` |
+| area environment status | `HAZARD`, `WARNING`, `NORMAL`, `UNMONITORED` |
+| unmonitored equipment reason | `NO_SENSOR`, `SILENT` |
 
 Error codes: [errors/error-contract.md](../errors/error-contract.md).

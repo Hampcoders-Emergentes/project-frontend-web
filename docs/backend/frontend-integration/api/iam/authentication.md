@@ -6,7 +6,8 @@ The legacy alias `/api/v1/authentication/*` still serves the same actions. It is
 > ✅ **`POST /api/v1/auth/refresh` works** ([KL-01](../../diagnostics/KNOWN_LIMITATIONS.md#kl-01) resolved; covered by HTTP tests).
 > It used to return 500 for every request, so a deployment built before the fix still behaves that way.
 
-There is **no sign-out or token-revocation endpoint**. To sign out, delete the stored tokens on the client.
+Sign out with [`POST /api/v1/auth/logout`](#post-apiv1authlogout) (TS05), then delete the stored tokens on the client.
+Changing or resetting the password revokes **every** refresh token of the account.
 
 ---
 
@@ -124,22 +125,42 @@ The email match ignores casing and surrounding spaces: `MANAGER@EXAMPLE.COM ` si
 | Status | `errorCode` | When |
 |---|---|---|
 | 400 | `VALIDATION_FAILED` | missing members |
-| 401 | `UNAUTHENTICATED` | wrong credentials, worker account, or **any other internal failure**: the controller maps every exception to 401 and puts its message in `detail` |
+| 401 | `UNAUTHENTICATED` | unknown email, wrong password or worker account. **Always the same body** (`detail: "Invalid email or password."`); internal messages are never echoed |
 | 403 | `ACCOUNT_NOT_ACTIVE` | correct credentials, but the account is not `Active` |
+| **423** | `ACCOUNT_LOCKED` | 5th consecutive wrong password, and every attempt (even with the right password) for the next 15 minutes. Has `Retry-After` (seconds), `lockedUntilUtc` and `recovery` |
 
 ```json
 {
   "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
   "title": "Unauthorized",
   "status": 401,
-  "detail": "Invalid username or password",
+  "detail": "Invalid email or password.",
   "instance": "/api/v1/auth/sign-in",
   "traceId": "00-c34c2009f61285f7c8487102a14706d4-d79571ebb9488369-02",
   "errorCode": "UNAUTHENTICATED"
 }
 ```
 
-There is **no account lockout** for managers; only the anonymous rate limit applies (60 requests/min per IP).
+**Lockout (US37 S3).** Same policy as the worker PIN: 5 consecutive wrong passwords lock email + password sign-in for
+**15 minutes**. A successful sign-in resets the counter. While locked, the correct password also gets 423. The lock ends when
+it expires, when the password is reset through `forgot-password` → `reset-password` (the recovery option to offer), or when
+an admin reactivates the account. The anonymous rate limit (60 requests/min per IP) still applies on top.
+
+```json
+{
+  "type": "about:blank",
+  "title": "Client Error",
+  "status": 423,
+  "detail": "Too many failed attempts. Try again later.",
+  "instance": "/api/v1/auth/sign-in",
+  "errorCode": "ACCOUNT_LOCKED",
+  "lockedUntilUtc": "2026-11-30T20:15:00.0000000Z",
+  "recovery": "/api/v1/auth/forgot-password",
+  "traceId": "00-..."
+}
+```
+
+UI: show a countdown from `lockedUntilUtc` and a "Forgot your password?" link.
 
 ---
 
@@ -166,6 +187,8 @@ Body: `{ "refreshToken": string }` (required, non-empty)
 - The refresh token **rotates**: store **both** returned tokens and discard the old refresh token.
 - Presenting an already-rotated token is treated as theft: it returns 401 **and revokes every active session of the user**, including
   the token the first refresh issued. Never send two refreshes in parallel (single-flight).
+- A token ended by `logout` or by a password change/reset only returns 401 (`Refresh token revoked`); it does **not** trigger
+  theft detection, so other sessions survive.
 - A **worker** gets this same shape, with `email` set to the synthetic `worker-<dni>@workers.electrolink.invalid`. It is **not** the
   worker sign-in shape, so keep `fullName` and `storeId` from sign-in. The new access token keeps `role: Worker`,
   `auth_type: PIN` and the `storeId` claim.
@@ -174,7 +197,7 @@ Body: `{ "refreshToken": string }` (required, non-empty)
 | Status | `errorCode` | When |
 |---|---|---|
 | 400 | `VALIDATION_FAILED` | `refreshToken` missing, `null` or `""` (`errors.RefreshToken = ["REQUIRED"]`) |
-| 401 | `UNAUTHENTICATED` | unknown, expired (14 days) or reused token; `detail` is `Invalid refresh token`, `Refresh token expired` or `Refresh token reuse detected` |
+| 401 | `UNAUTHENTICATED` | unknown, expired (14 days), revoked or reused token; `detail` is `Invalid refresh token`, `Refresh token expired`, `Refresh token revoked` or `Refresh token reuse detected` |
 | 403 | `ACCOUNT_NOT_ACTIVE` | the account was suspended or deactivated |
 
 ```json
@@ -226,7 +249,33 @@ It returns a new access token with current claims. It does not touch the refresh
 access token**. You rarely need it: the server re-reads role and profile claims on each request (cached for up to 30 s), and
 endpoints that change them return an `X-Refreshed-Token` header.
 
-Errors: `401`, `403 ACCOUNT_NOT_ACTIVE`.
+Errors: `401 UNAUTHENTICATED` (generic `detail`, no internal message), `403 ACCOUNT_NOT_ACTIVE`.
+
+---
+
+### `POST /api/v1/auth/logout`
+
+| | |
+|---|---|
+| Auth | Anonymous route; the credential is the refresh token **or** the bearer access token |
+| Client | Web and Mobile (managers and workers) |
+
+Body (optional): `{ "refreshToken": string }`.
+
+| Request | Effect |
+|---|---|
+| `refreshToken` in the body | Revokes **that** session. Works without an access token (e.g. after it expired) |
+| No body / no `refreshToken`, `Authorization: Bearer <access-token>` | Revokes **every** active session of the account ("sign out everywhere") |
+| Both | Revokes the given session if it belongs to the bearer's account (otherwise ignored) |
+
+`204 No Content`. Idempotent: unknown, expired or already revoked refresh tokens are ignored and still answer 204.
+
+| Status | `errorCode` | When |
+|---|---|---|
+| 401 | `UNAUTHENTICATED` | neither a refresh token nor a valid access token, or an invalid bearer without a refresh token |
+
+> Access tokens are stateless JWTs: they stay valid until they expire (`TokenSettings:AccessTokenMinutes`, 20 min by default). The client must drop its access token on
+> logout; the server cannot revoke it. A suspended or deleted account is still rejected on every request.
 
 ---
 

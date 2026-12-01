@@ -148,7 +148,7 @@ Limits: **5 requests per 10 minutes per IP** and 3 per email per 24 h.
 Anonymous. `{ id, status: RECEIVED|NOTIFIED, submittedAtUtc }`.
 
 ### `GET /api/v1/contact-requests`
-`Admin`/`SuperAdmin` only. `status`, `page`, `pageSize`. A `PagedResponse` of leads
+`Admin`/`SuperAdmin` only. `status`, `page`, `pageSize`. A `PagedResult` of leads
 (`id, name, company, email, phone, message, status, submittedAtUtc, notifiedAtUtc`).
 
 ## Manager (Web)
@@ -184,13 +184,15 @@ Statuses and plans are UPPER_SNAKE strings: `planType` is `BASIC|PREMIUM|ENTERPR
 ```
 
 ### `GET /api/v1/subscriptions/me/payment-history`
-`page`, `pageSize` (clamped, max 100). Envelope `{ page, pageSize, payments[] }`, with no `hasMore`.
+`page`, `pageSize` (clamped, max 100). `200 PagedResult<PaymentRecord>` — the standard envelope (was `{ page, pageSize, payments[] }`).
 
 ```json
 {
+  "items": [],
   "page": 1,
   "pageSize": 20,
-  "payments": []
+  "totalItems": 0,
+  "totalPages": 0
 }
 ```
 
@@ -202,7 +204,9 @@ Item: `{ paymentRecordId, stripeInvoiceId, amountDecimal, currency, status: SUCC
 {
   "page": 1,
   "pageSize": 20,
-  "payments": [
+  "totalItems": 1,
+  "totalPages": 1,
+  "items": [
     {
       "paymentRecordId": "<payment-record-id>",
       "stripeInvoiceId": "<stripe-invoice-id>",

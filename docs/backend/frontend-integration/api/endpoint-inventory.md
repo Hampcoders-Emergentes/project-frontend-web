@@ -1,23 +1,28 @@
 # Endpoint inventory
 
-141 REST operations: the 129 of the running API's OpenAPI document at `065841b`, plus `GET /workers/me/areas` and
-`GET /workers/me/equipment` (added in `c20c77c`) and 10 rename, delete and unbind operations (added in `0e39586`, marked "new"). `¹` `GET /users/{id}` also allows Admin/SuperAdmin.
+153 REST operations: the 129 of the running API's OpenAPI document at `065841b`, plus `GET /workers/me/areas` and
+`GET /workers/me/equipment` (added in `c20c77c`), 10 rename, delete and unbind operations (added in `0e39586`, marked "new")
+10 Block 1 operations (logout and the worker safety endpoints, marked "new (Block 1/USxx/TS05)") and 2 Block 2 operations
+(on-duty attribution and alert deliveries, marked "new (Block 2)"), and 8 Block 3 operations (queued reports, multipart
+certificate upload, worker history and environment, marked "new (Block 3)"). Total: 161. `¹` `GET /users/{id}` also allows Admin/SuperAdmin.
 
-Auth meanings and enforcement: [RBAC](../security/rbac-and-machine-auth.md). The I/O column names the shapes described in the linked contract; `Page<T>` is `{items,page,pageSize,hasMore}`.
+Auth meanings and enforcement: [RBAC](../security/rbac-and-machine-auth.md). The I/O column names the shapes described in the linked contract; `Page<T>` is the single envelope
+`{items,page,pageSize,totalItems,totalPages}` (`page`/`pageSize` clamped to ≥ 1 and 1–100) used by **every** paginated list.
 
 ## IAM
 
 | Method | Route | Auth | Client | Request → Response (contract) | Note |
 |---|---|---|---|---|---|
 | POST | `/api/v1/auth/sign-up` | Anonymous | Web | [SignUp → Session](iam/authentication.md) |  |
-| POST | `/api/v1/auth/sign-in` | Anonymous | Web | [SignIn → Session](iam/authentication.md) |  |
+| POST | `/api/v1/auth/sign-in` | Anonymous | Web | [SignIn → Session](iam/authentication.md) | 423 `ACCOUNT_LOCKED` after 5 failures (US37) |
 | POST | `/api/v1/auth/refresh` | Anonymous | Web, Mobile | [RefreshToken → Session](iam/authentication.md) | ✅ fixed (KL-01) |
 | POST | `/api/v1/auth/refresh-claims` | Bearer, non-worker | Web | [– → {token}](iam/authentication.md) |  |
+| POST | `/api/v1/auth/logout` | Refresh token or Bearer (manager and worker) | Web, Mobile | [{refreshToken?} → 204](iam/authentication.md#post-apiv1authlogout) | new (TS05) |
 | POST | `/api/v1/auth/forgot-password` | Anonymous | Web | [{email} → message](iam/authentication.md) |  |
 | POST | `/api/v1/auth/reset-password` | Anonymous | Web | [ResetPassword → message](iam/authentication.md) |  |
 | POST | `/api/v1/auth/worker/sign-in` | Anonymous | Mobile | [{dni,pin} → WorkerSession](iam/authentication.md) |  |
 | GET | `/api/v1/users/{id}` | Bearer, own account¹ | Web | [– → User](iam/users-workers-audit.md) |  |
-| GET | `/api/v1/users` | Bearer, Admin/SuperAdmin | Back office | [– → PagedResponse&lt;User>](iam/users-workers-audit.md) |  |
+| GET | `/api/v1/users` | Bearer, Admin/SuperAdmin | Back office | [– → Page&lt;User>](iam/users-workers-audit.md) |  |
 | PUT | `/api/v1/users/{id}/password` | Bearer, own account¹ | Web | [UpdatePassword → message](iam/users-workers-audit.md) |  |
 | GET | `/api/v1/workers/me` | Bearer, Worker | Mobile | [– → WorkerMe](iam/users-workers-audit.md) |  |
 | POST | `/api/v1/stores/{storeId}/workers` | Bearer, store owner | Web | [ProvisionWorker → WorkerAccount](iam/users-workers-audit.md) |  |
@@ -59,7 +64,7 @@ Auth meanings and enforcement: [RBAC](../security/rbac-and-machine-auth.md). The
 | POST | `/api/v1/subscriptions/me/cancel` | Bearer, manager with Active/Suspended profile | Web | [{reason} → MySubscription](subscriptions/subscriptions.md) |  |
 | POST | `/api/v1/contact-requests` | Anonymous | Web | [ContactRequest → Receipt](subscriptions/subscriptions.md) |  |
 | GET | `/api/v1/contact-requests/{requestId}` | Anonymous | Web | [– → ReceiptStatus](subscriptions/subscriptions.md) |  |
-| GET | `/api/v1/contact-requests` | Bearer, Admin/SuperAdmin | Back office | [– → PagedResponse&lt;Lead>](subscriptions/subscriptions.md) |  |
+| GET | `/api/v1/contact-requests` | Bearer, Admin/SuperAdmin | Back office | [– → Page&lt;Lead>](subscriptions/subscriptions.md) |  |
 | POST | `/api/v1/webhooks/stripe` | Stripe-Signature | Stripe | [Stripe event → 200](subscriptions/subscriptions.md) |  |
 
 ## Store management
@@ -85,12 +90,13 @@ Auth meanings and enforcement: [RBAC](../security/rbac-and-machine-auth.md). The
 | GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/device-binding` | Bearer, store owner | Web | [– → Binding](store-management/stores-devices.md) |  |
 | DELETE | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/device-binding` | Bearer, store owner | Web | [– → 204](store-management/stores-devices.md) | new: unbind |
 | POST | `/api/v1/stores/{storeId}/shifts/assignments` | Bearer, store owner | Web | [ScheduleShift → StaffShift](store-management/shifts-panel-safety.md) |  |
-| GET | `/api/v1/stores/{storeId}/shifts/assignments` | Bearer, store owner | Web | [– → PagedResponse&lt;StaffShift>](store-management/shifts-panel-safety.md) |  |
+| GET | `/api/v1/stores/{storeId}/shifts/assignments` | Bearer, store owner | Web | [– → Page&lt;StaffShift>](store-management/shifts-panel-safety.md) |  |
 | DELETE | `/api/v1/stores/{storeId}/shifts/assignments/{shiftId}` | Bearer, store owner | Web | [– → 204](store-management/shifts-panel-safety.md) |  |
 | GET | `/api/v1/stores/{storeId}/shifts/on-duty` | Bearer, store owner | Web | [– → OnDuty](store-management/shifts-panel-safety.md) |  |
 | POST | `/api/v1/stores/{storeId}/shifts/handover` | Bearer, store owner | Web | [Handover → ShiftHandover](store-management/shifts-panel-safety.md) |  |
 | GET | `/api/v1/stores/{storeId}/shifts/handover` | Bearer, store owner | Web | [– → Page&lt;ShiftHandover>](store-management/shifts-panel-safety.md) |  |
 | POST | `/api/v1/workers/me/shift-handovers` | Bearer, Worker | Mobile | [{notes} → ShiftHandover](store-management/shifts-panel-safety.md) | honours `Idempotency-Key` |
+| GET | `/api/v1/workers/me/shift-handovers` | Bearer, Worker | Mobile | [– → Page&lt;ShiftHandover>](store-management/shifts-panel-safety.md#get-apiv1workersmeshift-handovers) | new (Block 3) |
 | POST | `/api/v1/stores/{storeId}/panel/pause` | Bearer, store owner | Web | [{durationSeconds} → PanelPause](store-management/shifts-panel-safety.md) |  |
 | GET | `/api/v1/stores/{storeId}/panel/pause` | Bearer, store owner | Web | [– → PanelPause](store-management/shifts-panel-safety.md) |  |
 | DELETE | `/api/v1/stores/{storeId}/panel/pause` | Bearer, store owner | Web | [– → PanelPause](store-management/shifts-panel-safety.md) |  |
@@ -108,8 +114,8 @@ Auth meanings and enforcement: [RBAC](../security/rbac-and-machine-auth.md). The
 | GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}` | Bearer, store owner | Web | [– → Equipment](assets/equipment.md) |  |
 | PATCH | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}` | Bearer, store owner | Web | [{name} → Equipment](store-management/stores-devices.md#rename-and-delete) | new |
 | DELETE | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}` | Bearer, store owner | Web | [– → 204](store-management/stores-devices.md#rename-and-delete) | new, soft, guarded |
-| GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/thresholds` | Bearer, store owner | Web | [– → Thresholds](assets/equipment.md) |  |
-| PUT | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/thresholds` | Bearer, store owner | Web | [Thresholds → Thresholds](assets/equipment.md) |  |
+| GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/thresholds` | Bearer, store owner | Web | [– → Thresholds](assets/equipment.md) | `isDefault`, temperature limits (Block 2) |
+| PUT | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/thresholds` | Bearer, store owner | Web | [Thresholds → Thresholds](assets/equipment.md) | optional temperature limits (Block 2) |
 | GET | `/api/v1/stores/{storeId}/layout` | Bearer, store owner | Web | [– → Layout](assets/equipment.md) |  |
 | PUT | `/api/v1/stores/{storeId}/layout` | Bearer, store owner | Web | [LayoutUpdate → Layout](assets/equipment.md) |  |
 | GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/safety-status` | Bearer, store owner | Web | [– → SafetyStatus](assets/equipment.md) |  |
@@ -127,7 +133,7 @@ Auth meanings and enforcement: [RBAC](../security/rbac-and-machine-auth.md). The
 | GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/telemetry` | Bearer, store owner | Web | [– → TelemetryState](monitoring/telemetry.md) |  |
 | GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/measurements` | Bearer, store owner | Web | [– → Page&lt;Measurement>](monitoring/telemetry.md) |  |
 | GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/risk-level` | Bearer, store owner | Web | [– → EquipmentRisk](monitoring/telemetry.md) |  |
-| GET | `/api/v1/stores/{storeId}/grid-status` | Bearer, store owner | Web | [– → GridStatus](monitoring/telemetry.md) |  |
+| GET | `/api/v1/stores/{storeId}/grid-status` | Bearer, store owner | Web | [– → GridStatus](monitoring/telemetry.md) | `temperatureCelsius` per equipment (Block 2) |
 | GET | `/api/v1/stores/{storeId}/sensors/connectivity` | Bearer, store owner | Web | [– → Connectivity](monitoring/telemetry.md) |  |
 | GET | `/api/v1/stores/{storeId}/dashboard-summary` | Bearer, store owner | Web | [– → DashboardSummary](monitoring/telemetry.md) |  |
 
@@ -138,16 +144,28 @@ Auth meanings and enforcement: [RBAC](../security/rbac-and-machine-auth.md). The
 | GET | `/api/v1/stores/{storeId}/alerts` | Bearer, store owner | Web | [– → Page&lt;Alert>](monitoring/alerts.md) |  |
 | GET | `/api/v1/stores/{storeId}/alerts/active` | Bearer, store owner | Web | [– → ActiveAlerts](monitoring/alerts.md) |  |
 | GET | `/api/v1/stores/{storeId}/alerts/changes` | Bearer, store owner | Web | [– → AlertChanges](monitoring/alerts.md) |  |
+| PUT | `/api/v1/stores/{storeId}/alerts/{alertId}/on-duty-worker` | Bearer, store owner | Web | [{workerId}\|{shiftId}\|{workerCode,workerName} → Alert](monitoring/alerts.md#put-apiv1storesstoreidalertsalertidon-duty-worker) | new (Block 2, US23) |
+| GET | `/api/v1/stores/{storeId}/alerts/{alertId}/deliveries` | Bearer, store owner | Web | [– → AlertDeliveries](monitoring/alerts.md#get-apiv1storesstoreidalertsalertiddeliveries) | new (Block 2, US17) |
 | GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/alerts` | Bearer, store owner | Web | [– → Page&lt;Alert>](monitoring/alerts.md) |  |
 | GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/alerts/{alertId}` | Bearer, store owner | Web | [– → Alert](monitoring/alerts.md) |  |
 | POST | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/alerts/{alertId}/acknowledgement` | Bearer, store owner | Web | [– → Alert](monitoring/alerts.md) |  |
 | POST | `/api/v1/alerts/{alertId}/assign` | Bearer, store owner | Web | [{technicianId} → Alert](monitoring/alerts.md) |  |
 | POST | `/api/v1/alerts/{alertId}/resolve` | Bearer, store owner | Web | [{notes} → Alert](monitoring/alerts.md) |  |
 | POST | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/anomalies` | Bearer, store owner | Web | [AnomalyReport → ManualReportResult](monitoring/alerts.md) |  |
+| GET | `/api/v1/workers/me/alerts` | Bearer, Worker | Mobile | [– → Page&lt;Alert>](monitoring/alerts.md#get-apiv1workersmealerts) | new (Block 3, US15/history) |
 | GET | `/api/v1/workers/me/alerts/active` | Bearer, Worker | Mobile | [– → ActiveAlerts](monitoring/alerts.md) | includes `ACKNOWLEDGED` (KL-06) |
 | GET | `/api/v1/workers/me/areas` | Bearer, Worker | Mobile | [– → WorkerStoreLayout](monitoring/alerts.md#get-apiv1workersmeareas) | new (KL-05) |
-| GET | `/api/v1/workers/me/equipment` | Bearer, Worker | Mobile | [– → WorkerEquipmentList](monitoring/alerts.md#get-apiv1workersmeequipment) | new (KL-05) |
+| GET | `/api/v1/workers/me/equipment` | Bearer, Worker | Mobile | [– → WorkerEquipmentList](monitoring/alerts.md#get-apiv1workersmeequipment) | new (KL-05); items carry `riskLevel`, `operationalState`, `isSupervised`, `doNotOperate` (US08) |
 | POST | `/api/v1/workers/me/anomaly-reports` | Bearer, Worker | Mobile | [WorkerReport → ManualReportResult](monitoring/alerts.md) |  |
+| POST | `/api/v1/workers/me/alerts/{alertId}/acknowledge` | Bearer, Worker | Mobile | [– → Alert](monitoring/alerts.md#post-apiv1workersmealertsalertidacknowledge) | new (Block 1) |
+| GET | `/api/v1/workers/me/equipment/{equipmentId}/risk-level` | Bearer, Worker | Mobile | [– → WorkerEquipmentRisk](store-management/shifts-panel-safety.md#worker-mobile-safety-endpoints) | new (US08) |
+| GET | `/api/v1/workers/me/areas/{areaId}/environment` | Bearer, Worker | Mobile | [– → AreaEnvironment](store-management/shifts-panel-safety.md#get-apiv1workersmeareasareaidenvironment-us15) | new (Block 3, US15) |
+| GET | `/api/v1/workers/me/areas/{areaId}/safety-status` | Bearer, Worker | Mobile | [– → AreaSafetyStatus](store-management/shifts-panel-safety.md#worker-mobile-safety-endpoints) | new (US11) |
+| GET | `/api/v1/workers/me/equipment/{equipmentId}/shutdown-protocol` | Bearer, Worker | Mobile | [– → WorkerShutdownProtocol](store-management/shifts-panel-safety.md#worker-mobile-safety-endpoints) | new (US12) |
+| GET | `/api/v1/workers/me/safety-guides/electrical-incident` | Bearer, Worker | Mobile | [– → ElectricalIncidentGuide](store-management/shifts-panel-safety.md#worker-mobile-safety-endpoints) | new (US14) |
+| POST | `/api/v1/workers/me/panel-pause` | Bearer, Worker | Mobile | [{durationSeconds, panelId} → PanelPause](store-management/shifts-panel-safety.md#worker-mobile-safety-endpoints) | new (US42) |
+| GET | `/api/v1/workers/me/panel-pause` | Bearer, Worker | Mobile | [– → PanelPause](store-management/shifts-panel-safety.md#worker-mobile-safety-endpoints) | new (US42) |
+| DELETE | `/api/v1/workers/me/panel-pause` | Bearer, Worker | Mobile | [– → PanelPause (200)](store-management/shifts-panel-safety.md#worker-mobile-safety-endpoints) | new (US42) |
 | POST | `/api/v1/alerts/dispatch` | X-Internal-Key | n8n / internal | [{alertId} → DispatchResult](monitoring/alerts.md) |  |
 
 ## Planning
@@ -160,7 +178,8 @@ Auth meanings and enforcement: [RBAC](../security/rbac-and-machine-auth.md). The
 | PUT | `/api/v1/stores/{storeId}/technicians/{technicianId}/availability` | Bearer, store owner | Web | [{isAvailable} → Technician](planning/maintenance.md) |  |
 | DELETE | `/api/v1/stores/{storeId}/technicians/{technicianId}` | Bearer, store owner | Web | [– → 204](planning/maintenance.md) | new, guarded |
 | POST | `/api/v1/stores/{storeId}/equipment/{equipmentId}/certificates` | Bearer, store owner | Web | [Certificate → Certificate](planning/maintenance.md) |  |
-| GET | `/api/v1/stores/{storeId}/equipment/{equipmentId}/certificates` | Bearer, store owner | Web | [– → PagedResponse&lt;Certificate>](planning/maintenance.md) |  |
+| POST | `/api/v1/stores/{storeId}/equipment/{equipmentId}/certificates` | Bearer, store owner | Web | [multipart form + file → Certificate](planning/maintenance.md) | new (Block 3, US32; same route, multipart/form-data) |
+| GET | `/api/v1/stores/{storeId}/equipment/{equipmentId}/certificates` | Bearer, store owner | Web | [– → Page&lt;Certificate>](planning/maintenance.md) |  |
 | GET | `/api/v1/stores/{storeId}/compliance/expirations` | Bearer, store owner | Web | [– → Expirations](planning/maintenance.md) |  |
 | GET | `/api/v1/stores/{storeId}/maintenance/predictions` | Bearer, store owner | Web | [– → Predictions](planning/maintenance.md) |  |
 | GET | `/api/v1/stores/{storeId}/analytics/opening-hours` | Bearer, store owner | Web | [– → OpeningHours](planning/maintenance.md) |  |
@@ -179,6 +198,9 @@ Auth meanings and enforcement: [RBAC](../security/rbac-and-machine-auth.md). The
 | GET | `/api/v1/stores/{storeId}/analytics/cost-projection` | Bearer, store owner | Web | [– → CostForecast](processing/analytics.md) |  |
 | GET | `/api/v1/stores/{storeId}/analytics/comparison` | Bearer, store owner | Web | [– → Comparison](processing/analytics.md) |  |
 | POST | `/api/v1/stores/{storeId}/analytics/reports` | Bearer, store owner | Web | [{from,to,format} → ReportMeta](processing/analytics.md) |  |
+| POST | `/api/v1/stores/{storeId}/analytics/report-jobs` | Bearer, store owner | Web | [{from,to,format} → ReportJob (202)](processing/analytics.md#queued-report-generation-us28-us30) | new (Block 3, US28) |
+| GET | `/api/v1/stores/{storeId}/report-jobs/{jobId}` | Bearer, store owner | Web | [– → ReportJob](processing/analytics.md#queued-report-generation-us28-us30) | new (Block 3, US28/US30) |
+| GET | `/api/v1/stores/{storeId}/report-jobs` | Bearer, store owner | Web | [– → Page&lt;ReportJob>](processing/analytics.md#queued-report-generation-us28-us30) | new (Block 3) |
 | GET | `/api/v1/stores/{storeId}/analytics/reports/{reportId}/download` | Bearer, store owner | Web | [– → PDF/CSV](processing/analytics.md) |  |
 
 ## Processing: compliance
@@ -186,11 +208,12 @@ Auth meanings and enforcement: [RBAC](../security/rbac-and-machine-auth.md). The
 | Method | Route | Auth | Client | Request → Response (contract) | Note |
 |---|---|---|---|---|---|
 | GET | `/api/v1/stores/{storeId}/compliance/checklists/template` | Bearer, non-worker | Web | [– → Template](processing/compliance.md) | no ownership check |
-| POST | `/api/v1/stores/{storeId}/compliance/checklists` | Bearer, store owner | Web | [Checklist → Checklist](processing/compliance.md) |  |
+| POST | `/api/v1/stores/{storeId}/compliance/checklists` | Bearer, store owner | Web | [Checklist → Checklist](processing/compliance.md) | incomplete submit → DRAFT + `missingFields` (Block 2) |
 | GET | `/api/v1/stores/{storeId}/compliance/checklists` | Bearer, store owner | Web | [– → Page&lt;Checklist>](processing/compliance.md) |  |
 | GET | `/api/v1/stores/{storeId}/compliance/score` | Bearer, store owner | Web | [– → Score](processing/compliance.md) |  |
+| POST | `/api/v1/stores/{storeId}/compliance/report-jobs` | Bearer, store owner | Web | [{from,to} → ReportJob (202)](processing/analytics.md#queued-report-generation-us28-us30) | new (Block 3, US30) |
 | POST | `/api/v1/stores/{storeId}/compliance/reports/generate` | Bearer, store owner | Web | [{from,to} → OhsReport](processing/compliance.md) |  |
-| GET | `/api/v1/stores/{storeId}/compliance/reports` | Bearer, store owner | Web | [– → PagedResponse&lt;OhsReport>](processing/compliance.md) |  |
+| GET | `/api/v1/stores/{storeId}/compliance/reports` | Bearer, store owner | Web | [– → Page&lt;OhsReport>](processing/compliance.md) |  |
 | GET | `/api/v1/stores/{storeId}/compliance/reports/{reportId}/download` | Bearer, store owner | Web | [– → PDF](processing/compliance.md) |  |
 | POST | `/api/v1/stores/{storeId}/compliance/signature` | Bearer, store owner | Web | [Signature → SignatureMeta](processing/compliance.md) |  |
 | GET | `/api/v1/stores/{storeId}/compliance/signature` | Bearer, store owner | Web | [– → SignatureMeta](processing/compliance.md) |  |

@@ -1,11 +1,16 @@
 # Known limitations and defects
 
-State of commit `0e39586` (branch `develop`). The issues were found at `065841b`; KL-01 to KL-09 were fixed in `c20c77c` and
-KL-10 to KL-20 in `0e39586`.
+State of commit `ade4187` (branch `develop`). The issues were found at `065841b`; KL-01 to KL-09 were fixed in `c20c77c`,
+KL-10 to KL-20 in `0e39586`, KL-05 / KL-08 closed in `e9eb962` (Block 1), the KL-20 rule gap in `9fdd640` (Block 2:
+manager web P1 gaps) and the rest of KL-20 (contract standardization) in `ade4187` (Block 3).
 **Evidence:** 🟢 reproduced against a local Docker run of this code; 🔵 established by reading the code, not reproduced; ✅ fixed and
 covered by an automated HTTP test (`tests/Electrolink.Backend.IntegrationTests`, real pipeline against PostgreSQL 16).
 The issues were not reproduced against the Railway deployment. **A fix reaches production only after `0e39586` is deployed there**
-(it includes the migrations `AlertRepeatDetectionsAndPaymentMinorUnits` and `AssetLifecycleReportsAndHandoverKeys`).
+(it includes the migrations `AlertRepeatDetectionsAndPaymentMinorUnits` and `AssetLifecycleReportsAndHandoverKeys`), and the
+KL-05/KL-08 fixes only after `e9eb962` is deployed **with its migration `ManagerSignInLockout`**, and the Block 2 changes only
+after `9fdd640` is deployed **with its migration `TemperatureThresholdsRulesAndAttribution`**, and the Block 3 changes only after
+`ade4187` is deployed **with its migration `DomainAuditLogReportJobsAndAnomalyCodes`** (and both frontends and the ESP32
+firmware updated to the new contracts).
 
 ## Summary
 
@@ -15,10 +20,10 @@ The issues were not reproduced against the Railway deployment. **A fix reaches p
 | [KL-02](#kl-02) | ✅ Resolved (was 🔴 Blocker, data loss) | ✅ | ~~Profile PATCH erases personal data~~ |
 | [KL-03](#kl-03) | 🟡 Mostly resolved (was 🔴 Safety) | ✅ | ~~Workers get no real-time alerts~~; no push for a backgrounded app |
 | [KL-04](#kl-04) | ✅ Resolved (was 🟠 High) | ✅ | ~~No alert deduplication or cooldown~~ |
-| [KL-05](#kl-05) | 🟡 Mostly resolved (was 🟠 High) | ✅ | ~~Worker app cannot discover equipment~~; safety data still manager-only |
+| [KL-05](#kl-05) | ✅ Resolved (was 🟠 High) | ✅ | ~~Worker app cannot discover equipment~~; ~~safety data manager-only~~ (no QR lookup) |
 | [KL-06](#kl-06) | ✅ Resolved (was 🟠 High, safety) | ✅ | ~~Acknowledged alerts stop counting as active~~ |
 | [KL-07](#kl-07) | ✅ Resolved (was 🟠 High) | ✅ | ~~Email matching is case-sensitive~~ |
-| [KL-08](#kl-08) | 🟡 Partly resolved (was 🟠 High) | ✅ / 🔵 | ~~Weak password policy~~; no lockout or logout |
+| [KL-08](#kl-08) | ✅ Resolved (was 🟠 High) | ✅ | ~~Weak password policy~~; ~~no lockout or logout~~ |
 | [KL-09](#kl-09) | ✅ Resolved (was 🟠 High) | ✅ | ~~Payment amounts 100× too small~~ |
 | [KL-10](#kl-10) | ✅ Resolved (was 🟠 High) | ✅ | ~~No clock tolerance~~; old single readings still skip evaluation (by design) |
 | [KL-11](#kl-11) | ✅ Resolved (was 🟠 High) | ✅ | ~~Routing can silently deliver nothing~~ |
@@ -30,7 +35,7 @@ The issues were not reproduced against the Railway deployment. **A fix reaches p
 | [KL-17](#kl-17) | ✅ Resolved (was 🟡 Medium) | ✅ | ~~Fixed severity, attached content discarded~~ |
 | [KL-18](#kl-18) | ✅ Resolved (was 🟡 Medium) | ✅ | ~~Worker handover not retry-safe~~ |
 | [KL-19](#kl-19) | ✅ Resolved (was 🟡 Medium) | ✅ | ~~Stripe webhook parsing gaps~~ |
-| [KL-20](#kl-20) | 🟡 Partly resolved (was ⚪ Low) | ✅ / 🔵 | Four of nine contract traps fixed |
+| [KL-20](#kl-20) | ✅ Resolved (was ⚪ Low) | ✅ | ~~Contract traps~~: one pagination envelope, one anomaly vocabulary, aligned threshold names |
 
 ---
 
@@ -125,7 +130,7 @@ one `alert.critical.created` row in the n8n outbox; a higher severity is a separ
 event are created.
 
 ## KL-05
-🟡 **Discovery resolved in `c20c77c`; safety data is still manager-only.**
+✅ **Discovery resolved in `c20c77c`; safety data opened to workers in `e9eb962`.**
 
 **Was:** no worker endpoint listed areas or equipment, but `POST /workers/me/anomaly-reports` needs both `areaId` and `equipmentId`.
 **Now:** two read-only worker endpoints, scoped to the store in the worker's token (see
@@ -134,10 +139,22 @@ event are created.
 - `GET /api/v1/workers/me/equipment`: flat list of `{ equipmentId, name, areaId, areaName }`.
 
 Manager tokens get 403 on both.
-**Still open:** safety status, protocols, risk level and the incident guide return 403 to workers, and there is no QR endpoint.
-Backlog US08, US11, US12, US14 and US42 remain manager-account features.
-**Verification:** `StoreAssets/WorkerStoreLayoutHttpTests.cs`: the worker lists its areas (including an empty one) and equipment, then
-files an anomaly report with those ids (201); it never sees another store's layout; managers get 403.
+**Now (`e9eb962`):** worker routes for every safety feature, scoped to the token's store (another store's ids answer 404; manager
+tokens get 403). See [worker safety endpoints](../api/store-management/shifts-panel-safety.md#worker-mobile-safety-endpoints).
+- US08: `GET /workers/me/equipment` items carry `riskLevel`, `operationalState` (`NORMAL|ANOMALY|UNKNOWN`), `isSupervised`,
+  `doNotOperate`; detail at `GET /workers/me/equipment/{equipmentId}/risk-level`.
+- US11: `GET /workers/me/areas/{areaId}/safety-status` → `SAFE|UNSAFE|UNVERIFIED` with reasons and a recommendation.
+- US12: `GET /workers/me/equipment/{equipmentId}/shutdown-protocol`; `isDefault: true` returns "do not manipulate, notify the
+  Manager" instead of generic steps.
+- US14: `GET /workers/me/safety-guides/electrical-incident`.
+- US42: `POST|GET|DELETE /workers/me/panel-pause`, same rules as the manager's pause (409 `ACTIVE_CRITICAL_ALERTS`).
+- Worker acknowledge: `POST /workers/me/alerts/{alertId}/acknowledge` (stays active per KL-06; pushes `ReceiveAlertUpdated`).
+
+**Still open:** there is no QR or asset-tag lookup endpoint.
+**Verification:** `StoreAssets/WorkerStoreLayoutHttpTests.cs` (discovery) and `StoreAssets/WorkerSafetyHttpTests.cs`: risk and
+do-not-operate on a critical leakage, unsupervised equipment, area `UNVERIFIED` → `UNSAFE` → `SAFE`, default vs custom protocol,
+guide, pause refused during a (even acknowledged) critical alert, worker acknowledge pushed to the manager, and 404 for every
+cross-store id.
 
 ## KL-06
 ✅ **Resolved in `c20c77c`.**
@@ -162,15 +179,27 @@ Surrounding spaces are also accepted on sign-up.
 token, duplicate in another casing).
 
 ## KL-08
-🟡 **Password length resolved in `c20c77c`; lockout and logout are still missing.**
+✅ **Password length resolved in `c20c77c`; lockout, logout and revocation in `e9eb962`.**
 
 **Was:** sign-up and change-password accepted a 1-character password.
 **Now:** sign-up, change-password and reset-password share one rule: **8–128 characters**. A violation returns
 `400 PASSWORD_REJECTED` with `errors.password` (sign-up) or `errors.newPassword` (change and reset) = `["PASSWORD_LENGTH"]`. Nothing is
 created or changed.
-**Still open:** no manager lockout (US37 S3), no logout or revoke endpoint, and a password change keeps other sessions. Sign-in
-converts **any** exception into 401 and echoes its message.
-**Verification:** `IAM/EmailAndPasswordPolicyHttpTests.cs` and unit tests in `UserCommandServiceTests`.
+**Now (`e9eb962`):**
+- Manager lockout (US37 S3): 5 consecutive wrong passwords → `423 ACCOUNT_LOCKED` for 15 minutes with `lockedUntilUtc`,
+  `Retry-After` and `recovery`; the right password is refused while locked; success resets the counter; a password reset or
+  reactivation unlocks.
+- Sign-in answers one uniform `401 UNAUTHENTICATED` ("Invalid email or password.") for unknown email, wrong password and worker
+  accounts; internal exception messages are no longer echoed (same for `refresh-claims`).
+- `POST /api/v1/auth/logout` → `204`: revokes the given refresh token, or every session of the bearer's account.
+- Change-password now revokes every refresh token (reset-password already did).
+- A logged-out/revoked refresh token answers 401 without triggering reuse detection (only rotated tokens do).
+
+**Residual:** access tokens are stateless and stay valid until they expire (20 min); the lockout counter is per account, so it
+can be used to lock a known manager email out for 15 minutes (standard trade-off; the IP rate limit applies).
+**Verification:** `IAM/SessionSecurityHttpTests.cs` (lockout 423 + Retry-After, counter reset, uniform 401, logout one/all,
+worker logout, change-password revocation), `IAM/EmailAndPasswordPolicyHttpTests.cs`, unit tests in `ManagerSignInLockoutTests`
+and `UserCommandServiceTests`.
 
 ## KL-09
 ✅ **Resolved in `c20c77c`.**
@@ -343,16 +372,72 @@ MONTHLY when the invoice has no line price.
 **Verification:** `Subscriptions/SubscriptionLifecycleHttpTests.cs`.
 
 ## KL-20
+✅ **Resolved in `ade4187`** (breaking changes, approved before the frontends connect).
+
 - ✅ `from`/`to` accept up to **7** fractional digits, so server timestamps can be echoed back unchanged (truncated to microseconds).
 - ✅ `Content-Disposition` is CORS-exposed (file downloads can read the file name).
 - ✅ Reactivating a worker (`POST .../workers/{w}/activation`) clears the PIN lockout and the failed-attempt counter.
 - ✅ n8n deliveries carry `X-Electrolink-Signature-V2: sha256=hex(HMAC_SHA256(secret, "{X-Electrolink-Timestamp}.{raw body}"))`,
   which covers the timestamp (replay protection). `X-Electrolink-Signature` (body only) is unchanged. See
   [n8n-webhooks.md](../integrations/n8n-webhooks.md).
-- Two pagination envelopes, one clamping and one rejecting; some lists are bare arrays.
-- Anomaly names differ between telemetry (`CurrentLeakage`) and alerts (`CURRENT_LEAKAGE`) (🟢).
-- `GET /devices/me/thresholds` renames two fields (🟢).
+- ~~Two pagination envelopes, one clamping and one rejecting~~ ✅ every paginated list (stores, areas, equipment, alerts, measurements,
+  handovers, shifts, checklists, certificates, OHS reports, audit log, report jobs, users, leads, payment history, worker history)
+  returns `{ items, page, pageSize, totalItems, totalPages }` and clamps `page ≥ 1`, `1 ≤ pageSize ≤ 100`. Non-paginated
+  collections (e.g. `alerts/active`, worker layout) keep their documented shapes; `alerts/changes` is a cursor feed with its own `hasMore`.
+- ~~Anomaly names differ between telemetry (`CurrentLeakage`) and alerts (`CURRENT_LEAKAGE`)~~ ✅ one UPPER_SNAKE_CASE vocabulary for
+  readings, grid status, alerts, SignalR and n8n; `OVERVOLTAGE` renamed `VOLTAGE_SWELL`. Stored readings and alerts were migrated.
+- ~~`GET /devices/me/thresholds` renames two fields~~ ✅ now `normalLimitAmps` / `alertLimitAmps`, as in the equipment thresholds DTO.
 - ~~`PATCH` address logic ignores a `number`-only change~~ ✅ fixed with KL-02.
-- No rule raises `CONNECTION_LOST` or `UNUSUAL_CONSUMPTION` (🔵).
+- ~~No rule raises `CONNECTION_LOST` or `UNUSUAL_CONSUMPTION`~~ ✅ fixed in `9fdd640`: a 60 s sweep raises `CONNECTION_LOST`
+  when a bound sensor is silent longer than its `disconnectionThresholdMin`, and the energy evaluation raises
+  `UNUSUAL_CONSUMPTION` for consumption above standby outside opening hours. Both are NON_CRITICAL and de-duplicated (one alert
+  per occurrence; no second active alert of the same type per equipment). See
+  [anomaly-rules.md](../api/processing/anomaly-rules.md#scheduled-rules).
 
-**Verification:** `Alerts/TelemetryAndNotificationHttpTests.cs` (7 digits, CORS, lockout) and the unit test `N8nSignatureV2Tests`.
+**Verification:** `Contracts/ContractStandardizationHttpTests.cs` (envelope keys and totals on 15 lists, clamping, the same anomaly
+code in measurements, telemetry, grid status and alerts, device threshold names), unit tests `AnomalyTypesTests`,
+`Alerts/TelemetryAndNotificationHttpTests.cs` (7 digits, CORS, lockout), the unit test `N8nSignatureV2Tests`
+and `Alerts/ManagerMonitoringHttpTests.cs` (one `CONNECTION_LOST` per silence across repeated sweeps; one `UNUSUAL_CONSUMPTION`
+across repeated evaluations).
+
+
+## Block 3 notes (contracts, audit log, P2 stories)
+Behaviours to know after `ade4187` (migration `DomainAuditLogReportJobsAndAnomalyCodes`):
+- **Breaking contract changes (KL-20).** Every paginated list returns `{ items, page, pageSize, totalItems, totalPages }` and clamps
+  its query; `hasMore`, `totalCount` and the payment-history `payments[]` envelope are gone. Telemetry `detectedAnomalyType` uses the
+  alert codes (`CURRENT_LEAKAGE`, …) and `OVERVOLTAGE` became `VOLTAGE_SWELL` in alerts, webhooks and hub events. Device
+  thresholds use `normalLimitAmps` / `alertLimitAmps` (**ESP32 firmware that parses `normalLimit` / `alertLimit` must be updated**).
+  The migration converts stored readings and alerts, so old rows read with the new names.
+- **Audit log semantics.** Entries now carry `eventType`, `category`, `summary`, actor snapshot, target, `changes` and
+  `clientChannel`. `HTTP_READ` entries are hidden unless `includeReads=true`; they only exist with `Audit:IncludeReads=true`.
+  401s are never attributed to a store (`status: UNAUTHORIZED`, `storeId: null`); 403s against a store show as `ACCESS_DENIED`.
+  The actor name is a snapshot taken when the entry is written (manager profile name, else e-mail; worker account name); renaming
+  a person later does not rewrite history. Rows from before the migration were backfilled with generic events and no actor name.
+  Only the main mutations carry a business summary and `changes` (thresholds, alerts, on-duty worker, panel pause, sensors, worker
+  accounts, checklists, queued reports); other writes get a generic `<TARGET>_CREATED|UPDATED|DELETED` with a generic summary.
+- **Queued reports run in the API process.** One background worker per instance claims jobs with a conditional update, so two
+  instances never generate the same job, but generation competes with request handling for CPU. A job left `PROCESSING` by a
+  restart is queued again on startup. Energy report files still expire after 24 h even if the job record remains.
+- **Tariff dating is configuration.** `isStaleTariff` uses `Analytics:UtilityRate:LastUpdatedUtc` (per-store override
+  `Analytics:UtilityRate:Stores:{storeId}:LastUpdatedUtc`) and `StaleAfterDays` (default 90). The shipped default is
+  `2026-11-30T00:00:00Z`, so the flag turns on by itself on 2027-02-28 unless the date is maintained. There is still no tariff API.
+- **Sensor coverage counts supervision, not hardware.** An equipment is monitored only while its sensor's latest reading is newer
+  than its `disconnectionThresholdMin`; a bound but silent sensor counts as `SILENT`.
+- **Certificate files** go to the configured file storage (Cloudinary; `raw` upload for PDFs). With storage disabled (local Docker,
+  tests) the URL points to `https://null-storage.local/…` and nothing is stored.
+- **Area environment** needs devices that send `relativeHumidityPercent` and/or `panelSurfaceMoistureDetected`; sensors without a
+  hygrometer make the area `UNMONITORED`.
+
+## Block 2 notes (manager web)
+Not defects, but behaviours to know after `9fdd640`:
+- **Delivery status is honest, not a receipt.** `GET /stores/{storeId}/alerts/{alertId}/deliveries` lists `DASHBOARD_PUSH` as `SENT`
+  (published to the hub, no client acknowledgement); `SENT` on email/SMS/webhook means the provider accepted it. n8n rows exist only
+  for events queued after `9fdd640` (the outbox row now records the alert id).
+- **`isDefault` is a "never saved" flag.** It turns false on the first `PUT` of thresholds even with identical values. The
+  migration marks existing equipment as customized only when its limits already differed from the defaults.
+- **Temperature limits default to 60 °C (warning) / 80 °C (critical)** for every equipment, including existing rows. Readings
+  without `temperatureCelsius` are never evaluated for temperature.
+- **`CONNECTION_LOST` counts from the last reading's capture time** (or from binding time for a sensor that never reported). A device
+  that only sends heartbeats without readings is considered silent. The alert is not resolved automatically when readings resume.
+- **`UNUSUAL_CONSUMPTION` needs opening hours** and runs with the hourly energy evaluation, so it can take up to one interval to
+  appear.

@@ -8,7 +8,7 @@ sequenceDiagram
   participant W as Web (SignalR)
   participant M as Mobile (SignalR)
   participant N as n8n
-  E->>A: POST /devices/me/readings (leakage ≥ alertLimit)
+  E->>A: POST /devices/me/readings (leakage ≥ alertLimitAmps)
   A->>A: check age ≤ disconnectionThresholdMin, run rules
   alt no active alert for this equipment + type + severity seen in the last 5 min
     A->>DB: one transaction: reading + alert + dispatches + outbox

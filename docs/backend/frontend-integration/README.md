@@ -15,7 +15,11 @@ area/equipment discovery (KL-05), acknowledged alerts staying active (KL-06), em
 amounts (KL-09), device clock tolerance (KL-10), honest notification status and an unconditional in-app feed (KL-11), complete
 signed photo upload (KL-12), clean subscription errors (KL-13), profile suspension and restore (KL-14), rename, delete and unbind
 (KL-15), `ReceiveAlertUpdated` (KL-16), critical staff reports (KL-17), idempotent handovers (KL-18), Stripe event coverage (KL-19)
-and part of KL-20.
+and part of KL-20. The rest of KL-20 was closed in Block 3 (`ade4187`, **breaking**): every paginated list returns
+`{ items, page, pageSize, totalItems, totalPages }`, readings and alerts share one UPPER_SNAKE_CASE anomaly vocabulary
+(`VOLTAGE_SWELL` replaced `OVERVOLTAGE`), and `/devices/me/thresholds` uses `normalLimitAmps` / `alertLimitAmps`. Block 3 also made
+the store audit log a business-event trail and added queued reports, certificate uploads, cost-projection and coverage flags, and
+the worker history and environment endpoints.
 Details in [KNOWN_LIMITATIONS](diagnostics/KNOWN_LIMITATIONS.md).
 
 ## Environments

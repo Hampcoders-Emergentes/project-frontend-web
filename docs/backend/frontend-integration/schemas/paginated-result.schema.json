@@ -1,67 +1,36 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Paginated results",
-  "oneOf": [
-    {
-      "title": "HierarchyPage",
-      "type": "object",
-      "properties": {
-        "items": {
-          "type": "array"
-        },
-        "page": {
-          "type": "integer"
-        },
-        "pageSize": {
-          "type": "integer"
-        },
-        "hasMore": {
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "items",
-        "page",
-        "pageSize",
-        "hasMore"
-      ],
-      "not": {
-        "required": [
-          "totalCount"
-        ]
-      }
+  "title": "PagedResult",
+  "description": "The single envelope of every paginated list since the KL-20 cleanup. Query: ?page=1&pageSize=20; out-of-range values are clamped (page >= 1, 1 <= pageSize <= 100), never rejected. totalPages = ceil(totalItems / pageSize), 0 when there are no items. A client has more pages while page < totalPages. There is no hasMore and no totalCount any more.",
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array"
     },
-    {
-      "title": "PagedResponse",
-      "type": "object",
-      "properties": {
-        "items": {
-          "type": "array"
-        },
-        "page": {
-          "type": "integer"
-        },
-        "pageSize": {
-          "type": "integer"
-        },
-        "hasMore": {
-          "type": "boolean"
-        },
-        "totalCount": {
-          "type": "integer"
-        },
-        "totalPages": {
-          "type": "integer"
-        }
-      },
-      "required": [
-        "items",
-        "page",
-        "pageSize",
-        "hasMore",
-        "totalCount",
-        "totalPages"
-      ]
+    "page": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "pageSize": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "totalItems": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "totalPages": {
+      "type": "integer",
+      "minimum": 0
     }
-  ]
+  },
+  "required": [
+    "items",
+    "page",
+    "pageSize",
+    "totalItems",
+    "totalPages"
+  ],
+  "additionalProperties": false
 }

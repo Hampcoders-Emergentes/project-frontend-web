@@ -44,20 +44,28 @@ Supports `Idempotency-Key`. Returns **200** for both create and revise.
 | `observations` | ≤ 2000 |
 | `status` | `DRAFT` (default) or `SUBMITTED` |
 
-`SUBMITTED` needs **all 13 items**, and every `FAIL` needs notes. An incomplete submit is **rejected, not saved as a draft**
-(unlike US31 S2). Re-send it with `DRAFT`.
+`SUBMITTED` finalizes the checklist only when **all 13 items** are answered and every `FAIL` has notes. An incomplete submit is
+**not rejected**: it is saved as `DRAFT` (still `200`) and the response lists what is missing, so no work is lost.
+
+Every checklist response carries:
+
+| Field | Meaning |
+|---|---|
+| `missingFields` | unanswered item codes, then `"<CODE>.notes"` for failed items without notes; `[]` once submitted |
+| `submissionRequested` | `true` when the request asked for `SUBMITTED` (only on the POST response). With `status: "DRAFT"` it means the submission was incomplete |
 
 ```json
 {
-  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
-  "title": "Bad Request",
-  "status": 400,
-  "detail": "A submitted checklist must answer every item. Missing: PANEL_ACCESS_CLEAR, PANEL_LABELS, NO_EXPOSED_WIRING, CABLES_AWAY_FROM_WATER_HEAT, PLUGS_SOCKETS_OK, NO_DAISY_CHAINS, EQUIPMENT_GROUNDING, PANEL_DRY, EMERGENCY_LIGHTING, EXTINGUISHER_CLASS_C, LOCKOUT_KIT, STAFF_BRIEFED.",
-  "instance": "/api/v1/stores/store-ec1e31c3e4704ba6bee65434936a4236/compliance/checklists",
-  "traceId": "00-92ea0ce9d2e8568ed5c370e3cc317813-26cd541bf52639c6-02",
-  "errorCode": "VALIDATION_FAILED"
+  "id": "checklist-…",
+  "status": "DRAFT",
+  "submissionRequested": true,
+  "missingFields": ["RCD_TEST", "NO_EXPOSED_WIRING", "…", "PANEL_LABELS.notes"],
+  "…": "…"
 }
 ```
+
+To continue, `POST` again with `checklistId` and the full item list (a revision replaces the items). UI: when
+`submissionRequested && status == "DRAFT"`, show "Saved as draft: N items missing" and highlight `missingFields`.
 
 ```json
 {
@@ -86,7 +94,9 @@ Supports `Idempotency-Key`. Returns **200** for both create and revise.
   ],
   "createdAtUtc": "2026-11-27T20:54:32.13701Z",
   "updatedAtUtc": "2026-11-27T20:54:32.1664835Z",
-  "submittedAtUtc": "2026-11-27T20:54:32.1664835Z"
+  "submittedAtUtc": "2026-11-27T20:54:32.1664835Z",
+  "missingFields": [],
+  "submissionRequested": true
 }
 ```
 
@@ -103,11 +113,16 @@ Supports `Idempotency-Key`. Returns **200** for both create and revise.
 ```
 
 ### `GET /api/v1/stores/{storeId}/compliance/checklists`
-`status`, `fromWeek`, `toWeek`, `page`, `pageSize` (1–100). `{ items, page, pageSize, hasMore }`.
+`status`, `fromWeek`, `toWeek`, `page`, `pageSize` (clamped). `PagedResult<WeeklyChecklist>`.
 
 ### `GET /api/v1/stores/{storeId}/compliance/score`
 0–100. Weights: checklists 40 % (last **4 completed** weeks; the current week does not count), certificates 30 %,
 critical alerts resolved in 90 days 30 %. `COMPLIANT` ≥ 80, `AT_RISK` ≥ 60.
+
+**Sensor coverage (US33 scenario 3).** The score is always calculated, and is accompanied by how much of the installation is
+actually supervised: `sensorCoveragePercent` = equipment whose sensor reported within its `disconnectionThresholdMin` ÷ all equipment
+(0–100, one decimal), `monitoredEquipmentCount`, `totalEquipmentCount`, `unmonitoredEquipment[]` (`reason`: `NO_SENSOR` or `SILENT`)
+and `coverageWarning` — a sentence to show when coverage is partial (or no equipment exists), `null` at 100 %.
 
 ```json
 {
@@ -153,12 +168,25 @@ critical alerts resolved in 90 days 30 %. `COMPLIANT` ≥ 80, `AT_RISK` ≥ 60.
     }
   ],
   "alarmWindowFromUtc": "2026-08-29T20:54:32.2222735Z",
-  "evaluatedAtUtc": "2026-11-27T20:54:32.2222735Z"
+  "evaluatedAtUtc": "2026-11-27T20:54:32.2222735Z",
+  "sensorCoveragePercent": 50,
+  "monitoredEquipmentCount": 1,
+  "totalEquipmentCount": 2,
+  "coverageWarning": "Partial monitoring coverage: 1 of 2 equipment report live sensor data (1 without sensor, 0 silent). The score does not reflect the current condition of unmonitored equipment.",
+  "unmonitoredEquipment": [
+    {
+      "equipmentId": "equipment-f462251a35b041a892168cd15a217532",
+      "name": "Refrigeradora",
+      "areaName": "Cocina",
+      "reason": "NO_SENSOR"
+    }
+  ]
 }
 ```
 
 ### `POST /api/v1/stores/{storeId}/compliance/reports/generate`
-Body `{}` or `{ "from", "to" }` (≤ **366** days; default last 90). **Send a JSON body.**
+Body `{}` or `{ "from", "to" }` (≤ **366** days; default last 90). **Send a JSON body.** Synchronous; for the queued variant
+(US30) use `POST …/compliance/report-jobs`, see [analytics.md](analytics.md#queued-report-generation-us28-us30).
 
 `201`
 
@@ -184,7 +212,7 @@ Body `{}` or `{ "from", "to" }` (≤ **366** days; default last 90). **Send a JS
 | 503 | `REPORT_GENERATION_TIMEOUT` (30 s limit; `Retry-After: 30`, `retryable: true`) |
 
 ### `GET /api/v1/stores/{storeId}/compliance/reports`
-`PagedResponse<OhsReport>`, newest first (the latest 100).
+`PagedResult<OhsReport>`, newest first (the latest 100).
 
 ### `GET /api/v1/stores/{storeId}/compliance/reports/{reportId}/download`
 `200 application/pdf` (fetch as a blob); `404`.

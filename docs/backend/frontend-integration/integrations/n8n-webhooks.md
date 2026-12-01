@@ -69,7 +69,7 @@ const expected = 'sha256=' + require('crypto').createHmac('sha256', secret).upda
 | `sales.demo.requested` | demo form (`storeId: null`, contains personal data) | `requestId, name, company, email, phone, message, receivedAtUtc` |
 | `subscription.suspended` | **only** the grace-period expiry job (`storeId: null`) | `subscriptionId, userId, reason, planAfter, suspendedAtUtc` |
 
-`anomalyType` uses alert codes (`CURRENT_LEAKAGE`). Non-critical sensor alerts raise **no** n8n event. A persistent fault raises `alert.critical.created` **once**: repeat detections folded into the active alert during the cooldown (`Alerts:DuplicateCooldownMinutes`, default 5) raise nothing; a new event follows only after the alert is resolved or the fault stops for longer than the cooldown.
+`anomalyType` uses the platform-wide UPPER_SNAKE_CASE codes (`CURRENT_LEAKAGE`, `VOLTAGE_SWELL`, …), the same as readings and alerts. Non-critical sensor alerts raise **no** n8n event. A persistent fault raises `alert.critical.created` **once**: repeat detections folded into the active alert during the cooldown (`Alerts:DuplicateCooldownMinutes`, default 5) raise nothing; a new event follows only after the alert is resolved or the fault stops for longer than the cooldown.
 
 ### Real payload: `alert.critical.created` (read from the outbox of a local run)
 ```json

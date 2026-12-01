@@ -83,7 +83,7 @@ Supports `Idempotency-Key`.
 | `workDescription` | ≤ 1000 |
 | `issuedAt` | ISO with offset; not more than 1 day in the future |
 | `expiresAt` | after `issuedAt`, within 10 years |
-| `documentFileUrl` | optional absolute **https** URL ≤ 500. There is **no document upload endpoint** |
+| `documentFileUrl` | optional absolute **https** URL ≤ 500. To upload the file itself, use the multipart variant below |
 
 ```json
 {
@@ -129,8 +129,36 @@ Supports `Idempotency-Key`.
 }
 ```
 
+### `POST /api/v1/stores/{storeId}/equipment/{equipmentId}/certificates` (multipart, with file)
+Same route with `Content-Type: multipart/form-data`: the certificate and its scanned or digital copy in one request.
+
+| Form field | Rule |
+|---|---|
+| `technicianName`, `certificationNumber`, `workDescription`, `issuedAt`, `expiresAt` | same rules as the JSON body |
+| `file` | required. **PDF, JPEG, PNG or WebP**, at most **10 MB**. Checked by content (file signature), declared MIME type (`application/pdf`, `image/jpeg`, `image/png`, `image/webp`) **and** extension: all three must agree |
+
+The fields are validated (including the duplicate certificate number) **before** the file is stored; the stored file's public https
+URL becomes `documentFileUrl`. `201 Certificate` (same shape as below).
+
+| Status | `errorCode` | When |
+|---|---|---|
+| 400 | `VALIDATION_FAILED`, `errors.file = ["REQUIRED"]` | no file or empty file |
+| 400 | `VALIDATION_FAILED`, `errors.file = ["UNSUPPORTED_FORMAT"]` | not PDF/JPEG/PNG/WebP, or content, MIME type and extension disagree |
+| 413 | `PAYLOAD_TOO_LARGE`, `errors.file = ["TOO_LARGE"]` | over 10 MB |
+| 400 / 404 / 409 | as for JSON | invalid fields / equipment not in the store / duplicate number |
+
+```ts
+const form = new FormData();
+form.append('technicianName', 'Carlos Ramos');
+form.append('certificationNumber', 'CERT-2026-001');
+form.append('issuedAt', '2026-11-26T20:54:31+00:00');
+form.append('expiresAt', '2027-11-26T20:54:31+00:00');
+form.append('file', file); // File from <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp">
+http.post<MaintenanceCertificate>(`/api/v1/stores/${storeId}/equipment/${equipmentId}/certificates`, form); // no Content-Type header
+```
+
 ### `GET /api/v1/stores/{storeId}/equipment/{equipmentId}/certificates`
-`page`, `pageSize`. `200 PagedResponse<Certificate>`, latest expiry first.
+`page`, `pageSize`. `200 PagedResult<Certificate>`, latest expiry first.
 
 ### `GET /api/v1/stores/{storeId}/compliance/expirations`
 `withinDays` 1–90 (default 30). `items` holds the latest certificate per equipment that is expired or expiring.

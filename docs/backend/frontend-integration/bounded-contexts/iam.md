@@ -20,4 +20,4 @@ Worker credential: 5 wrong PINs lock it for 15 minutes; a PIN reset unlocks it a
 
 **Events published:** `UserRegisteredEvent` (Profiles creates an incomplete profile), sign-in, password and status events, `WorkerProvisionedEvent`.
 **Consumes:** Store Assets ACL (ownership).
-**API:** [authentication](../api/iam/authentication.md), [users and workers](../api/iam/users-workers-audit.md). **Open defects:** KL-08 (no lockout or logout). KL-01 and KL-07 resolved; the KL-08 password length rule is resolved.
+**API:** [authentication](../api/iam/authentication.md), [users and workers](../api/iam/users-workers-audit.md). **Open defects:** none in IAM (KL-01, KL-07 and KL-08 resolved). The audit log records business events (`eventType`, `category`, `summary`, actor snapshot, `changes`) since Block 3.

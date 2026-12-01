@@ -21,7 +21,7 @@ class Alert {
   Alert.fromJson(Map<String, dynamic> j)
       : id = j['id'] as String,
         equipmentId = j['equipmentId'] as String,
-        anomalyType = j['anomalyType'] as String,
+        anomalyType = j['anomalyType'] as String, // UPPER_SNAKE_CASE, see AnomalyTypes
         severity = j['severity'] as String,
         status = j['status'] as String,
         source = j['source'] as String,
@@ -62,14 +62,25 @@ class AttachedReport {
   final DateTime reportedAtUtc;
 }
 
-/// GET /api/v1/workers/me/equipment item.
+/// GET /api/v1/workers/me/equipment item, with its live risk.
 class WorkerEquipment {
   WorkerEquipment.fromJson(Map<String, dynamic> j)
       : equipmentId = j['equipmentId'] as String,
         name = j['name'] as String,
         areaId = j['areaId'] as String,
-        areaName = j['areaName'] as String;
+        areaName = j['areaName'] as String,
+        riskLevel = j['riskLevel'] as String? ?? 'UNKNOWN',
+        operationalState = j['operationalState'] as String? ?? 'UNKNOWN',
+        isSupervised = j['isSupervised'] as bool? ?? false,
+        doNotOperate = j['doNotOperate'] as bool? ?? false,
+        recommendation = j['recommendation'] as String?;
   final String equipmentId, name, areaId, areaName;
+  /// SAFE, WARNING, CRITICAL_RISK, DISCONNECTED or UNKNOWN.
+  final String riskLevel;
+  /// NORMAL, ANOMALY or UNKNOWN.
+  final String operationalState;
+  final bool isSupervised, doNotOperate;
+  final String? recommendation;
 }
 
 /// GET /api/v1/workers/me/areas item (equipment entries carry only equipmentId and name).
@@ -106,4 +117,91 @@ class ManualReportResult {
   final Alert alert;
   final bool attachedToExistingIncident;
   final String confirmation;
+}
+
+/// The single envelope of every paginated list: { items, page, pageSize, totalItems, totalPages }.
+/// Query ?page=1&pageSize=20; out-of-range values are clamped (page >= 1, 1 <= pageSize <= 100).
+class PagedResult<T> {
+  PagedResult.fromJson(Map<String, dynamic> j, T Function(Map<String, dynamic>) item)
+      : items = (j['items'] as List).map((e) => item(e as Map<String, dynamic>)).toList(),
+        page = (j['page'] as num).toInt(),
+        pageSize = (j['pageSize'] as num).toInt(),
+        totalItems = (j['totalItems'] as num).toInt(),
+        totalPages = (j['totalPages'] as num).toInt();
+  final List<T> items;
+  final int page, pageSize, totalItems, totalPages;
+  bool get hasNextPage => page < totalPages;
+}
+
+/// Anomaly codes shared by telemetry, grid status, alerts and SignalR events (MANUAL_REPORT: alerts only).
+/// Kept as Strings in the models so a future code never breaks parsing.
+abstract final class AnomalyTypes {
+  static const currentLeakage = 'CURRENT_LEAKAGE', overcurrent = 'OVERCURRENT', voltageSag = 'VOLTAGE_SAG',
+      voltageSwell = 'VOLTAGE_SWELL', highTemperature = 'HIGH_TEMPERATURE', moistureHazard = 'MOISTURE_HAZARD',
+      connectionLost = 'CONNECTION_LOST', unusualConsumption = 'UNUSUAL_CONSUMPTION', shortCircuitRisk = 'SHORT_CIRCUIT_RISK',
+      overconsumption = 'OVERCONSUMPTION', lowPowerFactor = 'LOW_POWER_FACTOR', abnormalFrequency = 'ABNORMAL_FREQUENCY',
+      manualReport = 'MANUAL_REPORT';
+}
+
+/// GET /api/v1/workers/me/shift-handovers item (worker history, newest first).
+class ShiftHandover {
+  ShiftHandover.fromJson(Map<String, dynamic> j)
+      : id = j['id'] as String,
+        workerId = j['workerId'] as String,
+        workerName = j['workerName'] as String,
+        shiftDate = j['shiftDate'] as String,
+        recordedAtUtc = DateTime.parse(j['recordedAtUtc'] as String),
+        gridStatus = j['gridStatus'] as String,
+        activeCriticalAlerts = (j['activeCriticalAlerts'] as num).toInt(),
+        activeNonCriticalAlerts = (j['activeNonCriticalAlerts'] as num).toInt(),
+        notes = j['notes'] as String?,
+        managerNotified = j['managerNotified'] as bool;
+  final String id, workerId, workerName, shiftDate, gridStatus;
+  final DateTime recordedAtUtc;
+  final int activeCriticalAlerts, activeNonCriticalAlerts;
+  final String? notes;
+  final bool managerNotified;
+}
+
+/// One sensor of GET /api/v1/workers/me/areas/{areaId}/environment.
+class SensorEnvironment {
+  SensorEnvironment.fromJson(Map<String, dynamic> j)
+      : equipmentId = j['equipmentId'] as String,
+        name = j['name'] as String,
+        status = j['status'] as String,
+        relativeHumidityPercent = (j['relativeHumidityPercent'] as num?)?.toDouble(),
+        panelSurfaceMoistureDetected = j['panelSurfaceMoistureDetected'] as bool?,
+        capturedAtUtc = j['capturedAtUtc'] == null ? null : DateTime.parse(j['capturedAtUtc'] as String),
+        reason = j['reason'] as String;
+  final String equipmentId, name, reason;
+  /// HAZARD, WARNING, NORMAL or UNMONITORED.
+  final String status;
+  final double? relativeHumidityPercent;
+  final bool? panelSurfaceMoistureDetected;
+  final DateTime? capturedAtUtc;
+}
+
+/// GET /api/v1/workers/me/areas/{areaId}/environment: humidity and wet surfaces near the panels of an area.
+class AreaEnvironment {
+  AreaEnvironment.fromJson(Map<String, dynamic> j)
+      : areaId = j['areaId'] as String,
+        areaName = j['areaName'] as String,
+        status = j['status'] as String,
+        isMonitored = j['isMonitored'] as bool,
+        avoidElectricalContact = j['avoidElectricalContact'] as bool,
+        maxRelativeHumidityPercent = (j['maxRelativeHumidityPercent'] as num?)?.toDouble(),
+        surfaceMoistureDetected = j['surfaceMoistureDetected'] as bool,
+        recommendation = j['recommendation'] as String,
+        warningHumidityPercent = (j['warningHumidityPercent'] as num).toDouble(),
+        severeHumidityPercent = (j['severeHumidityPercent'] as num).toDouble(),
+        sensors = (j['sensors'] as List).map((e) => SensorEnvironment.fromJson(e as Map<String, dynamic>)).toList(),
+        evaluatedAtUtc = DateTime.parse(j['evaluatedAtUtc'] as String);
+  final String areaId, areaName, recommendation;
+  /// HAZARD (wet surface warning), WARNING (high humidity), NORMAL, or UNMONITORED (advise caution).
+  final String status;
+  final bool isMonitored, avoidElectricalContact, surfaceMoistureDetected;
+  final double? maxRelativeHumidityPercent;
+  final double warningHumidityPercent, severeHumidityPercent;
+  final List<SensorEnvironment> sensors;
+  final DateTime evaluatedAtUtc;
 }

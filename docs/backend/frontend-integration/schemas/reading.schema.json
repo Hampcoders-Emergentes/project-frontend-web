@@ -91,6 +91,19 @@
           "type": "null"
         }
       ]
+    },
+    "temperatureCelsius": {
+      "description": "Equipment temperature in °C; optional (payloads without it keep working).",
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": -50,
+          "maximum": 400
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "required": [

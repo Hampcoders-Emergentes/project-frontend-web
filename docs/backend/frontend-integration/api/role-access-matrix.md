@@ -11,10 +11,12 @@ Real roles: `Manager`, `Worker`, `Admin`, `SuperAdmin` (shown as ADMIN). **`OWNE
 | Thresholds, layout, protocols, devices | ✅ | own only | ❌ | ❌ | reads thresholds |
 | See active alerts | ✅ real-time | own only | ✅ own store, real-time + poll | ❌ | ❌ |
 | List areas and equipment | ✅ | own only | ✅ own store, read-only | ❌ | ❌ |
-| Acknowledge, assign, resolve | ✅ | own only | ❌ | ❌ | ❌ |
+| Acknowledge | ✅ | own only | ✅ own store (`/workers/me/alerts/{alertId}/acknowledge`) | ❌ | ❌ |
+| Assign, resolve | ✅ | own only | ❌ | ❌ | ❌ |
 | Report an anomaly | ✅ | own only | ✅ | ❌ | ❌ |
 | Shift handover | ✅ | own only | ✅ | ❌ | ❌ |
-| Safety status, protocol, guide, touch pause | ✅ | own only | ❌ | ❌ | ❌ |
+| Equipment risk, area safety status, shutdown protocol (read), incident guide, touch pause | ✅ | own only | ✅ own store, read-only except the pause (`/workers/me/*`) | ❌ | ❌ |
+| Edit shutdown protocols | ✅ | own only | ❌ | ❌ | ❌ |
 | Workers, shifts, technicians, certificates | ✅ | own only | ❌ | ❌ (record only) | ❌ |
 | Analytics, compliance, audit log | ✅ | own only | ❌ | ❌ | ❌ |
 | Subscription and Stripe | ✅ | ⚠️ | ❌ | ❌ | ❌ |
@@ -40,6 +42,7 @@ Anonymous routes accept any caller; with `X-Internal-Key` or `Stripe-Signature` 
 | `POST /api/v1/auth/forgot-password` | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `POST /api/v1/auth/reset-password` | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `POST /api/v1/auth/worker/sign-in` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `POST /api/v1/auth/logout` | ✅ | ✅ | ✅ | ❌ | ✅ with `refreshToken` |
 | `GET /api/v1/users/{id}` | ✅ own | ✅³ | ❌ | ❌ | ❌ |
 | `GET /api/v1/users` | ❌ | ✅ | ❌ | ❌ | ❌ |
 | `PUT /api/v1/users/{id}/password` | ✅ own | ✅ own | ❌ | ❌ | ❌ |
@@ -115,6 +118,7 @@ Anonymous routes accept any caller; with `X-Internal-Key` or `Stripe-Signature` 
 | `POST /api/v1/stores/{storeId}/shifts/handover` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `GET /api/v1/stores/{storeId}/shifts/handover` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `POST /api/v1/workers/me/shift-handovers` | ❌ | ❌ | ✅ | ❌ | ❌ |
+| `GET /api/v1/workers/me/shift-handovers` | ❌ | ❌ | ✅ own store | ❌ | ❌ |
 | `POST /api/v1/stores/{storeId}/panel/pause` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `GET /api/v1/stores/{storeId}/panel/pause` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `DELETE /api/v1/stores/{storeId}/panel/pause` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
@@ -162,16 +166,26 @@ Anonymous routes accept any caller; with `X-Internal-Key` or `Stripe-Signature` 
 | `GET /api/v1/stores/{storeId}/alerts` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `GET /api/v1/stores/{storeId}/alerts/active` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `GET /api/v1/stores/{storeId}/alerts/changes` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `PUT /api/v1/stores/{storeId}/alerts/{alertId}/on-duty-worker` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/alerts/{alertId}/deliveries` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `GET /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/alerts` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `GET /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/alerts/{alertId}` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `POST /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/alerts/{alertId}/acknowledgement` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `POST /api/v1/alerts/{alertId}/assign` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `POST /api/v1/alerts/{alertId}/resolve` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `POST /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/anomalies` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/workers/me/alerts` | ❌ | ❌ | ✅ own store | ❌ | ❌ |
 | `GET /api/v1/workers/me/alerts/active` | ❌ | ❌ | ✅ | ❌ | ❌ |
 | `GET /api/v1/workers/me/areas` | ❌ | ❌ | ✅ own store | ❌ | ❌ |
 | `GET /api/v1/workers/me/equipment` | ❌ | ❌ | ✅ own store | ❌ | ❌ |
 | `POST /api/v1/workers/me/anomaly-reports` | ❌ | ❌ | ✅ | ❌ | ❌ |
+| `POST /api/v1/workers/me/alerts/{alertId}/acknowledge` | ❌ | ❌ | ✅ own store (404 otherwise) | ❌ | ❌ |
+| `GET /api/v1/workers/me/equipment/{equipmentId}/risk-level` | ❌ | ❌ | ✅ own store (404 otherwise) | ❌ | ❌ |
+| `GET /api/v1/workers/me/areas/{areaId}/safety-status` | ❌ | ❌ | ✅ own store (404 otherwise) | ❌ | ❌ |
+| `GET /api/v1/workers/me/areas/{areaId}/environment` | ❌ | ❌ | ✅ own store (404 otherwise) | ❌ | ❌ |
+| `GET /api/v1/workers/me/equipment/{equipmentId}/shutdown-protocol` | ❌ | ❌ | ✅ own store (404 otherwise) | ❌ | ❌ |
+| `GET /api/v1/workers/me/safety-guides/electrical-incident` | ❌ | ❌ | ✅ own store | ❌ | ❌ |
+| `POST/GET/DELETE /api/v1/workers/me/panel-pause` | ❌ | ❌ | ✅ own store | ❌ | ❌ |
 | `POST /api/v1/alerts/dispatch` (X-Internal-Key only) | ❌ | ❌ | ❌ | ❌ | ❌ |
 | SignalR `/hubs/alerts` (+ `/negotiate`) | ✅ `JoinStore` owned stores | ⚠️² | ✅ own store, joined on connect | ❌ | ❌ |
 
@@ -184,7 +198,7 @@ Anonymous routes accept any caller; with `X-Internal-Key` or `Stripe-Signature` 
 | `PUT /api/v1/stores/{storeId}/technicians/{technicianId}` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `PUT /api/v1/stores/{storeId}/technicians/{technicianId}/availability` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `DELETE /api/v1/stores/{storeId}/technicians/{technicianId}` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
-| `POST /api/v1/stores/{storeId}/equipment/{equipmentId}/certificates` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/stores/{storeId}/equipment/{equipmentId}/certificates` (JSON or multipart) | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `GET /api/v1/stores/{storeId}/equipment/{equipmentId}/certificates` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `GET /api/v1/stores/{storeId}/compliance/expirations` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `GET /api/v1/stores/{storeId}/maintenance/predictions` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
@@ -205,6 +219,9 @@ Anonymous routes accept any caller; with `X-Internal-Key` or `Stripe-Signature` 
 | `GET /api/v1/stores/{storeId}/analytics/comparison` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `POST /api/v1/stores/{storeId}/analytics/reports` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `GET /api/v1/stores/{storeId}/analytics/reports/{reportId}/download` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/stores/{storeId}/analytics/report-jobs` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/stores/{storeId}/compliance/report-jobs` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/report-jobs`, `GET …/report-jobs/{jobId}` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 
 ### Processing: compliance
 

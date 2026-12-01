@@ -21,20 +21,23 @@ is also a heartbeat. Rate limit: 120 requests per 60 s per device. Neither front
 No body. `204`. Send it when idle: the device goes `OFFLINE` after **30 s** of silence.
 
 ### `GET /api/v1/devices/me/thresholds`
-`200`. ⚠️ The keys are `normalLimit` / `alertLimit`, **without** the `Amps` suffix used by the manager API.
+`200`. The keys are the **same as the equipment thresholds DTO** (`normalLimitAmps`, `alertLimitAmps`, …); the former
+`normalLimit` / `alertLimit` names were removed in the KL-20 cleanup (breaking change for the firmware).
 
 ```json
 {
   "deviceId": "dev-cbf0a08cafa84914b2bb1cbfc3f78e1c",
   "thresholds": {
-    "normalLimit": 0.2,
-    "alertLimit": 0.6,
+    "normalLimitAmps": 0.2,
+    "alertLimitAmps": 0.6,
     "nominalVoltage": 220,
     "maxConsumptionWatts": 5000,
     "maxCurrentAmps": 20,
     "minPowerFactor": 0.85,
     "nominalFrequency": 60,
-    "disconnectionThresholdMin": 10
+    "disconnectionThresholdMin": 10,
+    "warningTemperatureCelsius": 60,
+    "maxTemperatureCelsius": 80
   }
 }
 ```
@@ -67,6 +70,7 @@ No body. `204`. Send it when idle: the device goes `OFFLINE` after **30 s** of s
 | `leakageCurrentAmps` | optional, 0–1000 |
 | `relativeHumidityPercent` | optional, 0–100 |
 | `panelSurfaceMoistureDetected` | optional boolean |
+| `temperatureCelsius` | optional, −50–400 °C. Payloads without it keep working (204). Evaluated against the equipment's temperature limits |
 
 ```json
 {
@@ -152,8 +156,9 @@ order. One bad item does not fail the batch, **except** attribute validation (ra
 
 Bearer + ownership. These are **polling** endpoints: telemetry is never pushed over SignalR.
 
-`ElectricalReading`: `{ capturedAtUtc, voltage, current, powerFactor, frequency, activePowerKw, leakageCurrentAmps, detectedAnomalyType, detectedSeverity, relativeHumidityPercent, panelSurfaceMoistureDetected }`
-(`activePowerKw = V × I × PF / 1000`). Here `detectedAnomalyType` is **PascalCase** (`CurrentLeakage`), unlike alerts (`CURRENT_LEAKAGE`).
+`ElectricalReading`: `{ capturedAtUtc, voltage, current, powerFactor, frequency, activePowerKw, leakageCurrentAmps, detectedAnomalyType, detectedSeverity, relativeHumidityPercent, panelSurfaceMoistureDetected, temperatureCelsius }`
+(`activePowerKw = V × I × PF / 1000`). `detectedAnomalyType` uses the **same UPPER_SNAKE_CASE codes as alerts** (`CURRENT_LEAKAGE`, `VOLTAGE_SWELL`, …; see
+[enums.md](../enums.md#anomaly-types)); stored readings were migrated.
 
 ### `GET /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/telemetry`
 `state`: `UNKNOWN` (no data), `DEVICE_UNVERIFIED`, `STALE`, `NORMAL`, `ANOMALY`. `binding` and `lastMeasurement` can be `null`.
@@ -180,7 +185,7 @@ Bearer + ownership. These are **polling** endpoints: telemetry is never pushed o
     "frequency": 60,
     "source": "EdgeDevice",
     "activePowerKw": 1.6758001,
-    "detectedAnomalyType": "CurrentLeakage",
+    "detectedAnomalyType": "CURRENT_LEAKAGE",
     "detectedSeverity": "Critical",
     "leakageCurrentAmps": 0.85,
     "relativeHumidityPercent": null,
@@ -206,13 +211,14 @@ Ordered by capture time.
       "powerFactor": 0.95,
       "frequency": 60,
       "source": "EdgeBufferReplay",
-      "detectedAnomalyType": "CurrentLeakage",
+      "detectedAnomalyType": "CURRENT_LEAKAGE",
       "detectedSeverity": "Critical"
     }
   ],
   "page": 1,
   "pageSize": 3,
-  "hasMore": true
+  "totalItems": 7,
+  "totalPages": 3
 }
 ```
 
@@ -241,7 +247,7 @@ Ordered by capture time.
   "operationalState": "ANOMALY",
   "reasons": [
     "4 open critical alert(s).",
-    "Last reading flagged CurrentLeakage as critical.",
+    "Last reading flagged CURRENT_LEAKAGE as critical.",
     "Leakage current 0.85 A reaches the alert limit of 0.6 A."
   ],
   "openCriticalAlerts": 4,
@@ -254,7 +260,7 @@ Ordered by capture time.
     "frequency": 60,
     "activePowerKw": 1.6758,
     "leakageCurrentAmps": 0.85,
-    "detectedAnomalyType": "CurrentLeakage",
+    "detectedAnomalyType": "CURRENT_LEAKAGE",
     "detectedSeverity": "Critical",
     "relativeHumidityPercent": null,
     "panelSurfaceMoistureDetected": null
@@ -265,6 +271,9 @@ Ordered by capture time.
 
 ### `GET /api/v1/stores/{storeId}/grid-status`
 `status`: `NORMAL`, `WARNING`, `CRITICAL`, `NO_DATA`. Aggregates use only fresh sensors; equipment is sorted worst first.
+Each equipment row has `temperatureCelsius`: the temperature of its latest reading, or `null` when the sensor has no
+temperature probe or is `DISCONNECTED` (stale data is never shown as current). Temperature also feeds `riskLevel`: at or above
+the max limit → `CRITICAL_RISK`, at or above the warning limit → `WARNING`.
 
 ```json
 {
@@ -304,7 +313,7 @@ Ordered by capture time.
         "frequency": 60,
         "activePowerKw": 1.6758,
         "leakageCurrentAmps": 0.85,
-        "detectedAnomalyType": "CurrentLeakage",
+        "detectedAnomalyType": "CURRENT_LEAKAGE",
         "detectedSeverity": "Critical",
         "relativeHumidityPercent": null,
         "panelSurfaceMoistureDetected": null

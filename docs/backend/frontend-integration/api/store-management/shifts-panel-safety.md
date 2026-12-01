@@ -48,7 +48,7 @@ Errors: `400` (including an overlapping shift for the same `workerCode`), `404`.
 ```
 
 ### `GET /api/v1/stores/{storeId}/shifts/assignments`
-Query: `from`, `to` (explicit offset, ≤ 31 days; default −12 h … +24 h), `page`, `pageSize`. `200 PagedResponse<StaffShift>`:
+Query: `from`, `to` (explicit offset, ≤ 31 days; default −12 h … +24 h), `page`, `pageSize`. `200 PagedResult<StaffShift>`:
 
 ```json
 {
@@ -66,9 +66,8 @@ Query: `from`, `to` (explicit offset, ≤ 31 days; default −12 h … +24 h), `
   ],
   "page": 1,
   "pageSize": 20,
-  "totalCount": 1,
-  "totalPages": 1,
-  "hasMore": false
+  "totalItems": 1,
+  "totalPages": 1
 }
 ```
 
@@ -145,7 +144,7 @@ enabled EMAIL route with role `STORE_MANAGER`.
         "frequency": 60,
         "activePowerKw": 1.6758,
         "leakageCurrentAmps": 0.85,
-        "detectedAnomalyType": "CurrentLeakage",
+        "detectedAnomalyType": "CURRENT_LEAKAGE",
         "detectedSeverity": "Critical",
         "relativeHumidityPercent": null,
         "panelSurfaceMoistureDetected": null
@@ -165,7 +164,7 @@ enabled EMAIL route with role `STORE_MANAGER`.
 ```
 
 ### `GET /api/v1/stores/{storeId}/shifts/handover`
-`page`, `pageSize` (1–100). `200 { items, page, pageSize, hasMore }`, newest first.
+`page`, `pageSize` (clamped). `200 PagedResult<ShiftHandover>`, newest first.
 
 ### `POST /api/v1/workers/me/shift-handovers`
 | Auth | Worker only | Client | **Mobile** |
@@ -179,6 +178,39 @@ the handover recorded the first time and `Idempotent-Replayed: true`, also after
 handover, per worker). Nothing is recorded, notified or sent to n8n a second time. Without the header each request records a handover.
 
 Errors: `400`, `404 STORE_NOT_FOUND`, `422 IDEMPOTENCY_KEY_REUSED` (same key, different notes or shift date).
+
+### `GET /api/v1/workers/me/shift-handovers`
+| Auth | Worker only | Client | **Mobile** |
+|---|---|---|---|
+
+History of the handovers of the worker's store (all workers), newest first, so the app can show what the previous shift left.
+`page`, `pageSize` (clamped). `200 PagedResult<ShiftHandover>` (same item shape as the POST response). `404 STORE_NOT_FOUND`.
+
+```json
+{
+  "items": [
+    {
+      "id": "handover-6a1e…",
+      "storeId": "store-ec1e31c3e4704ba6bee65434936a4236",
+      "workerId": "12345678",
+      "workerName": "Jose Perez",
+      "shiftDate": "2026-11-30",
+      "recordedAtUtc": "2026-11-30T22:01:10.5Z",
+      "gridStatus": "NORMAL",
+      "activeCriticalAlerts": 0,
+      "activeNonCriticalAlerts": 1,
+      "notes": "Freidora 2 hace ruido",
+      "managerNotified": true,
+      "equipment": []
+    }
+  ],
+  "page": 1,
+  "pageSize": 20,
+  "totalItems": 14,
+  "totalPages": 1
+}
+```
+
 
 ## Touchscreen sanitation pause (US42)
 
@@ -205,7 +237,8 @@ Optional body: `durationSeconds` (15–300, default 60), `panelId` (≤ 100). `2
 }
 ```
 
-`409` while the store has an active critical alert:
+`409 ACTIVE_CRITICAL_ALERTS` while the store has an active critical alert (`OPEN`, `ACKNOWLEDGED` or `ASSIGNED`; only
+resolving it lifts the block):
 
 ```json
 {
@@ -215,7 +248,7 @@ Optional body: `durationSeconds` (15–300, default 60), `panelId` (≤ 100). `2
   "detail": "The panel cannot be paused while the store has active critical alerts.",
   "instance": "/api/v1/stores/store-ec1e31c3e4704ba6bee65434936a4236/panel/pause",
   "traceId": "00-5d31a0bf7e7db5469605e8fb4587d824-c16e617c947c327a-02",
-  "errorCode": "CONFLICT"
+  "errorCode": "ACTIVE_CRITICAL_ALERTS"
 }
 ```
 
@@ -247,7 +280,9 @@ SignalR `PanelPauseChanged` is sent on start, manual end and critical override. 
 
 ### `GET /api/v1/stores/{storeId}/safety-guides/electrical-incident`
 `200` with `Cache-Control: private, max-age=86400`. The text is fixed (`version` `"2026.1"`) and in English. Cache it for offline use.
-Workers cannot call it, so a worker app must bundle its own copy.
+Workers read the same guide at [`GET /api/v1/workers/me/safety-guides/electrical-incident`](#worker-mobile-safety-endpoints).
+If it cannot be fetched (US14 S3) and there is no cached copy, the app should tell the worker to avoid direct intervention
+and alert the Manager.
 
 ```json
 {
@@ -273,3 +308,153 @@ Workers cannot call it, so a worker app must bundle its own copy.
   ]
 }
 ```
+
+
+## Worker mobile safety endpoints
+
+`[WorkerAccess]` routes for the Flutter app (US08, US11, US12, US14, US42). The store always comes from the worker token's
+`storeId`; an `areaId`, `equipmentId` or `alertId` of another store answers `404 RESOURCE_NOT_FOUND` (indistinguishable from a
+missing one). Manager tokens get `403`. Other errors: `404 STORE_NOT_FOUND` when the worker's store no longer exists,
+`400 VALIDATION_FAILED` for malformed ids or bodies.
+
+### `GET /api/v1/workers/me/equipment/{equipmentId}/risk-level` (US08)
+
+```json
+{
+  "equipmentId": "equipment-…",
+  "name": "Fryer",
+  "areaId": "area-…",
+  "areaName": "Kitchen",
+  "riskLevel": "CRITICAL_RISK",
+  "operationalState": "ANOMALY",
+  "isSupervised": true,
+  "doNotOperate": true,
+  "recommendation": "Do not operate this equipment. Keep away and notify the Manager.",
+  "reasons": ["Leakage current 0.75 A reaches the alert limit of 0.03 A."],
+  "openCriticalAlerts": 1,
+  "openNonCriticalAlerts": 0,
+  "lastReading": { "capturedAtUtc": "…", "voltage": 220, "current": 5 },
+  "evaluatedAtUtc": "2026-11-30T20:00:00Z"
+}
+```
+
+| Field | Values |
+|---|---|
+| `riskLevel` | `SAFE`, `WARNING`, `CRITICAL_RISK`, `DISCONNECTED`, `UNKNOWN` (same as the manager's `risk-level`) |
+| `operationalState` | `NORMAL`, `ANOMALY` or `UNKNOWN`. **Worker vocabulary**: the manager's `UNMONITORED`, `STALE` and `UNKNOWN` all become `UNKNOWN` |
+| `isSupervised` | `false` when there is no sensor or no fresh telemetry (US08 S2: show "unsupervised, notify the Manager") |
+| `doNotOperate` | `true` only for `CRITICAL_RISK` (US08 S1: show the do-not-operate warning) |
+
+`GET /api/v1/workers/me/equipment` items carry the same `riskLevel`, `operationalState`, `isSupervised`, `doNotOperate` and
+`recommendation` (no reasons or reading), so the list can be coloured without one call per equipment.
+
+### `GET /api/v1/workers/me/areas/{areaId}/safety-status` (US11)
+
+Aggregates the safe-to-clean check of every equipment of the area (each with its own protocol rule).
+
+```json
+{
+  "storeId": "store-…",
+  "areaId": "area-…",
+  "areaName": "Kitchen",
+  "status": "UNSAFE",
+  "isSafeToClean": false,
+  "reasons": ["Fryer: The equipment draws 5 A (de-energized means at most 0.05 A). Follow the shutdown protocol."],
+  "recommendation": "Do not clean this area. Notify the Manager.",
+  "equipment": [
+    { "equipmentId": "equipment-…", "name": "Fryer", "status": "ENERGIZED", "isSafeToClean": false, "reasons": ["…"] }
+  ],
+  "evaluatedAtUtc": "2026-11-30T20:00:00Z"
+}
+```
+
+| `status` | When | `recommendation` |
+|---|---|---|
+| `SAFE` | every equipment is `SAFE_TO_CLEAN` | "The area may be cleaned." |
+| `UNSAFE` | any equipment is `ENERGIZED` or `HAZARD` (leakage, panel moisture, active critical alert) | "Do not clean this area. Notify the Manager." |
+| `UNVERIFIED` | otherwise, any equipment has no sensor or no telemetry within its rule's age (2 min by default), **or the area has no equipment** | "…refrain from cleaning and notify the Manager." |
+
+Reasons are prefixed with the equipment name. The per-equipment `status` uses the manager vocabulary
+(`SAFE_TO_CLEAN|ENERGIZED|HAZARD|UNVERIFIED`).
+
+### `GET /api/v1/workers/me/areas/{areaId}/environment` (US15)
+
+Ambient humidity and panel surface moisture of one area, from the latest **fresh** reading of each sensor of the area (a reading
+older than the equipment's `disconnectionThresholdMin` does not count). `404` for an area of another store.
+
+| `status` | When | App |
+|---|---|---|
+| `HAZARD` | water on a panel surface, or humidity ≥ `severeHumidityPercent` (90 %) | wet-surface warning, `avoidElectricalContact: true` |
+| `WARNING` | humidity ≥ `warningHumidityPercent` (80 %) | caution banner |
+| `NORMAL` | every reporting sensor within limits | — |
+| `UNMONITORED` | no sensor of the area reports humidity/moisture (no sensor, silent sensor, or a sensor without hygrometer) | "Environment not supervised, proceed with caution" (US15 scenario 2) |
+
+```json
+{
+  "storeId": "store-ec1e31c3e4704ba6bee65434936a4236",
+  "areaId": "area-0c2f…",
+  "areaName": "Cocina",
+  "status": "HAZARD",
+  "isMonitored": true,
+  "avoidElectricalContact": true,
+  "maxRelativeHumidityPercent": 60,
+  "surfaceMoistureDetected": true,
+  "recommendation": "Wet surface warning: do not touch panels, plugs or switches in this area and notify the Manager.",
+  "warningHumidityPercent": 80,
+  "severeHumidityPercent": 90,
+  "sensors": [
+    {
+      "equipmentId": "equipment-69f2…",
+      "name": "Freidora 1",
+      "status": "HAZARD",
+      "relativeHumidityPercent": 60,
+      "panelSurfaceMoistureDetected": true,
+      "capturedAtUtc": "2026-11-30T21:10:02Z",
+      "reason": "Water detected on the panel surface."
+    }
+  ],
+  "evaluatedAtUtc": "2026-11-30T21:10:05Z"
+}
+```
+
+The same readings also raise `MOISTURE_HAZARD` alerts (pushed as `ReceiveAlert`); this endpoint is the state to show on the area
+screen. Scenario 3 (local panel offline) is device-side: buffered readings are replayed with `POST /devices/me/readings/batch`.
+
+### `GET /api/v1/workers/me/equipment/{equipmentId}/shutdown-protocol` (US12)
+
+```json
+{
+  "equipmentId": "equipment-…",
+  "name": "Fryer",
+  "areaId": "area-…",
+  "isDefault": true,
+  "notifyManager": true,
+  "instruction": "This equipment has no shutdown protocol of its own. Do not manipulate the unit: notify the Manager and wait for a technician.",
+  "shutdownSteps": [
+    "Do not touch, unplug or open the equipment.",
+    "Keep people and water away from the unit.",
+    "Notify the Manager right away (report the anomaly in the app if something is wrong).",
+    "Wait for a technician; only switch off the breaker in an emergency, following the emergency isolation steps."
+  ],
+  "emergencyIsolationSteps": ["Do not touch the equipment or anyone in contact with it.", "…"],
+  "updatedAtUtc": null
+}
+```
+
+- `isDefault: true` (US12 S2): no protocol was configured. `shutdownSteps` are the **do-not-manipulate** instructions above
+  (not the generic shutdown text the manager sees) and `notifyManager` is `true`.
+- `isDefault: false` (US12 S1): `shutdownSteps` are the manager's custom steps, `notifyManager` is `false` and `instruction`
+  is "Follow these steps in order to isolate the equipment safely.".
+- The manager endpoint (`GET /stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/shutdown-protocol`) also returns
+  `isDefault`. Cache the response for offline use (US12 S3 is client-side).
+
+### `GET /api/v1/workers/me/safety-guides/electrical-incident` (US14)
+
+Same body and `Cache-Control: private, max-age=86400` as the manager's guide, for the worker's store.
+
+### `POST|GET|DELETE /api/v1/workers/me/panel-pause` (US42)
+
+Same `PanelPause` shape, rules and `PanelPauseChanged` event as the manager endpoint, on the worker's store:
+body `{ durationSeconds: 15–300 (default 60), panelId?: ≤100 }`, `200` (not 201), `409 ACTIVE_CRITICAL_ALERTS` while a
+critical alert is active (even acknowledged), a critical alert overrides an active pause, and `DELETE` answers `200` with
+the resulting state. The worker is recorded as the one who started the pause.

@@ -68,7 +68,7 @@ describe('alert change sequence', () => {
     const resolved = withReceivedAlert(original, alert({ id: 'a1', sequence: 3, status: 'RESOLVED' }));
     expect(resolved.items).toEqual([]);
     expect(resolved.openCritical).toBe(0);
-    expect(resolved.hasCriticalLeakage).toBe(true); // a full read decides whether other alerts still leak
+    expect(resolved.hasCriticalLeakage).toBe(false);
     expect(resolved.latestSequence).toBe(1);
   });
 
@@ -81,7 +81,7 @@ describe('alert change sequence', () => {
       items: [
         alert({ id: 'a2', sequence: 3, status: 'OPEN' }), // older than held: ignored
         alert({ id: 'a1', sequence: 6, status: 'RESOLVED' }), // newer and resolved: removed
-        alert({ id: 'a3', sequence: 7, status: 'OPEN' }), // new open: added
+        alert({ id: 'a3', sequence: 7, status: 'OPEN', createdAt: new Date('2026-03-14T15:31:00Z') }), // new open: added
       ],
       latestSequence: 7,
       hasMore: false,
@@ -91,11 +91,11 @@ describe('alert change sequence', () => {
     expect(merged.latestSequence).toBe(7);
   });
 
-  it('keeps authoritative counts when the active list is capped', () => {
-    const current = { ...active([], 1), openCritical: 3, openNonCritical: 2 };
+  it('keeps complete-list counts when the change feed has no items', () => {
+    const current = active([alert({ id: 'a1', sequence: 1 })], 1);
     const merged = mergeAlertChanges(current, { items: [], latestSequence: 9, hasMore: false });
-    expect(merged.openCritical).toBe(3);
-    expect(merged.openNonCritical).toBe(2);
+    expect(merged.openCritical).toBe(0);
+    expect(merged.openNonCritical).toBe(1);
     expect(merged.latestSequence).toBe(9);
   });
 });

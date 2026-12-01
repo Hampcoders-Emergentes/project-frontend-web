@@ -79,6 +79,7 @@ Ask for clarification when ambiguity changes context ownership, authorization, A
 - Requests and responses are camelCase; enums are strings; absent values are `null`; strict bodies reject unknown fields.
 - Dates: responses are ISO 8601; requests need an explicit offset; ranges are half-open `[from, to)` and at most 31 days. Display in the store/user time zone, compare in UTC.
 - Paginated lists use `{ items, page, pageSize, totalItems, totalPages }`; `alerts/changes` is a cursor feed with `hasMore`. Some registry endpoints return arrays as documented.
+- `alerts/active` has its own snapshot pagination (`hasMore`, opaque `nextCursor`, up to 100 per page). Walk every page, then apply `alerts/changes` from the first page's `latestSequence`; never treat the first 100 items as the whole active list.
 - Store a new access token from the `X-Refreshed-Token` response header when present.
 - Send an `Idempotency-Key` on the supported web mutations (compliance checklist save/submit and maintenance certificate create; `POST /stores` does not support it, so just disable the submit control while in flight); reuse the same key when retrying that user action.
 - Do not retry non-idempotent mutations automatically; disable submit controls while a request is in flight.

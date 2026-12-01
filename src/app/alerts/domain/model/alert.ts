@@ -79,6 +79,25 @@ export interface AlertChanges {
   readonly hasMore: boolean;
 }
 
+function activeTotals(items: readonly Alert[]): Pick<ActiveAlerts, 'openCritical' | 'openNonCritical' | 'hasCriticalLeakage'> {
+  return {
+    openCritical: items.filter((item) => item.severity === 'CRITICAL').length,
+    openNonCritical: items.filter((item) => item.severity !== 'CRITICAL').length,
+    hasCriticalLeakage: items.some((item) => item.isCriticalLeakage),
+  };
+}
+
+/** Counts from a complete active list, including alerts beyond the first server page. */
+export function recountActiveAlerts(active: ActiveAlerts): ActiveAlerts {
+  return { ...active, ...activeTotals(active.items) };
+}
+
+function activeOrder(a: Alert, b: Alert): number {
+  if (a.severity !== b.severity) return a.severity === 'CRITICAL' ? -1 : 1;
+  const byCreatedAt = b.createdAt.getTime() - a.createdAt.getTime();
+  return byCreatedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+}
+
 /**
  * Applies a realtime alert. The change-feed cursor is deliberately untouched by pushes.
  * @param active - The current active alerts.
@@ -93,17 +112,7 @@ export function withReceivedAlert(active: ActiveAlerts, alert: Alert): ActiveAle
     : existing === undefined
       ? [alert, ...active.items]
       : active.items.map((item) => (item.id === alert.id ? alert : item));
-  const oldCritical = existing?.severity === 'CRITICAL' ? 1 : 0;
-  const oldNonCritical = existing !== undefined && existing.severity !== 'CRITICAL' ? 1 : 0;
-  const newCritical = alert.status !== 'RESOLVED' && alert.severity === 'CRITICAL' ? 1 : 0;
-  const newNonCritical = alert.status !== 'RESOLVED' && alert.severity !== 'CRITICAL' ? 1 : 0;
-  return {
-    ...active, items,
-    openCritical: Math.max(0, active.openCritical - oldCritical + newCritical),
-    openNonCritical: Math.max(0, active.openNonCritical - oldNonCritical + newNonCritical),
-    // A server-side list limit may hide another critical leakage alert. A full read reconciles this flag.
-    hasCriticalLeakage: active.hasCriticalLeakage || items.some((item) => item.isCriticalLeakage),
-  };
+  return recountActiveAlerts({ ...active, items: items.sort(activeOrder) });
 }
 
 /**

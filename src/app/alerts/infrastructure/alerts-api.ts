@@ -1,12 +1,12 @@
 import { inject, Injectable } from '@angular/core';
-import { defer, map, type Observable } from 'rxjs';
+import { defer, EMPTY, expand, map, of, switchMap, throwError, toArray, type Observable } from 'rxjs';
 import type { Page } from '@shared/application/page';
 import { ApiClient } from '@shared/infrastructure/api/api-client';
 import { apiPath } from '@shared/infrastructure/api/api-url';
 import { serializeRange } from '@shared/infrastructure/api/date-serialization';
 import { type PagedResponse, toPage } from '@shared/infrastructure/api/paging';
 import { clientValidationError } from '@shared/infrastructure/http/problem-details';
-import type { ActiveAlerts, Alert, AlertChanges, AlertDeliveries, AlertHistoryFilter } from '@alerts/domain/model/alert';
+import { type ActiveAlerts, type Alert, type AlertChanges, type AlertDeliveries, type AlertHistoryFilter, mergeAlertChanges, recountActiveAlerts } from '@alerts/domain/model/alert';
 import type { AlertsPort } from '@alerts/application/ports/alerts.port';
 import {
   type AlertChangesResponse,
@@ -21,6 +21,8 @@ interface ActiveAlertsResponse {
   openNonCritical: number;
   hasCriticalLeakage: boolean;
   latestSequence?: number;
+  hasMore: boolean;
+  nextCursor: string | null;
   items: AlertResponse[];
 }
 
@@ -30,15 +32,55 @@ export class AlertsApi implements AlertsPort {
   private readonly api = inject(ApiClient);
 
   getActive(storeId: string): Observable<ActiveAlerts> {
-    return this.api.get<ActiveAlertsResponse>(apiPath('stores', storeId, 'alerts', 'active')).pipe(
-      map((r) => ({
-        generatedAt: new Date(r.generatedAtUtc),
-        openCritical: r.openCritical,
-        openNonCritical: r.openNonCritical,
-        hasCriticalLeakage: r.hasCriticalLeakage,
-        latestSequence: r.latestSequence ?? 0,
-        items: r.items.map(toAlert),
-      })),
+    return this.loadActivePages(storeId).pipe(
+      switchMap((snapshot) => this.catchActiveChanges(storeId, snapshot, true)),
+    );
+  }
+
+  /** Walks every page of one snapshot. The continuation cursor belongs only to this request chain. */
+  private loadActivePages(storeId: string): Observable<ActiveAlerts> {
+    const path = apiPath('stores', storeId, 'alerts', 'active');
+    return this.api.get<ActiveAlertsResponse>(path).pipe(
+      expand((page) => {
+        if (!page.hasMore) return EMPTY;
+        if (!page.nextCursor) return throwError(() => new Error('Active alerts response is missing nextCursor.'));
+        return this.api.get<ActiveAlertsResponse>(path, { cursor: page.nextCursor });
+      }),
+      toArray(),
+      map((pages) => {
+        const first = pages[0]!;
+        const byId = new Map<string, Alert>();
+        for (const page of pages) {
+          for (const resource of page.items) {
+            const alert = toAlert(resource);
+            if ((byId.get(alert.id)?.sequence ?? -1) < alert.sequence) byId.set(alert.id, alert);
+          }
+        }
+        return recountActiveAlerts({
+          generatedAt: new Date(first.generatedAtUtc),
+          openCritical: first.openCritical,
+          openNonCritical: first.openNonCritical,
+          hasCriticalLeakage: first.hasCriticalLeakage,
+          latestSequence: first.latestSequence ?? 0,
+          items: [...byId.values()],
+        });
+      }),
+    );
+  }
+
+  /** Changes made during a snapshot walk leave later pages; the delta adds their current state back. */
+  private catchActiveChanges(storeId: string, snapshot: ActiveAlerts, retryOnReset: boolean): Observable<ActiveAlerts> {
+    return this.getChanges(storeId, snapshot.latestSequence).pipe(
+      expand((page) => page.hasMore ? this.getChanges(storeId, page.latestSequence) : EMPTY),
+      toArray(),
+      switchMap((pages) => {
+        if (pages.some((page) => page.latestSequence < snapshot.latestSequence)) {
+          return retryOnReset
+            ? this.loadActivePages(storeId).pipe(switchMap((fresh) => this.catchActiveChanges(storeId, fresh, false)))
+            : throwError(() => new Error('Active alert snapshot changed during loading.'));
+        }
+        return of(pages.reduce((active, page) => mergeAlertChanges(active, page), snapshot));
+      }),
     );
   }
 

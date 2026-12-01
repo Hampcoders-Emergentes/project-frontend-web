@@ -28,6 +28,12 @@ type StepList = 'shutdownSteps' | 'emergencyIsolationSteps';
 @Component({
   imports: [ReactiveFormsModule, TranslatePipe, ErrorNotice, Icon, LocalizedDatePipe],
   selector: 'app-shutdown-protocol-form',
+  styles: `
+    .protocol-steps { gap: var(--space-1); margin: 0; padding-inline-start: 1.5rem; }
+    .protocol-steps__row { display: flex; align-items: center; gap: var(--space-1); }
+    .protocol-steps__row .ui-input { flex: 1 1 auto; min-width: 0; }
+    .protocol-steps__up { transform: rotate(180deg); }
+  `,
   templateUrl: './shutdown-protocol-form.html',
 })
 export class ShutdownProtocolForm {

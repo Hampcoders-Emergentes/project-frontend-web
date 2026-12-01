@@ -6,8 +6,10 @@
         {{ directory.activeStore()?.name }} · {{ 'stores.hierarchy.subtitle' | translate }}
       </p>
     </div>
-    <a class="ui-button ui-button--secondary" [routerLink]="['/stores', storeId(), 'setup', 'devices']">{{ 'stores.devices.title' | translate }}</a>
-    <a class="ui-button ui-button--secondary" [routerLink]="['/stores', storeId(), 'setup', 'workers']">{{ 'stores.workers.title' | translate }}</a>
+    <div class="ui-actions">
+      <a class="ui-button ui-button--secondary" [routerLink]="['/stores', storeId(), 'setup', 'devices']">{{ 'stores.devices.title' | translate }}</a>
+      <a class="ui-button ui-button--secondary" [routerLink]="['/stores', storeId(), 'setup', 'workers']">{{ 'stores.workers.title' | translate }}</a>
+    </div>
   </header>
 
   <section class="ui-card ui-stack" aria-labelledby="new-area-title">
@@ -16,7 +18,7 @@
       <app-error-notice [error]="failure" />
     }
     <form class="ui-actions" [formGroup]="areaForm" (ngSubmit)="createArea()" novalidate>
-      <div class="ui-field" style="flex: 1 1 16rem">
+      <div class="ui-field ui-field--grow">
         <label class="ui-field__label" for="area-name">{{ 'stores.fields.areaName' | translate }}</label>
         <input class="ui-input" id="area-name" formControlName="name"
           [attr.aria-invalid]="(areaForm.invalid && areaForm.touched) || null"
@@ -43,17 +45,19 @@
     @for (node of nodes; track node.area.id) {
       <section class="ui-card ui-stack" [attr.aria-labelledby]="'area-' + node.area.id">
         <div class="ui-section-header ui-flush">
-          <h2 [id]="'area-' + node.area.id">{{ node.area.name }}</h2>
-          <button class="ui-button ui-button--secondary ui-button--small" type="button" (click)="openEquipmentForm(node.area.id)">
-            {{ 'stores.hierarchy.addEquipment' | translate }}
-          </button>
-          <button class="ui-button ui-button--ghost ui-button--small" type="button" (click)="openEdit(node.area, null)">{{ 'stores.manage.edit' | translate }}</button>
-          <button class="ui-button ui-button--ghost ui-button--small" type="button" (click)="removing.set({ area: node.area, equipment: null })">{{ 'shared.actions.remove' | translate }}</button>
+          <h2 [id]="'area-' + node.area.id">{{ node.area.name }} <span class="text-meta">· {{ 'stores.hierarchy.equipmentCount' | translate: { count: node.equipment.length } }}</span></h2>
+          <div class="ui-actions">
+            <button class="ui-button ui-button--secondary ui-button--small" type="button" (click)="openEquipmentForm(node.area.id)">
+              {{ 'stores.hierarchy.addEquipment' | translate }}
+            </button>
+            <button class="ui-button ui-button--ghost ui-button--small" type="button" (click)="openEdit(node.area, null)">{{ 'stores.manage.rename' | translate }}<span class="sr-only"> {{ node.area.name }}</span></button>
+            <button class="ui-button ui-button--ghost ui-button--small" type="button" (click)="removing.set({ area: node.area, equipment: null })">{{ 'shared.actions.remove' | translate }}<span class="sr-only"> {{ node.area.name }}</span></button>
+          </div>
         </div>
 
         @if (addingToArea() === node.area.id) {
           <form class="ui-actions" [formGroup]="equipmentForm" (ngSubmit)="createEquipment(node.area.id)" novalidate>
-            <div class="ui-field" style="flex: 1 1 16rem">
+            <div class="ui-field ui-field--grow">
               <label class="ui-field__label" [for]="'equipment-name-' + node.area.id">{{ 'stores.fields.equipmentName' | translate }}</label>
               <input class="ui-input" [id]="'equipment-name-' + node.area.id" formControlName="name"
                 [attr.aria-invalid]="(equipmentForm.invalid && equipmentForm.touched) || null" />
@@ -85,19 +89,18 @@
               <tbody>
                 @for (item of node.equipment; track item.id) {
                   <tr>
-                    <th scope="row">{{ item.name }}</th>
+                    <th scope="row">
+                      <a [routerLink]="['/stores', storeId(), 'setup', 'areas', node.area.id, 'equipment', item.id]">{{ item.name }}</a>
+                      <span class="sr-only"> · {{ 'stores.hierarchy.configure' | translate }}</span>
+                    </th>
                     <td>
                       <div class="ui-actions">
-                        <a class="ui-button ui-button--secondary ui-button--small" [routerLink]="['/stores', storeId(), 'setup', 'areas', node.area.id, 'equipment', item.id]">
-                          <app-icon class="ui-button__icon" name="tool" />
-                          {{ 'stores.hierarchy.configure' | translate }}
-                        </a>
                         <a class="ui-button ui-button--ghost ui-button--small" [routerLink]="['/stores', storeId(), 'monitoring', 'areas', node.area.id, 'equipment', item.id]">
                           <app-icon class="ui-button__icon" name="wave-saw-tool" />
                           {{ 'stores.hierarchy.monitor' | translate }}
                         </a>
-                        <button class="ui-button ui-button--ghost ui-button--small" type="button" (click)="openEdit(node.area, item)">{{ 'stores.manage.edit' | translate }}</button>
-                        <button class="ui-button ui-button--ghost ui-button--small" type="button" (click)="removing.set({ area: node.area, equipment: item })">{{ 'shared.actions.remove' | translate }}</button>
+                        <button class="ui-button ui-button--ghost ui-button--small" type="button" (click)="openEdit(node.area, item)">{{ 'stores.manage.rename' | translate }}<span class="sr-only"> {{ item.name }}</span></button>
+                        <button class="ui-button ui-button--ghost ui-button--small" type="button" (click)="removing.set({ area: node.area, equipment: item })">{{ 'shared.actions.remove' | translate }}<span class="sr-only"> {{ item.name }}</span></button>
                       </div>
                     </td>
                   </tr>
@@ -111,7 +114,7 @@
   }
 </div>
 @if (editing(); as target) {
-  <app-dialog [heading]="'stores.manage.edit' | translate" (closed)="editing.set(null)">
+  <app-dialog [heading]="'stores.manage.renameNamed' | translate: { name: target.equipment?.name ?? target.area.name }" (closed)="editing.set(null)">
     <form class="ui-form" [formGroup]="manageForm" (ngSubmit)="saveEdit(target)">
       <label class="ui-field__label" for="hierarchy-manage-name">{{ 'stores.fields.name' | translate }}</label>
       <input class="ui-input" id="hierarchy-manage-name" formControlName="name" />
@@ -120,7 +123,7 @@
   </app-dialog>
 }
 @if (removing(); as target) {
-  <app-dialog [heading]="'stores.manage.deleteTitle' | translate" [description]="(target.equipment ? 'stores.manage.deleteEquipmentHint' : 'stores.manage.deleteAreaHint') | translate" (closed)="removing.set(null)">
+  <app-dialog [heading]="'stores.manage.deleteNamed' | translate: { name: target.equipment?.name ?? target.area.name }" [description]="(target.equipment ? 'stores.manage.deleteEquipmentHint' : 'stores.manage.deleteAreaHint') | translate" (closed)="removing.set(null)">
     <button dialogActions class="ui-button ui-button--secondary" type="button" (click)="removing.set(null)">{{ 'shared.actions.cancel' | translate }}</button>
     <button dialogActions class="ui-button" type="button" [disabled]="hierarchy.manageState.submitting()" (click)="remove(target)">{{ 'shared.actions.remove' | translate }}</button>
   </app-dialog>

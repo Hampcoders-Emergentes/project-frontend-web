@@ -23,16 +23,16 @@
       <fieldset class="ui-fieldset ui-stack ui-stack--tight">
         <legend>{{ 'stores.protocol.' + list | translate }}</legend>
         <p class="ui-field__hint">{{ 'stores.protocol.stepsHint' | translate: { min: limits.minSteps, max: limits.maxSteps } }}</p>
-        <ol class="ui-stack" style="gap: var(--space-1); margin: 0; padding-inline-start: 1.5rem">
+        <ol class="ui-stack protocol-steps">
           @for (step of steps(list).controls; track step; let i = $index; let first = $first; let last = $last) {
             <li>
-              <div class="ui-actions" style="flex-wrap: nowrap">
+              <div class="protocol-steps__row">
                 <label class="sr-only" [for]="list + '-' + i">{{ 'stores.protocol.stepLabel' | translate: { n: i + 1 } }}</label>
                 <input class="ui-input" [id]="list + '-' + i" [formControl]="step"
                   [attr.aria-invalid]="(step.invalid && step.touched) || null" />
                 <button class="ui-button ui-button--ghost ui-button--icon" type="button" [disabled]="first"
                   [attr.aria-label]="'stores.protocol.moveUp' | translate: { n: i + 1 }" (click)="moveStep(list, i, -1)">
-                  <app-icon class="ui-button__icon" name="chevron-down" style="transform: rotate(180deg)" />
+                  <app-icon class="ui-button__icon protocol-steps__up" name="chevron-down" />
                 </button>
                 <button class="ui-button ui-button--ghost ui-button--icon" type="button" [disabled]="last"
                   [attr.aria-label]="'stores.protocol.moveDown' | translate: { n: i + 1 }" (click)="moveStep(list, i, 1)">

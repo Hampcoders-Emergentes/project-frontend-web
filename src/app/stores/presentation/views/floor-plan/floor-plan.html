@@ -71,7 +71,7 @@
             @if (selected(); as item) {
               <p class="ui-flush"><strong>{{ item.name }}</strong> · <span class="text-meta">{{ item.areaName }}</span></p>
               @if (item.box; as box) {
-                <div class="ui-form-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr))">
+                <div class="ui-form-grid floor-plan__pair">
                   @for (field of boxFields; track field) {
                     <div class="ui-field">
                       <label class="ui-field__label" [for]="'fp-' + field">{{ 'stores.layout.fields.' + field | translate }}</label>

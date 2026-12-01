@@ -42,10 +42,12 @@ export class ShiftRosterView {
   protected readonly page = signal(1);
   protected readonly handoverPage = signal(1);
 
+  /** Roster labels the API accepts; they are not login roles. */
+  protected readonly roles = ['OPERATIONAL_STAFF', 'STORE_MANAGER', 'TECHNICIAN'] as const;
   protected readonly shiftForm = this.fb.group({
     workerCode: ['', [Validators.required, Validators.pattern(/\S/)]],
     workerName: ['', [Validators.required, Validators.pattern(/\S/)]],
-    role: ['', [Validators.required, Validators.pattern(/\S/)]],
+    role: ['OPERATIONAL_STAFF', Validators.required],
     startsAt: [toDateTimeLocalValue(new Date()), Validators.required],
     endsAt: [toDateTimeLocalValue(new Date(Date.now() + 8 * 3_600_000)), Validators.required],
   });
@@ -89,7 +91,7 @@ export class ShiftRosterView {
     this.roster.schedule(
       this.storeId(),
       { workerCode: raw.workerCode, workerName: raw.workerName, role: raw.role, startsAt, endsAt },
-      () => this.shiftForm.patchValue({ workerCode: '', workerName: '', role: '' }),
+      () => this.shiftForm.patchValue({ workerCode: '', workerName: '', role: 'OPERATIONAL_STAFF' }),
     );
   }
 

@@ -28,11 +28,11 @@
       } @else {
         <dl class="ui-dl">
           <dt>{{ 'stores.shifts.accountable' | translate }}</dt>
-          <dd>{{ duty.accountable ? duty.accountable.workerName + ' (' + duty.accountable.workerCode + ') · ' + duty.accountable.role : ('stores.shifts.noAccountable' | translate) }}</dd>
+          <dd>{{ duty.accountable ? duty.accountable.workerName + ' (' + duty.accountable.workerCode + ') · ' + ('stores.shifts.roles.' + duty.accountable.role | translate) : ('stores.shifts.noAccountable' | translate) }}</dd>
           <dt>{{ 'stores.shifts.onDutyCount' | translate }}</dt>
           <dd>
             @for (shift of duty.onDuty; track shift.id; let last = $last) {
-              {{ shift.workerName }} ({{ shift.role }}){{ last ? '' : ', ' }}
+              {{ shift.workerName }} ({{ 'stores.shifts.roles.' + shift.role | translate }}){{ last ? '' : ', ' }}
             }
           </dd>
         </dl>
@@ -50,7 +50,7 @@
     }
     <form class="ui-form" [formGroup]="shiftForm" (ngSubmit)="schedule()" novalidate>
       <div class="ui-form-grid">
-        @for (field of ['workerCode', 'workerName', 'role']; track field) {
+        @for (field of ['workerCode', 'workerName']; track field) {
           <div class="ui-field">
             <label class="ui-field__label" [for]="'shift-' + field">{{ 'stores.shifts.fields.' + field | translate }}</label>
             <input class="ui-input" [id]="'shift-' + field" [formControlName]="field"
@@ -60,6 +60,12 @@
             }
           </div>
         }
+        <div class="ui-field">
+          <label class="ui-field__label" for="shift-role">{{ 'stores.shifts.fields.role' | translate }}</label>
+          <select class="ui-input" id="shift-role" formControlName="role">
+            @for (role of roles; track role) { <option [value]="role">{{ 'stores.shifts.roles.' + role | translate }}</option> }
+          </select>
+        </div>
         <div class="ui-field">
           <label class="ui-field__label" for="shift-starts">{{ 'stores.shifts.fields.startsAt' | translate }}</label>
           <input class="ui-input" id="shift-starts" type="datetime-local" formControlName="startsAt" />
@@ -128,7 +134,7 @@
                 <tr>
                   <th scope="row">{{ shift.workerName }}</th>
                   <td>{{ shift.workerCode }}</td>
-                  <td>{{ shift.role }}</td>
+                  <td>{{ 'stores.shifts.roles.' + shift.role | translate }}</td>
                   <td>{{ shift.startsAt | localizedDate: 'dateTime' }}</td>
                   <td>{{ shift.endsAt | localizedDate: 'dateTime' }}</td>
                   <td>

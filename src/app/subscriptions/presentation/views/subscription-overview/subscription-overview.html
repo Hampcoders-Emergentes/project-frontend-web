@@ -1,0 +1,212 @@
+<div class="ui-stack">
+  @if (checkout() === 'cancelled') {
+    <p class="ui-notice ui-notice--warning" role="status">{{ 'subscriptions.checkout.cancelled' | translate }}</p>
+  }
+  @switch (store.activation()) {
+    @case ('confirming') {
+      <p class="ui-notice" role="status">{{ 'subscriptions.checkout.confirming' | translate }}</p>
+    }
+    @case ('confirmed') {
+      <p class="ui-notice ui-notice--success" role="status">{{ 'subscriptions.checkout.confirmed' | translate }}</p>
+    }
+    @case ('pending') {
+      <div class="ui-notice ui-notice--warning" role="status">
+        <p>{{ 'subscriptions.checkout.pending' | translate }}</p>
+        <button class="ui-button ui-button--secondary ui-button--small" type="button" (click)="store.confirmActivation()">
+          {{ 'subscriptions.checkout.checkAgain' | translate }}
+        </button>
+      </div>
+    }
+  }
+
+  <section class="ui-card ui-stack" aria-labelledby="current-plan-title">
+    <h2 id="current-plan-title">{{ 'subscriptions.current.title' | translate }}</h2>
+    @if (store.subscription.initialLoading()) {
+      <app-state-panel kind="loading" [heading]="'shared.states.loading' | translate" />
+    } @else if (store.subscription.error()?.status === 403) {
+      <app-state-panel kind="empty" [heading]="'subscriptions.profileRequired.title' | translate"
+        [message]="'subscriptions.profileRequired.message' | translate">
+        <a class="ui-button" routerLink="/settings/profile">{{ 'subscriptions.profileRequired.action' | translate }}</a>
+      </app-state-panel>
+    } @else if (store.subscription.error() && !store.subscription.data()) {
+      <app-error-notice [error]="store.subscription.error()!" [codeMessages]="errorMessages" [retryable]="true"
+        (retry)="store.loadSubscription()" />
+    } @else if (store.subscription.data(); as current) {
+      <div class="ui-actions">
+        <strong>{{ (current.plan ? 'subscriptions.plans.names.' + current.plan : 'subscriptions.unknown') | translate }}</strong>
+        @if (current.status; as status) {
+          <app-status-tag [label]="'subscriptions.status.' + status | translate" [appearance]="statusAppearance[status]" />
+        }
+      </div>
+      <dl class="ui-dl">
+        @if (current.billingCycle; as billing) {
+          <dt>{{ 'subscriptions.current.billingCycle' | translate }}</dt>
+          <dd>{{ 'subscriptions.cycle.' + billing | translate }}</dd>
+        }
+        @if (current.periodEnd; as end) {
+          <dt>{{ (current.cancelAtPeriodEnd ? 'subscriptions.current.endsOn' : 'subscriptions.current.periodEnd') | translate }}</dt>
+          <dd>{{ end | localizedDate: 'date' }}</dd>
+        }
+      </dl>
+      @if (current.cancelAtPeriodEnd) {
+        <p class="ui-notice ui-notice--warning">{{ 'subscriptions.current.cancellationScheduled' | translate }}</p>
+      }
+      @if (current.status === 'GRACE_PERIOD') {
+        <p class="ui-notice ui-notice--error" role="alert">
+          {{ 'subscriptions.current.gracePeriod' | translate }}
+          @if (current.gracePeriodEndsAt; as ends) {
+            {{ 'subscriptions.current.gracePeriodEnds' | translate: { date: (ends | localizedDate: 'date') } }}
+          }
+        </p>
+      }
+      @if (store.redirect.error(); as failure) {
+        <app-error-notice [error]="failure" [codeMessages]="errorMessages" />
+      }
+      @if (store.cancellation.error(); as failure) {
+        <app-error-notice [error]="failure" [codeMessages]="errorMessages" />
+      }
+      @if (store.cancellation.succeededAt()) {
+        <p class="ui-notice ui-notice--success" role="status">{{ 'subscriptions.cancel.done' | translate }}</p>
+      }
+      <div class="ui-actions">
+        @if (canManageBilling(current, store.payments.data()?.totalCount ?? 0)) {
+          <button class="ui-button ui-button--secondary" type="button" [disabled]="store.redirect.submitting()"
+            (click)="store.openBillingPortal()">{{ 'subscriptions.actions.manageBilling' | translate }}</button>
+        }
+        @if (canCancel(current)) {
+          <button class="ui-button ui-button--ghost" type="button" [disabled]="store.cancellation.submitting()"
+            (click)="openCancellation()">{{ 'subscriptions.actions.cancel' | translate }}</button>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="ui-stack" aria-labelledby="plans-title">
+    <h2 id="plans-title">{{ 'subscriptions.plans.title' | translate }}</h2>
+    @if (store.plans.initialLoading()) {
+      <app-state-panel kind="loading" [heading]="'shared.states.loading' | translate" />
+    } @else if (store.plans.error(); as failure) {
+      <app-error-notice [error]="failure" [retryable]="true" (retry)="store.loadPlans()" />
+    } @else if (store.plans.data(); as plans) {
+      @let current = store.subscription.data();
+      @if (current && canUpgrade(current)) {
+        <fieldset class="ui-fieldset">
+          <legend>{{ 'subscriptions.current.billingCycle' | translate }}</legend>
+          <div class="ui-actions">
+            @for (option of cycles; track option) {
+              <label class="ui-check">
+                <input type="radio" name="billing-cycle" [value]="option" [checked]="cycle() === option" (change)="cycle.set(option)" />
+                {{ 'subscriptions.cycle.' + option | translate }}
+              </label>
+            }
+          </div>
+        </fieldset>
+      }
+      <ul class="plans">
+        @for (plan of plans; track plan.code) {
+          <li class="ui-card ui-stack ui-stack--tight">
+            <h3>{{ 'subscriptions.plans.names.' + plan.code | translate }}</h3>
+            @if (current?.plan === plan.code) {
+              <app-status-tag [label]="'subscriptions.plans.currentPlan' | translate" [appearance]="statusAppearance.ACTIVE" />
+            }
+            <p class="plans__price">
+              @if (plan.price; as price) {
+                @if (cycle() === 'ANNUAL' && price.annualPerStore !== null) {
+                  {{ 'subscriptions.plans.perYear' | translate: { price: (price.annualPerStore | localizedCurrency: price.currency) } }}
+                } @else {
+                  {{ 'subscriptions.plans.perMonth' | translate: { price: (price.monthlyPerStore | localizedCurrency: price.currency) } }}
+                }
+              } @else {
+                {{ (plan.code === 'ENTERPRISE' ? 'subscriptions.plans.salesOnly' : 'subscriptions.plans.priceUnavailable') | translate }}
+              }
+            </p>
+            <ul class="ui-list">
+              <li>{{ plan.maxStores === null ? ('subscriptions.plans.unlimitedStores' | translate) : ('subscriptions.plans.stores' | translate: { count: plan.maxStores }) }}</li>
+              <li>{{ plan.maxEquipmentPerStore === null ? ('subscriptions.plans.unlimitedEquipment' | translate) : ('subscriptions.plans.equipment' | translate: { count: plan.maxEquipmentPerStore }) }}</li>
+              <li>{{ plan.maxSensorsPerStore === null ? ('subscriptions.plans.unlimitedSensors' | translate) : ('subscriptions.plans.sensors' | translate: { count: plan.maxSensorsPerStore }) }}</li>
+            </ul>
+            @if (plan.code === 'PREMIUM' && current && canUpgrade(current)) {
+              <button class="ui-button" type="button" [disabled]="store.redirect.submitting() || store.activation() === 'confirming'"
+                (click)="store.startCheckout(cycle())">
+                {{ (store.redirect.submitting() ? 'subscriptions.actions.redirecting' : 'subscriptions.actions.upgrade') | translate }}
+              </button>
+              <p class="ui-field__hint">{{ 'subscriptions.checkout.hint' | translate }}</p>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <section class="ui-card ui-stack" aria-labelledby="payments-title">
+    <h2 id="payments-title">{{ 'subscriptions.payments.title' | translate }}</h2>
+    @if (store.payments.initialLoading()) {
+      <app-state-panel kind="loading" [heading]="'shared.states.loading' | translate" />
+    } @else if (store.payments.error(); as failure) {
+      @if (failure.status === 403 || failure.status === 404) {
+        <p class="ui-field__hint">{{ 'subscriptions.payments.unavailable' | translate }}</p>
+      } @else {
+        <app-error-notice [error]="failure" [codeMessages]="errorMessages" [retryable]="true" (retry)="store.loadPayments(1)" />
+      }
+    } @else if (store.payments.data(); as payments) {
+      @if (payments.items.length === 0) {
+        <app-state-panel kind="empty" [heading]="'subscriptions.payments.empty' | translate" />
+      } @else {
+        <div class="ui-table-wrap" role="region" tabindex="0" aria-labelledby="payments-title">
+          <table class="ui-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'subscriptions.payments.date' | translate }}</th>
+                <th scope="col" class="num">{{ 'subscriptions.payments.amount' | translate }}</th>
+                <th scope="col">{{ 'subscriptions.payments.status' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (payment of payments.items; track payment.id) {
+                <tr>
+                  <td>{{ payment.processedAt | localizedDate: 'dateTime' }}</td>
+                  <td class="num">{{ payment.amount | localizedCurrency: payment.currency }}</td>
+                  <td>
+                    @if (payment.status; as status) {
+                      <app-status-tag [label]="'subscriptions.payments.statuses.' + status | translate" [appearance]="paymentAppearance[status]" />
+                    } @else {
+                      {{ 'subscriptions.unknown' | translate }}
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pagination [page]="payments.page" [pageCount]="payments.totalPages ?? 1" (pageChange)="store.loadPayments($event)" />
+      }
+    }
+  </section>
+</div>
+
+@if (confirmingCancellation()) {
+  <app-dialog [heading]="'subscriptions.actions.cancel' | translate" [description]="'subscriptions.cancel.description' | translate"
+    (closed)="confirmingCancellation.set(false)">
+    <form class="ui-form" id="cancel-subscription-form" [formGroup]="cancelForm" (ngSubmit)="submitCancellation()" novalidate>
+      <div class="ui-field">
+        <label class="ui-field__label" for="cancel-reason">{{ 'subscriptions.cancel.reason' | translate }}</label>
+        <textarea class="ui-input" id="cancel-reason" formControlName="reason" [attr.maxlength]="textMax"
+          [attr.aria-invalid]="(cancelForm.controls.reason.invalid && cancelForm.controls.reason.touched) || null"
+          aria-describedby="cancel-reason-error"></textarea>
+        @if (cancelForm.controls.reason.invalid && cancelForm.controls.reason.touched) {
+          <p class="ui-field__error" id="cancel-reason-error" role="alert">{{ 'shared.validation.required' | translate }}</p>
+        }
+      </div>
+      <div class="ui-field">
+        <label class="ui-field__label" for="cancel-feedback">{{ 'subscriptions.cancel.feedback' | translate }}</label>
+        <textarea class="ui-input" id="cancel-feedback" formControlName="feedback" [attr.maxlength]="textMax"></textarea>
+      </div>
+    </form>
+    <button dialogActions class="ui-button ui-button--secondary" type="button" (click)="confirmingCancellation.set(false)">
+      {{ 'subscriptions.cancel.keep' | translate }}
+    </button>
+    <button dialogActions class="ui-button" type="submit" form="cancel-subscription-form">
+      {{ 'subscriptions.cancel.confirm' | translate }}
+    </button>
+  </app-dialog>
+}

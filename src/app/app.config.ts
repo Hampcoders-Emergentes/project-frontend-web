@@ -18,6 +18,7 @@ import { provideAnalytics } from '@analytics/infrastructure/analytics.providers'
 import { provideCompliance } from '@compliance/infrastructure/compliance.providers';
 import { provideNotifications } from '@notifications/infrastructure/notifications.providers';
 import { provideAudit } from '@audit/infrastructure/audit.providers';
+import { provideSubscriptions } from '@subscriptions/infrastructure/subscriptions.providers';
 import { authenticationInterceptor } from '@shared/infrastructure/http/authentication.interceptor';
 import { resilienceInterceptor } from '@shared/infrastructure/http/resilience.interceptor';
 import { provideSharedInfrastructure } from '@shared/infrastructure/shared.providers';
@@ -40,6 +41,7 @@ export const appConfig: ApplicationConfig = {
     provideCompliance(),
     provideNotifications(),
     provideAudit(),
+    provideSubscriptions(),
     provideTranslateService({
       loader: provideTranslateHttpLoader({ prefix: './assets/i18n/', suffix: '.json' }),
       fallbackLang: 'en',

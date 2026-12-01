@@ -24,7 +24,8 @@
       "@analytics/*": ["./src/app/analytics/*"],
       "@compliance/*": ["./src/app/compliance/*"],
       "@notifications/*": ["./src/app/notifications/*"],
-      "@audit/*": ["./src/app/audit/*"]
+      "@audit/*": ["./src/app/audit/*"],
+      "@subscriptions/*": ["./src/app/subscriptions/*"]
     }
   },
   "angularCompilerOptions": {

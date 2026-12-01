@@ -87,7 +87,17 @@ export const routes: Routes = [
       {
         path: 'settings',
         loadComponent: () => import('@shared/presentation/views/settings/settings').then((m) => m.Settings),
-        loadChildren: () => import('@iam/presentation/iam.routes').then((m) => m.IamAccountRoutes),
+        children: [
+          {
+            path: 'subscription',
+            loadChildren: () =>
+              import('@subscriptions/presentation/subscriptions.routes').then((m) => m.SubscriptionsRoutes),
+          },
+          {
+            path: '',
+            loadChildren: () => import('@iam/presentation/iam.routes').then((m) => m.IamAccountRoutes),
+          },
+        ],
       },
     ],
   },

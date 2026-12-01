@@ -57,11 +57,11 @@ const FIELDS = ['firstName', 'lastName', 'phoneNumber', 'dni', 'dateOfBirth', 's
           <div class="ui-form-grid">
             <div class="ui-field"><label class="ui-field__label" for="profile-primary">{{ 'iam.profile.primaryChannel' | translate }}</label>
               <select class="ui-input" id="profile-primary" formControlName="primaryChannel">
-                @for (channel of channels.availableChannels; track channel) { <option [value]="channel">{{ channel }}</option> }
+                @for (channel of channels.availableChannels; track channel) { <option [value]="channel">{{ 'notifications.channels.' + channel | translate }}</option> }
               </select></div>
             <div class="ui-field"><label class="ui-field__label" for="profile-fallback">{{ 'iam.profile.fallbackChannel' | translate }}</label>
               <select class="ui-input" id="profile-fallback" formControlName="fallbackChannel"><option value="">{{ 'iam.profile.noFallback' | translate }}</option>
-                @for (channel of channels.availableChannels; track channel) { @if (channel !== channelForm.controls.primaryChannel.value) { <option [value]="channel">{{ channel }}</option> } }
+                @for (channel of channels.availableChannels; track channel) { @if (channel !== channelForm.controls.primaryChannel.value) { <option [value]="channel">{{ 'notifications.channels.' + channel | translate }}</option> } }
               </select></div>
           </div>
           <button class="ui-button" type="submit" [disabled]="store.channelMutation.submitting()">{{ 'shared.actions.save' | translate }}</button>

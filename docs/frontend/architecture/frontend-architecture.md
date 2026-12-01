@@ -96,7 +96,7 @@ Branch on `status` and stable `errorCode`; never parse `detail` (English free te
 
 | Data | Strategy |
 |---|---|
-| Alerts | SignalR `ReceiveAlert` and `ReceiveAlertUpdated`; poll `alerts/changes` about every 30 s even while connected |
+| Alerts | Walk every `alerts/active` snapshot page with `nextCursor`, then catch changes since its `latestSequence`; use SignalR `ReceiveAlert` and `ReceiveAlertUpdated`, and poll `alerts/changes` about every 30 s even while connected |
 | Dashboard summary, grid status | Poll 15-30 s |
 | Equipment risk level, sensor connectivity | Poll about 30 s |
 | Latest telemetry | Poll 10-30 s on the equipment detail view |
@@ -128,6 +128,7 @@ Events are best-effort and not replayed. The access token is not re-checked afte
 - Send ISO 8601 with an explicit offset; ranges are half-open `[from, to)`, at most 31 days. Validate at the adapter boundary.
 - Display in the store/user time zone (analytics returns `timeZone`); compare in UTC. `DateOnly` fields are `yyyy-MM-dd` in the store time zone.
 - The API pagination envelope `{ items, page, pageSize, totalItems, totalPages }` maps to the application paging model. De-duplicate by `id` when accumulating pages. `alerts/changes` retains its cursor and `hasMore`.
+- `alerts/active` is a separate snapshot feed: follow its opaque `nextCursor` until `hasMore` is false, then apply deltas since the first page's `latestSequence`. Counts and leakage state derive from the complete active list.
 - Units: kWh, kW, A, V, Hz; percentages 0-100 except `minPowerFactor` (0-1). Currency comes from the payload. Use decimal-safe arithmetic when summing costs.
 
 ## Route conventions

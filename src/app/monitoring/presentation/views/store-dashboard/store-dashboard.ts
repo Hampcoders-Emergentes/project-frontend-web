@@ -69,7 +69,7 @@ export class StoreDashboardView {
           state: item.state,
           // Without grid data the risk is unknown, never assumed safe.
           riskLevel: gridItem?.riskLevel ?? 'UNKNOWN',
-          reading: gridItem?.lastReading ?? null,
+          reading: gridItem?.lastReading ? { ...gridItem.lastReading, temperatureCelsius: gridItem.temperatureCelsius } : null,
           openCriticalAlerts: item.openCriticalAlerts,
           openNonCriticalAlerts: item.openNonCriticalAlerts,
         };

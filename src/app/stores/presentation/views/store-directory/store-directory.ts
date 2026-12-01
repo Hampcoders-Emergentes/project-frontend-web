@@ -11,6 +11,7 @@ import { Skeleton } from '@shared/presentation/components/skeleton/skeleton';
 import { ToastCenter } from '@shared/presentation/components/toast/toast-center';
 import { applyServerFieldErrors } from '@shared/presentation/forms/server-field-errors';
 import { LocalizedDatePipe } from '@shared/presentation/pipes/localized-date.pipe';
+import { Dialog } from '@shared/presentation/components/dialog/dialog';
 
 const NOTICES = ['unavailable', 'unreachable'] as const;
 
@@ -34,6 +35,7 @@ interface OnboardingStep {
     Icon,
     Skeleton,
     LocalizedDatePipe,
+    Dialog,
   ],
   selector: 'app-store-directory-view',
   styleUrl: './store-directory.css',
@@ -55,6 +57,9 @@ export class StoreDirectoryView {
   /** First-time onboarding: the list loaded and the user owns no store yet. */
   protected readonly onboarding = computed(() => this.stores.data()?.length === 0);
   protected readonly createOpen = signal(false);
+  protected readonly editing = signal<Store | null>(null);
+  protected readonly removing = signal<Store | null>(null);
+  protected readonly manageForm = inject(NonNullableFormBuilder).group({ name: ['', Validators.required], address: ['', Validators.required] });
 
   protected readonly notice = (() => {
     const value = inject(ActivatedRoute).snapshot.queryParamMap.get('notice');
@@ -105,5 +110,12 @@ export class StoreDirectoryView {
   protected invalid(name: 'name' | 'address'): boolean {
     const control = this.form.controls[name];
     return control.invalid && control.touched;
+  }
+
+  protected edit(store: Store): void { this.editing.set(store); this.manageForm.setValue({ name: store.name, address: store.address }); }
+  protected saveEdit(store: Store): void {
+    this.manageForm.markAllAsTouched(); if (this.manageForm.invalid) return;
+    const raw = this.manageForm.getRawValue();
+    this.directory.updateStore(store.id, raw.name.trim(), raw.address.trim(), () => this.editing.set(null));
   }
 }

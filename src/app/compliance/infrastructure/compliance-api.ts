@@ -6,7 +6,7 @@ import type { Page } from '@shared/application/page';
 import { ApiClient } from '@shared/infrastructure/api/api-client';
 import { apiPath } from '@shared/infrastructure/api/api-url';
 import { toIsoInstant } from '@shared/infrastructure/api/date-serialization';
-import { type HasMorePageResponse, type PagedResponse, toPage } from '@shared/infrastructure/api/paging';
+import { type PagedResponse, toPage } from '@shared/infrastructure/api/paging';
 import type {
   CertificateDraft,
   CertificateExpirations,
@@ -34,6 +34,8 @@ interface ChecklistResponse {
   items: { code: string; label: string; result: string; notes: string | null }[];
   updatedAtUtc: string;
   submittedAtUtc: string | null;
+  missingFields?: string[];
+  submissionRequested?: boolean;
 }
 
 interface CertificateResponse {
@@ -85,6 +87,8 @@ function toChecklist(r: ChecklistResponse): WeeklyChecklist {
     items: r.items,
     updatedAt: new Date(r.updatedAtUtc),
     submittedAt: r.submittedAtUtc === null ? null : new Date(r.submittedAtUtc),
+    missingFields: r.missingFields ?? [],
+    submissionRequested: r.submissionRequested ?? false,
   };
 }
 
@@ -149,11 +153,21 @@ export class ComplianceApi implements CompliancePort {
 
   listChecklists(storeId: string, status: ChecklistStatus | null, page: number): Observable<Page<WeeklyChecklist>> {
     return this.api
-      .get<HasMorePageResponse<ChecklistResponse>>(this.path(storeId, 'checklists'), { status, page, pageSize: 10 })
+      .get<PagedResponse<ChecklistResponse>>(this.path(storeId, 'checklists'), { status, page, pageSize: 10 })
       .pipe(map((r) => toPage(r, toChecklist)));
   }
 
   registerCertificate(storeId: string, equipmentId: string, draft: CertificateDraft, idempotencyKey: string): Observable<MaintenanceCertificate> {
+    if (draft.file) {
+      const form = new FormData();
+      form.append('technicianName', draft.technicianName);
+      form.append('certificationNumber', draft.certificationNumber);
+      form.append('issuedAt', toIsoInstant(draft.issuedAt));
+      form.append('expiresAt', toIsoInstant(draft.expiresAt));
+      if (draft.workDescription !== null) form.append('workDescription', draft.workDescription);
+      form.append('file', draft.file);
+      return this.api.post<CertificateResponse>(apiPath('stores', storeId, 'equipment', equipmentId, 'certificates'), form, { idempotencyKey }).pipe(map(toCertificate));
+    }
     const body: Record<string, unknown> = {
       technicianName: draft.technicianName,
       certificationNumber: draft.certificationNumber,
@@ -191,10 +205,12 @@ export class ComplianceApi implements CompliancePort {
 
   getScore(storeId: string): Observable<ComplianceScore> {
     return this.api
-      .get<{ score: number; grade: string; evaluatedAtUtc: string; components: ComplianceScore['components']; checklistWeeks: ComplianceScore['checklistWeeks'] }>(
+      .get<{ score: number; grade: string; evaluatedAtUtc: string; components: ComplianceScore['components']; checklistWeeks: ComplianceScore['checklistWeeks']; sensorCoveragePercent: number; monitoredEquipmentCount: number; totalEquipmentCount: number; unmonitoredEquipment: ComplianceScore['unmonitoredEquipment'] }>(
         this.path(storeId, 'score'),
       )
-      .pipe(map((r) => ({ score: r.score, grade: r.grade, evaluatedAt: new Date(r.evaluatedAtUtc), components: r.components, checklistWeeks: r.checklistWeeks })));
+      .pipe(map((r) => ({ score: r.score, grade: r.grade, evaluatedAt: new Date(r.evaluatedAtUtc), components: r.components, checklistWeeks: r.checklistWeeks,
+        sensorCoveragePercent: r.sensorCoveragePercent, monitoredEquipmentCount: r.monitoredEquipmentCount,
+        totalEquipmentCount: r.totalEquipmentCount, unmonitoredEquipment: r.unmonitoredEquipment })));
   }
 
   registerSignature(storeId: string, signerName: string, signerTitle: string, imageBase64: string): Observable<ComplianceSignature> {

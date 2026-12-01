@@ -29,6 +29,7 @@ import { LocalizedNumberPipe } from '@shared/presentation/pipes/localized-number
           }
           <dt>{{ 'monitoring.reading.powerFactor' | translate }}</dt><dd>{{ value.powerFactor | localizedNumber: 2 }}</dd>
           <dt>{{ 'monitoring.reading.frequency' | translate }}</dt><dd>{{ value.frequency | localizedNumber: 1 }} Hz</dd>
+          <dt>{{ 'monitoring.reading.temperature' | translate }}</dt><dd>{{ value.temperatureCelsius === null ? '—' : (value.temperatureCelsius | localizedNumber: 1) + ' °C' }}</dd>
           @if (value.leakageCurrentAmps !== null) {
             <dt>{{ 'monitoring.reading.leakage' | translate }}</dt><dd>{{ value.leakageCurrentAmps * 1000 | localizedNumber: 1 }} mA</dd>
           }

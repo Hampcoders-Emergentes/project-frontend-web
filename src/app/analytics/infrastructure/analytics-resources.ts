@@ -72,6 +72,10 @@ export interface StoreCostForecastResponse {
   method: string;
   projectedKwh: number;
   projectedCost: number;
+  isPreliminary: boolean;
+  recommendedRequeryDate: string | null;
+  isStaleTariff: boolean;
+  tariffLastUpdatedUtc: string | null;
   daily: { date: string; kwh: number; cost: number }[];
 }
 

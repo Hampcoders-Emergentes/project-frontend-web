@@ -1,7 +1,9 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { timer } from 'rxjs';
 import { IamStore } from '@iam/application/iam-store';
 import { ErrorNotice } from '@shared/presentation/components/error-notice/error-notice';
 import { Icon } from '@shared/presentation/components/icon/icon';
@@ -34,6 +36,12 @@ export class SignInView {
   })();
 
   protected readonly error = this.store.signInState.error;
+  private readonly now = signal(Date.now());
+  protected readonly lockSeconds = computed(() => {
+    const until = this.error()?.lockedUntilUtc;
+    if (!until) return 0;
+    return Math.max(0, Math.ceil((new Date(until).getTime() - this.now()) / 1000));
+  });
   /** 401 and 403 have specific sign-in meanings; other failures use the generic notice. */
   protected readonly specificErrorKey = computed(() => {
     const failure = this.error();
@@ -43,11 +51,13 @@ export class SignInView {
     if (failure?.status === 403) {
       return failure.code === 'ACCOUNT_NOT_ACTIVE' ? 'iam.errorCodes.ACCOUNT_NOT_ACTIVE' : 'iam.signIn.errors.inactive';
     }
+    if (failure?.status === 423) return 'iam.signIn.errors.locked';
     return null;
   });
 
   constructor() {
     this.store.signInState.clear();
+    timer(0, 1000).pipe(takeUntilDestroyed()).subscribe(() => this.now.set(Date.now()));
   }
 
   protected submit(): void {

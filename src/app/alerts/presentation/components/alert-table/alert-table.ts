@@ -4,6 +4,7 @@ import type { Alert, AlertSeverity, AlertStatus } from '@alerts/domain/model/ale
 import type { AlertEquipmentRef } from '@alerts/application/ports/alert-equipment-directory.port';
 import { StatusTag, type StatusAppearance } from '@shared/presentation/components/status-tag/status-tag';
 import { LocalizedDatePipe } from '@shared/presentation/pipes/localized-date.pipe';
+import { AnomalyLabelPipe } from '@shared/presentation/pipes/anomaly-label.pipe';
 
 export const SEVERITY_APPEARANCE: Readonly<Record<AlertSeverity, StatusAppearance>> = {
   CRITICAL: { tone: 'critical', icon: 'alert-octagon' },
@@ -22,7 +23,7 @@ export const STATUS_APPEARANCE: Readonly<Record<AlertStatus, StatusAppearance>> 
  * technician. Each alert is its own row (alerts are not grouped into incidents).
  */
 @Component({
-  imports: [TranslatePipe, StatusTag, LocalizedDatePipe],
+  imports: [TranslatePipe, StatusTag, LocalizedDatePipe, AnomalyLabelPipe],
   selector: 'app-alert-table',
   template: `
     <div class="ui-table-wrap" role="region" tabindex="0" [attr.aria-label]="caption()">
@@ -48,7 +49,7 @@ export const STATUS_APPEARANCE: Readonly<Record<AlertStatus, StatusAppearance>> 
                 @if (equipment().get(alert.equipmentId); as ref) { <br /><span class="text-meta">{{ ref.areaName }}</span> }
               </th>
               <td>
-                {{ 'alerts.anomaly.' + alert.anomalyType | translate }}
+                {{ alert.anomalyType | anomalyLabel }}
                 @if (alert.isCriticalLeakage) { <br /><strong class="text-meta">{{ 'alerts.criticalLeakage' | translate }}</strong> }
               </td>
               <td>{{ alert.createdAt | localizedDate: 'dateTime' }}</td>
@@ -57,7 +58,7 @@ export const STATUS_APPEARANCE: Readonly<Record<AlertStatus, StatusAppearance>> 
               <td>{{ alert.assignedTechnicianName ?? alert.assignedTechnicianId ?? '—' }}</td>
               <td>
                 <button class="ui-button ui-button--secondary ui-button--small" type="button" (click)="selected.emit(alert)">
-                  {{ 'alerts.open' | translate }}<span class="sr-only"> {{ 'alerts.anomaly.' + alert.anomalyType | translate }}</span>
+                  {{ 'alerts.open' | translate }}<span class="sr-only"> {{ alert.anomalyType | anomalyLabel }}</span>
                 </button>
               </td>
             </tr>

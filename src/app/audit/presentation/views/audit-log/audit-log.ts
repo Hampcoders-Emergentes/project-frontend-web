@@ -11,7 +11,7 @@ import { LocalizedDatePipe } from '@shared/presentation/pipes/localized-date.pip
 import { redirectOnStoreNotFound } from '@shared/presentation/routing/store-not-found';
 import { whenChanged } from '@shared/presentation/routing/when-changed';
 
-const EMPTY: AuditFilter = { from: null, to: null, action: null, status: null, operatorId: null, resource: null };
+const EMPTY: AuditFilter = { from: null, to: null, action: null, status: null, operatorId: null, resource: null, category: null, eventType: null, includeReads: false };
 const blankToNull = (value: string): string | null => (value.trim() === '' ? null : value.trim());
 
 /** Store operational audit log with filters (US41). */
@@ -35,11 +35,20 @@ const blankToNull = (value: string): string | null => (value.trim() === '' ? nul
               <input class="ui-input" [id]="'audit-' + field" [formControlName]="field" />
             </div>
           }
+          <div class="ui-field"><label class="ui-field__label" for="audit-category">{{ 'audit.fields.category' | translate }}</label>
+            <select class="ui-input" id="audit-category" formControlName="category"><option value="">{{ 'audit.allCategories' | translate }}</option>
+              @for (category of categories; track category) { <option [value]="category">{{ 'audit.categories.' + category | translate }}</option> }
+            </select></div>
+          <div class="ui-field"><label class="ui-field__label" for="audit-status">{{ 'audit.fields.status' | translate }}</label>
+            <select class="ui-input" id="audit-status" formControlName="status"><option value="">{{ 'audit.allStatuses' | translate }}</option>
+              @for (status of statuses; track status) { <option [value]="status">{{ 'audit.statuses.' + status | translate }}</option> }
+            </select></div>
           <div class="ui-field"><label class="ui-field__label" for="audit-from">{{ 'shared.labels.from' | translate }}</label>
             <input class="ui-input" id="audit-from" type="datetime-local" formControlName="from" /></div>
           <div class="ui-field"><label class="ui-field__label" for="audit-to">{{ 'shared.labels.to' | translate }}</label>
             <input class="ui-input" id="audit-to" type="datetime-local" formControlName="to" /></div>
         </div>
+        <label class="ui-check"><input type="checkbox" formControlName="includeReads" /> {{ 'audit.includeReads' | translate }}</label>
         <p class="ui-field__hint">{{ 'shared.dateRange.hint' | translate }}</p>
         @if (rangeProblem(); as key) { <p class="ui-field__error" role="alert">{{ key | translate }}</p> }
         <div class="ui-actions">
@@ -59,18 +68,18 @@ const blankToNull = (value: string): string | null => (value.trim() === '' ? nul
           <div class="ui-table-wrap" role="region" tabindex="0" [attr.aria-label]="'audit.title' | translate">
             <table class="ui-table">
               <thead><tr>
-                <th scope="col">{{ 'audit.fields.timestamp' | translate }}</th><th scope="col">{{ 'audit.fields.action' | translate }}</th>
-                <th scope="col">{{ 'audit.fields.resource' | translate }}</th><th scope="col">{{ 'audit.fields.request' | translate }}</th>
-                <th scope="col">{{ 'audit.fields.status' | translate }}</th><th scope="col">{{ 'audit.fields.operatorId' | translate }}</th>
+                <th scope="col">{{ 'audit.fields.timestamp' | translate }}</th><th scope="col">{{ 'audit.fields.eventType' | translate }}</th>
+                <th scope="col">{{ 'audit.fields.summary' | translate }}</th><th scope="col">{{ 'audit.fields.actor' | translate }}</th>
+                <th scope="col">{{ 'audit.fields.target' | translate }}</th><th scope="col">{{ 'audit.fields.channel' | translate }}</th><th scope="col">{{ 'audit.fields.status' | translate }}</th>
               </tr></thead>
               <tbody>
                 @for (e of result.items; track e.id) {
                   <tr>
                     <th scope="row">{{ e.timestamp | localizedDate: 'dateTime' }}</th>
-                    <td>{{ e.action }}</td><td>{{ e.resource }}</td>
-                    <td><code>{{ e.httpMethod }} {{ e.path }}</code></td>
-                    <td><span class="ui-tag" [class.ui-tag--warning]="failed(e)" [class.ui-tag--success]="!failed(e)">{{ e.statusCode }} · {{ e.status }}</span></td>
-                    <td>{{ e.userId ?? '—' }}</td>
+                    <td>{{ e.eventType }}</td><td>{{ e.summary }}</td>
+                    <td>{{ e.actorName ?? '—' }} @if (e.actorRole) { <span class="text-meta">({{ e.actorRole }})</span> }</td>
+                    <td>{{ e.targetName ?? e.targetType ?? '—' }}</td><td>{{ e.clientChannel ?? '—' }}</td>
+                    <td><span class="ui-tag" [class.ui-tag--warning]="failed(e)" [class.ui-tag--success]="!failed(e)">{{ 'audit.statuses.' + e.status | translate }}</span></td>
                   </tr>
                 }
               </tbody>
@@ -90,13 +99,15 @@ const blankToNull = (value: string): string | null => (value.trim() === '' ? nul
 export class AuditLogView {
   readonly storeId = input.required<string>();
   protected readonly store = inject(AuditLogStore);
-  protected readonly textFields = ['action', 'status', 'resource', 'operatorId'] as const;
+  protected readonly textFields = ['eventType', 'action', 'resource', 'operatorId'] as const;
+  protected readonly categories = ['SECURITY', 'ALERTS', 'CONFIGURATION', 'COMPLIANCE', 'OPERATIONS', 'HTTP_READ'] as const;
+  protected readonly statuses = ['SUCCESS', 'UNAUTHORIZED', 'FORBIDDEN', 'FAILED'] as const;
   protected readonly page = signal(1);
   protected readonly filter = signal<AuditFilter>(EMPTY);
   protected readonly rangeProblem = signal<string | null>(null);
   protected readonly failed = isFailedAuditEntry;
   protected readonly form = inject(NonNullableFormBuilder).group({
-    action: [''], status: [''], resource: [''], operatorId: [''], from: [''], to: [''],
+    eventType: [''], category: [''], includeReads: [false], action: [''], status: [''], resource: [''], operatorId: [''], from: [''], to: [''],
   });
 
   constructor() {
@@ -124,6 +135,9 @@ export class AuditLogView {
       status: blankToNull(raw.status),
       resource: blankToNull(raw.resource),
       operatorId: blankToNull(raw.operatorId),
+      eventType: blankToNull(raw.eventType),
+      category: blankToNull(raw.category),
+      includeReads: raw.includeReads,
     });
     this.page.set(1);
     this.load();

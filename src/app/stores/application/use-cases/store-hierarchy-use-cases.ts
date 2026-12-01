@@ -101,7 +101,7 @@ export class GetEquipmentDeviceBindingUseCase {
   }
 }
 
-/** Links a sensor permanently (no unbind exists); the UI confirms before calling it. */
+/** Links a registered sensor to equipment. */
 @Injectable({ providedIn: 'root' })
 export class BindEquipmentDeviceUseCase {
   private readonly hierarchy = inject(StoreHierarchyPort);
@@ -111,8 +111,16 @@ export class BindEquipmentDeviceUseCase {
     areaId: string,
     equipmentId: string,
     deviceId: string,
-    edgeDeviceId: string,
   ): Observable<DeviceBinding> {
-    return this.hierarchy.bindDevice(storeId, areaId, equipmentId, deviceId.trim(), edgeDeviceId.trim());
+    return this.hierarchy.bindDevice(storeId, areaId, equipmentId, deviceId.trim());
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class UnbindEquipmentDeviceUseCase {
+  private readonly hierarchy = inject(StoreHierarchyPort);
+
+  execute(storeId: string, areaId: string, equipmentId: string): Observable<void> {
+    return this.hierarchy.unbindDevice(storeId, areaId, equipmentId);
   }
 }

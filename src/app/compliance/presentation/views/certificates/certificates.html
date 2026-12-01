@@ -105,6 +105,13 @@
           @if (urlInvalid()) { <p class="ui-field__error">{{ 'compliance.certificates.urlInvalid' | translate }}</p> }
         </div>
         <div class="ui-field ui-field--full">
+          <label class="ui-field__label" for="cert-file">{{ 'compliance.certificates.fileLabel' | translate }}</label>
+          <input #fileInput class="ui-input" id="cert-file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" (change)="selectFile($event)" [attr.aria-invalid]="fileProblem() !== null || null" />
+          <p class="ui-field__hint">{{ 'compliance.certificates.fileHint' | translate }}</p>
+          @if (fileProblem(); as problem) { <p class="ui-field__error" role="alert">{{ problem | translate }}</p> }
+          @if (selectedFile() && form.controls.documentFileUrl.value.trim()) { <p class="ui-field__error" role="alert">{{ 'compliance.certificates.fileOrUrl' | translate }}</p> }
+        </div>
+        <div class="ui-field ui-field--full">
           <label class="ui-field__label" for="cert-desc">{{ 'compliance.certificates.fields.workDescription' | translate }}</label>
           <textarea class="ui-input" id="cert-desc" formControlName="workDescription"></textarea>
         </div>

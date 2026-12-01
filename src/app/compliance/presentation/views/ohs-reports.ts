@@ -1,4 +1,4 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, effect, inject, input, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import type { DateRange } from '@shared/domain/date-range';
 import { ComplianceStore } from '@compliance/application/compliance.store';
@@ -9,6 +9,8 @@ import { StatePanel } from '@shared/presentation/components/state-panel/state-pa
 import { LocalizedDatePipe } from '@shared/presentation/pipes/localized-date.pipe';
 import { LocalizedNumberPipe } from '@shared/presentation/pipes/localized-number.pipe';
 import { whenChanged } from '@shared/presentation/routing/when-changed';
+import { REPORT_JOBS_PROVIDERS, ReportJobsStore } from '@shared/application/report-jobs.store';
+import { ReportJobPanel } from '@shared/presentation/components/report-job-panel/report-job-panel';
 
 /**
  * OHS PDF report generation and download (US34, TS04). Generation is synchronous on the API and may
@@ -16,15 +18,20 @@ import { whenChanged } from '@shared/presentation/routing/when-changed';
  * Delivery by email depends on server SMTP configuration and is never promised here.
  */
 @Component({
-  imports: [TranslatePipe, DateRangeForm, ErrorNotice, Pagination, StatePanel, LocalizedDatePipe, LocalizedNumberPipe],
+  imports: [TranslatePipe, DateRangeForm, ErrorNotice, Pagination, StatePanel, LocalizedDatePipe, LocalizedNumberPipe, ReportJobPanel],
+  providers: REPORT_JOBS_PROVIDERS,
   selector: 'app-ohs-reports-view',
   template: `
     <section class="ui-stack" aria-labelledby="ohs-title">
       <h2 id="ohs-title">{{ 'compliance.reports.title' | translate }}</h2>
       <p class="ui-field__hint">{{ 'compliance.reports.hint' | translate }}</p>
-      <app-date-range-form idPrefix="ohs" [legend]="'compliance.reports.title' | translate" [disabled]="store.reportState.submitting()"
-        [submitLabel]="(store.reportState.submitting() ? 'compliance.reports.generating' : 'compliance.reports.generate') | translate"
+      <app-date-range-form idPrefix="ohs" [legend]="'compliance.reports.title' | translate" [disabled]="jobs.submitting() || store.reportState.submitting()"
+        [submitLabel]="(jobs.submitting() || store.reportState.submitting() ? 'compliance.reports.generating' : 'compliance.reports.generate') | translate"
         (rangeChange)="generate($event)" />
+      <app-report-job-panel />
+      @if (lastRange(); as range) {
+        <button class="ui-button ui-button--secondary" type="button" [disabled]="jobs.submitting() || store.reportState.submitting()" (click)="store.generateReport(storeId(), range.from, range.to)">{{ 'compliance.reports.generateSync' | translate }}</button>
+      }
       @if (store.reportState.submitting()) { <p class="ui-notice" role="status">{{ 'compliance.reports.wait' | translate }}</p> }
       @if (store.reportState.error(); as failure) { <app-error-notice [error]="failure" /> }
       @if (store.downloadState.error(); as failure) { <app-error-notice [error]="failure" /> }
@@ -65,9 +72,19 @@ export class OhsReportsView {
   readonly storeId = input.required<string>();
   protected readonly store = inject(ComplianceStore);
   protected readonly page = signal(1);
+  protected readonly jobs = inject(ReportJobsStore);
+  protected readonly lastRange = signal<DateRange | null>(null);
+  private completedJobId: string | null = null;
 
   constructor() {
     whenChanged(this.storeId, () => this.load());
+    effect(() => {
+      const job = this.jobs.job();
+      if (job?.status === 'COMPLETED' && job.jobId !== this.completedJobId) {
+        this.completedJobId = job.jobId;
+        this.load();
+      }
+    });
   }
 
   protected load(): void {
@@ -76,6 +93,7 @@ export class OhsReportsView {
 
   protected generate(range: DateRange): void {
     this.page.set(1);
-    this.store.generateReport(this.storeId(), range.from, range.to);
+    this.lastRange.set(range);
+    this.jobs.queue(this.storeId(), 'OHS', range, 'pdf');
   }
 }

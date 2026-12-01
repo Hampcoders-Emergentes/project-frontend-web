@@ -135,7 +135,7 @@ export class ComplianceStore {
   }
 
   registerCertificate(storeId: string, equipmentId: string, draft: CertificateDraft, onDone: () => void): void {
-    const key = this.certificateAction.keyFor({ storeId, equipmentId, draft });
+    const key = this.certificateAction.keyFor({ storeId, equipmentId, ...draft, file: draft.file ? { name: draft.file.name, size: draft.file.size, lastModified: draft.file.lastModified } : null });
     this.certificateState.run(
       this.registerCertificateUseCase.execute(storeId, equipmentId, draft, key),
       () => {

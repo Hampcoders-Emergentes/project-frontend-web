@@ -2,7 +2,8 @@ import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { type EquipmentAddress, EquipmentSetupStore } from '@stores/application/equipment-setup.store';
-import type { ElectricalThresholds } from '@stores/domain/model/equipment-safety';
+import { DeviceRegistryStore } from '@stores/application/device-registry.store';
+import type { ThresholdValues } from '@stores/domain/model/equipment-safety';
 import {
   type BindingRequest,
   DeviceBindingPanel,
@@ -44,10 +45,13 @@ import { whenChanged } from '@shared/presentation/routing/when-changed';
         <app-error-notice [error]="failure" [retryable]="true" (retry)="setup.loadBinding(address())" />
       } @else {
         <app-device-binding-panel
+          [storeId]="storeId()"
           [binding]="setup.binding.data()"
+          [devices]="devices.devices.data() ?? []"
           [submitting]="setup.bindState.submitting()"
           [error]="setup.bindState.error()"
           (bind)="bind($event)"
+          (unbind)="setup.unbind(address())"
         />
       }
 
@@ -86,6 +90,7 @@ export class EquipmentSetupView {
   readonly areaId = input.required<string>();
   readonly equipmentId = input.required<string>();
   protected readonly setup = inject(EquipmentSetupStore);
+  protected readonly devices = inject(DeviceRegistryStore);
   protected readonly address = computed<EquipmentAddress>(() => ({
     storeId: this.storeId(),
     areaId: this.areaId(),
@@ -93,15 +98,18 @@ export class EquipmentSetupView {
   }));
 
   constructor() {
-    whenChanged(this.address, (address) => this.setup.load(address));
+    whenChanged(this.address, (address) => {
+      this.setup.load(address);
+      this.devices.load(address.storeId);
+    });
     redirectOnStoreNotFound(this.setup.equipment.error);
   }
 
   protected bind(request: BindingRequest): void {
-    this.setup.bind(this.address(), request.deviceId, request.edgeDeviceId, () => undefined);
+    this.setup.bind(this.address(), request.deviceId, () => undefined);
   }
 
-  protected saveThresholds(thresholds: ElectricalThresholds): void {
+  protected saveThresholds(thresholds: ThresholdValues): void {
     this.setup.saveThresholds(this.address(), thresholds);
   }
 

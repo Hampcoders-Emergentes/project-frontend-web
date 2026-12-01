@@ -109,7 +109,7 @@
                   <td class="num">{{ m.current | localizedNumber: 2 }}</td>
                   <td class="num">{{ m.powerFactor | localizedNumber: 2 }}</td>
                   <td class="num">{{ m.frequency | localizedNumber: 1 }}</td>
-                  <td>{{ m.detectedAnomalyType ?? '—' }}</td>
+                  <td>{{ m.detectedAnomalyType ? (m.detectedAnomalyType | anomalyLabel) : '—' }}</td>
                 </tr>
               }
             </tbody>

@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { AsyncResource, MutationState } from '@shared/application/async-resource';
-import type { ElectricalThresholds, SafeToCleanRule, ShutdownProtocol } from '@stores/domain/model/equipment-safety';
+import type { ElectricalThresholds, ThresholdValues, SafeToCleanRule, ShutdownProtocol } from '@stores/domain/model/equipment-safety';
 import type { DeviceBinding, Equipment } from '@stores/domain/model/store-hierarchy';
 import {
   GetEquipmentThresholdUseCase,
@@ -12,6 +12,7 @@ import {
   BindEquipmentDeviceUseCase,
   GetEquipmentDeviceBindingUseCase,
   GetEquipmentUseCase,
+  UnbindEquipmentDeviceUseCase,
 } from '@stores/application/use-cases/store-hierarchy-use-cases';
 
 /** Addresses one equipment of a store. */
@@ -31,6 +32,7 @@ export class EquipmentSetupStore {
   private readonly getEquipmentUseCase = inject(GetEquipmentUseCase);
   private readonly getBindingUseCase = inject(GetEquipmentDeviceBindingUseCase);
   private readonly bindUseCase = inject(BindEquipmentDeviceUseCase);
+  private readonly unbindUseCase = inject(UnbindEquipmentDeviceUseCase);
   private readonly getThresholdsUseCase = inject(GetEquipmentThresholdUseCase);
   private readonly updateThresholdsUseCase = inject(UpdateEquipmentThresholdUseCase);
   private readonly getProtocolUseCase = inject(GetShutdownProtocolUseCase);
@@ -63,10 +65,10 @@ export class EquipmentSetupStore {
     );
   }
 
-  /** Binds permanently. A `409` means a binding already exists: the binding is reloaded. */
-  bind(address: EquipmentAddress, deviceId: string, edgeDeviceId: string, onDone: () => void): void {
+  /** Binds an active device. A `409` reloads any existing binding. */
+  bind(address: EquipmentAddress, deviceId: string, onDone: () => void): void {
     this.bindState.run(
-      this.bindUseCase.execute(address.storeId, address.areaId, address.equipmentId, deviceId, edgeDeviceId),
+      this.bindUseCase.execute(address.storeId, address.areaId, address.equipmentId, deviceId),
       (binding) => {
         this.binding.accept(keyOf(address), binding);
         onDone();
@@ -79,7 +81,17 @@ export class EquipmentSetupStore {
     );
   }
 
-  saveThresholds(address: EquipmentAddress, thresholds: ElectricalThresholds): void {
+  unbind(address: EquipmentAddress): void {
+    this.bindState.run(
+      this.unbindUseCase.execute(address.storeId, address.areaId, address.equipmentId),
+      () => this.binding.accept(keyOf(address), null),
+      (error) => {
+        if (error.status === 409) this.loadBinding(address);
+      },
+    );
+  }
+
+  saveThresholds(address: EquipmentAddress, thresholds: ThresholdValues): void {
     this.thresholdsState.run(
       this.updateThresholdsUseCase.execute(address.storeId, address.areaId, address.equipmentId, thresholds),
       (saved) => this.thresholds.accept(keyOf(address), saved),

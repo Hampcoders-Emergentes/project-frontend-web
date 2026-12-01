@@ -164,7 +164,10 @@ export class IamStore {
   changePassword(input: PasswordChangeInput, onSuccess?: () => void): void {
     const user = this.currentUser();
     if (user !== null) {
-      this.passwordChangeState.run(this.changePasswordUseCase.execute(user.id, input), () => onSuccess?.());
+      this.passwordChangeState.run(this.changePasswordUseCase.execute(user.id, input), () => {
+        onSuccess?.();
+        this.endSession('passwordReset');
+      });
     }
   }
 
@@ -190,10 +193,9 @@ export class IamStore {
     if (status === 403) {
       this.endSession('expired');
       this.statusSignal.set('inactive');
-    } else if (status >= 400 && status < 500) {
+    } else {
       this.endSession('expired');
     }
-    // Network/server failures keep the session; the next request or timer tries again.
   }
 
   private endSession(reason: SessionEndReason): void {

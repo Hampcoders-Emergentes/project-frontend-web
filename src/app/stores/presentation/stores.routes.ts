@@ -28,4 +28,12 @@ export const StoreSetupRoutes: Routes = [
     path: 'shifts',
     loadComponent: () => import('./views/shift-roster/shift-roster').then((m) => m.ShiftRosterView),
   },
+  {
+    path: 'devices',
+    loadComponent: () => import('./views/device-registry/device-registry').then((m) => m.DeviceRegistryView),
+  },
+  {
+    path: 'workers',
+    loadComponent: () => import('./views/worker-accounts/worker-accounts').then((m) => m.WorkerAccountsView),
+  },
 ];

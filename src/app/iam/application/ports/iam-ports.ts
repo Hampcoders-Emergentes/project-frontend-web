@@ -18,6 +18,7 @@ export abstract class AuthenticationPort {
   abstract signUp(input: SignUpInput): Observable<AuthenticationResult>;
   /** Rotates both tokens; the given refresh token is single-use. */
   abstract refresh(refreshToken: string): Observable<AuthenticationResult>;
+  abstract logout(refreshToken: string): Observable<void>;
   /** Always succeeds for well-formed input (no account enumeration). */
   abstract requestPasswordReset(email: string): Observable<void>;
   /** A success ends every session of the user. */

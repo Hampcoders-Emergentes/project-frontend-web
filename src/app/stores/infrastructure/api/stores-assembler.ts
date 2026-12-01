@@ -39,7 +39,6 @@ export const StoresAssembler = {
       equipmentId: resource.equipmentId,
       deviceId: resource.deviceId,
       serialNumber: resource.serialNumber,
-      edgeDeviceId: resource.edgeDeviceId,
       linkedAt: new Date(resource.linkedAtUtc),
     };
   },
@@ -54,6 +53,10 @@ export const StoresAssembler = {
       disconnectionThresholdMin: resource.disconnectionThresholdMin,
       normalLimitAmps: resource.normalLimitAmps,
       alertLimitAmps: resource.alertLimitAmps,
+      warningTemperatureCelsius: resource.warningTemperatureCelsius,
+      maxTemperatureCelsius: resource.maxTemperatureCelsius,
+      isDefault: resource.isDefault,
+      customizedAt: resource.customizedAtUtc === null ? null : new Date(resource.customizedAtUtc),
     };
   },
 

@@ -130,6 +130,10 @@ export interface CostProjection {
   readonly method: string;
   readonly projectedKwh: number;
   readonly projectedCost: number;
+  readonly isPreliminary: boolean;
+  readonly recommendedRequeryDate: string | null;
+  readonly isStaleTariff: boolean;
+  readonly tariffLastUpdatedAt: Date | null;
   readonly daily: readonly { readonly date: string; readonly kwh: number; readonly cost: number }[];
 }
 

@@ -52,6 +52,7 @@ export interface ElectricalReading {
   readonly frequency: number;
   readonly activePowerKw: number | null;
   readonly leakageCurrentAmps: number | null;
+  readonly temperatureCelsius: number | null;
   readonly detectedAnomalyType: string | null;
 }
 
@@ -88,6 +89,7 @@ export interface GridEquipment {
   readonly riskLevel: RiskLevel;
   readonly operationalState: OperationalState;
   readonly lastReading: ElectricalReading | null;
+  readonly temperatureCelsius: number | null;
 }
 
 /** Electrical grid status of the store (US21). Aggregates are null when nothing reports. */

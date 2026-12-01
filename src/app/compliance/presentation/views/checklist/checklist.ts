@@ -36,6 +36,7 @@ export class ComplianceChecklistView {
   protected readonly limits = CHECKLIST_LIMITS;
   protected readonly draftId = signal<string | null>(null);
   protected readonly confirmingSubmit = signal(false);
+  protected readonly incompleteSubmission = signal<readonly string[]>([]);
   protected readonly page = signal(1);
 
   private readonly fb = inject(NonNullableFormBuilder);
@@ -50,6 +51,7 @@ export class ComplianceChecklistView {
   constructor() {
     whenChanged(this.storeId, (storeId) => {
       this.draftId.set(null);
+      this.incompleteSubmission.set([]);
       this.store.loadChecklistData(storeId);
     });
     effect(() => {
@@ -77,7 +79,7 @@ export class ComplianceChecklistView {
   }
 
   protected showItemProblem(group: ItemGroup): boolean {
-    return group.touched && this.itemProblem(group) !== null;
+    return (group.touched || this.incompleteSubmission().includes(group.controls.code.value) || this.incompleteSubmission().includes(`${group.controls.code.value}.notes`)) && this.itemProblem(group) !== null;
   }
 
   /** Continues editing an existing draft. */
@@ -97,9 +99,10 @@ export class ComplianceChecklistView {
   }
 
   protected save(status: ChecklistStatus): void {
-    this.form.markAllAsTouched();
-    const invalidItems = this.form.controls.items.controls.some((group) => this.itemProblem(group) !== null);
+    this.incompleteSubmission.set([]);
+    const invalidItems = this.form.controls.items.controls.some((group) => this.itemProblem(group) === 'notesTooLong');
     if (this.form.invalid || invalidItems) {
+      this.form.markAllAsTouched();
       return;
     }
     if (status === 'SUBMITTED' && !this.confirmingSubmit()) {
@@ -117,13 +120,16 @@ export class ComplianceChecklistView {
         weekOf: raw.weekOf === '' ? null : raw.weekOf,
         observations: raw.observations.trim() === '' ? null : raw.observations.trim(),
         status,
-        items: raw.items.map((item) => ({
+        items: raw.items.filter((item) => item.result !== '').map((item) => ({
           code: item.code,
-          result: item.result === '' ? 'NOT_APPLICABLE' : item.result,
+          result: item.result as ChecklistResult,
           notes: item.notes.trim() === '' ? null : item.notes.trim(),
         })),
       },
-      (saved) => this.draftId.set(saved.status === 'DRAFT' ? saved.id : null),
+      (saved) => {
+        this.draftId.set(saved.status === 'DRAFT' ? saved.id : null);
+        this.incompleteSubmission.set(saved.submissionRequested && saved.status === 'DRAFT' ? saved.missingFields : []);
+      },
     );
   }
 

@@ -148,6 +148,24 @@
       }
     }
   </section>
+  <section class="ui-stack" aria-labelledby="handover-history-title">
+    <h2 id="handover-history-title">{{ 'stores.shifts.handoverHistory' | translate }}</h2>
+    @if (roster.handovers.initialLoading()) { <app-state-panel kind="loading" [heading]="'shared.states.loading' | translate" /> }
+    @else if (roster.handovers.error(); as failure) { <app-error-notice [error]="failure" [retryable]="true" (retry)="roster.loadHandovers(storeId(), handoverPage())" /> }
+    @else if (roster.handovers.data(); as result) {
+      @if (result.items.length === 0) { <app-state-panel kind="empty" [heading]="'stores.shifts.noHandovers' | translate" /> }
+      @else {
+        <div class="ui-table-wrap" role="region" tabindex="0" [attr.aria-label]="'stores.shifts.handoverHistory' | translate">
+          <table class="ui-table"><thead><tr><th scope="col">{{ 'stores.shifts.handoverDate' | translate }}</th><th scope="col">{{ 'stores.shifts.fields.workerName' | translate }}</th><th scope="col">{{ 'stores.shifts.gridStatus' | translate }}</th><th scope="col">{{ 'stores.shifts.criticalAlerts' | translate }}</th><th scope="col">{{ 'stores.shifts.notes' | translate }}</th></tr></thead>
+            <tbody>@for (handover of result.items; track handover.id) {
+              <tr><th scope="row">{{ handover.recordedAt | localizedDate: 'dateTime' }}</th><td>{{ handover.workerName }}</td><td>{{ handover.gridStatus }}</td><td>{{ handover.activeCriticalAlerts }}</td><td>{{ handover.notes ?? '—' }}</td></tr>
+            }</tbody>
+          </table>
+        </div>
+        @if (result.totalPages; as pages) { <app-pagination [page]="result.page" [pageCount]="pages" (pageChange)="goToHandoverPage($event)" /> }
+      }
+    }
+  </section>
 </div>
 
 @if (pendingRemoval(); as shift) {

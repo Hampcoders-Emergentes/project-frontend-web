@@ -11,12 +11,11 @@
       <dd>{{ linked.serialNumber }}</dd>
       <dt>{{ 'stores.binding.deviceId' | translate }}</dt>
       <dd>{{ linked.deviceId }}</dd>
-      <dt>{{ 'stores.binding.edgeDeviceId' | translate }}</dt>
-      <dd>{{ linked.edgeDeviceId }}</dd>
       <dt>{{ 'stores.binding.linkedAt' | translate }}</dt>
       <dd>{{ linked.linkedAt | localizedDate: 'dateTime' }}</dd>
     </dl>
-    <p class="ui-field__hint">{{ 'stores.binding.permanentNote' | translate }}</p>
+    <button class="ui-button ui-button--secondary" type="button" [disabled]="submitting()" (click)="confirmingUnbind.set(true)">{{ 'stores.binding.unbind' | translate }}</button>
+    @if (error(); as failure) { <app-error-notice [error]="failure" /> }
   } @else {
     <div class="ui-notice ui-notice--warning">
       <app-icon class="ui-notice__icon" name="alert-triangle" />
@@ -31,19 +30,17 @@
       <div class="ui-form-grid">
         <div class="ui-field">
           <label class="ui-field__label" for="binding-device">{{ 'stores.binding.deviceId' | translate }}</label>
-          <input class="ui-input" id="binding-device" formControlName="deviceId" aria-describedby="binding-device-hint"
-            [attr.aria-invalid]="(form.controls.deviceId.invalid && form.controls.deviceId.touched) || null" />
+          <select class="ui-input" id="binding-device" formControlName="deviceId" aria-describedby="binding-device-hint"
+            [attr.aria-invalid]="(form.controls.deviceId.invalid && form.controls.deviceId.touched) || null">
+            <option value="">{{ 'stores.binding.chooseDevice' | translate }}</option>
+            @for (device of devices(); track device.id) {
+              @if (device.status === 'ACTIVE') { <option [value]="device.id">{{ device.serialNumber }}</option> }
+            }
+          </select>
           <p class="ui-field__hint" id="binding-device-hint">{{ 'stores.binding.deviceHint' | translate }}</p>
+          <p><a [routerLink]="['/stores', storeId(), 'setup', 'devices']">{{ 'stores.binding.manageDevices' | translate }}</a></p>
           @if (form.controls.deviceId.invalid && form.controls.deviceId.touched) {
             <p class="ui-field__error">{{ (form.controls.deviceId.hasError('server') ? 'shared.validation.serverRejected' : 'shared.validation.required') | translate }}</p>
-          }
-        </div>
-        <div class="ui-field">
-          <label class="ui-field__label" for="binding-edge">{{ 'stores.binding.edgeDeviceId' | translate }}</label>
-          <input class="ui-input" id="binding-edge" formControlName="edgeDeviceId"
-            [attr.aria-invalid]="(form.controls.edgeDeviceId.invalid && form.controls.edgeDeviceId.touched) || null" />
-          @if (form.controls.edgeDeviceId.invalid && form.controls.edgeDeviceId.touched) {
-            <p class="ui-field__error">{{ (form.controls.edgeDeviceId.hasError('server') ? 'shared.validation.serverRejected' : 'shared.validation.required') | translate }}</p>
           }
         </div>
       </div>
@@ -65,8 +62,6 @@
     <dl class="ui-dl">
       <dt>{{ 'stores.binding.deviceId' | translate }}</dt>
       <dd>{{ form.controls.deviceId.value }}</dd>
-      <dt>{{ 'stores.binding.edgeDeviceId' | translate }}</dt>
-      <dd>{{ form.controls.edgeDeviceId.value }}</dd>
     </dl>
     <button dialogActions class="ui-button ui-button--secondary" type="button" (click)="confirming.set(false)">
       {{ 'shared.actions.cancel' | translate }}
@@ -74,5 +69,12 @@
     <button dialogActions class="ui-button" type="button" (click)="confirm()">
       {{ 'stores.binding.confirm' | translate }}
     </button>
+  </app-dialog>
+}
+
+@if (confirmingUnbind()) {
+  <app-dialog [heading]="'stores.binding.unbindTitle' | translate" [description]="'stores.binding.unbindMessage' | translate" (closed)="confirmingUnbind.set(false)">
+    <button dialogActions class="ui-button ui-button--secondary" type="button" (click)="confirmingUnbind.set(false)">{{ 'shared.actions.cancel' | translate }}</button>
+    <button dialogActions class="ui-button" type="button" (click)="confirmingUnbind.set(false); unbind.emit()">{{ 'stores.binding.unbind' | translate }}</button>
   </app-dialog>
 }

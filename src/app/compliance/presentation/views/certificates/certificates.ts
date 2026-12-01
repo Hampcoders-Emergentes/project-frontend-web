@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, effect, inject, input, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { EXPIRATION_WINDOW_DAYS, ComplianceStore } from '@compliance/application/compliance.store';
@@ -23,8 +23,7 @@ const URGENCY_APPEARANCE: Readonly<Record<CertificateUrgency, StatusAppearance>>
 };
 
 /**
- * Maintenance certificates (US32) and upcoming expirations (US33). The certificate document is a URL
- * reference: the API has no upload endpoint, so no file upload is offered.
+ * Maintenance certificates (US32) and upcoming expirations (US33).
  */
 @Component({
   imports: [ReactiveFormsModule, TranslatePipe, ErrorNotice, StatePanel, StatusTag, LocalizedDatePipe],
@@ -38,6 +37,9 @@ export class CertificatesView {
   protected readonly windowDays = EXPIRATION_WINDOW_DAYS;
   protected readonly selectedEquipmentId = signal<string>('');
   protected readonly datesProblem = signal<string | null>(null);
+  protected readonly selectedFile = signal<File | null>(null);
+  protected readonly fileProblem = signal<string | null>(null);
+  private readonly fileInput = viewChild<ElementRef<HTMLInputElement>>('fileInput');
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     technicianName: ['', [Validators.required, Validators.pattern(/\S/)]],
@@ -67,7 +69,13 @@ export class CertificatesView {
 
   protected urlInvalid(): boolean {
     const value = this.form.controls.documentFileUrl.value;
-    return value.trim() !== '' && !isDocumentUrl(value);
+    return this.selectedFile() === null && value.trim() !== '' && !isDocumentUrl(value);
+  }
+
+  protected selectFile(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    this.selectedFile.set(file);
+    this.fileProblem.set(file === null ? null : file.size > 10 * 1024 * 1024 ? 'compliance.certificates.fileTooLarge' : !/^(application\/pdf|image\/(jpeg|png|webp))$/.test(file.type) || !/\.(pdf|jpe?g|png|webp)$/i.test(file.name) ? 'compliance.certificates.fileUnsupported' : null);
   }
 
   protected register(): void {
@@ -77,7 +85,7 @@ export class CertificatesView {
     const problem = issuedAt === null || expiresAt === null ? null : certificateDatesProblem(issuedAt, expiresAt);
     this.datesProblem.set(problem === null ? null : `compliance.certificates.problems.${problem}`);
     this.form.markAllAsTouched();
-    if (this.form.invalid || problem !== null || this.urlInvalid() || issuedAt === null || expiresAt === null || this.selectedEquipmentId() === '') {
+    if (this.form.invalid || problem !== null || this.urlInvalid() || this.fileProblem() !== null || (this.selectedFile() !== null && raw.documentFileUrl.trim() !== '') || issuedAt === null || expiresAt === null || this.selectedEquipmentId() === '') {
       return;
     }
     this.store.registerCertificate(
@@ -90,8 +98,9 @@ export class CertificatesView {
         issuedAt,
         expiresAt,
         documentFileUrl: raw.documentFileUrl.trim() === '' ? null : raw.documentFileUrl.trim(),
+        file: this.selectedFile(),
       },
-      () => this.form.reset(),
+      () => { this.form.reset(); this.selectedFile.set(null); this.fileProblem.set(null); if (this.fileInput()) this.fileInput()!.nativeElement.value = ''; },
     );
   }
 }

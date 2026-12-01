@@ -40,3 +40,14 @@ export function isValidShiftWindow(draft: Pick<ShiftDraft, 'startsAt' | 'endsAt'
 export interface ShiftHandoverNotice {
   readonly receivedAt: Date;
 }
+
+export interface ShiftHandover {
+  readonly id: string;
+  readonly workerId: string;
+  readonly workerName: string;
+  readonly recordedAt: Date;
+  readonly shiftDate: string;
+  readonly gridStatus: string;
+  readonly activeCriticalAlerts: number;
+  readonly notes: string | null;
+}

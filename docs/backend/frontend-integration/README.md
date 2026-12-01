@@ -1,6 +1,6 @@
 # ElectroLink: frontend integration
 
-Source of truth: C# code at commit `0e39586` (branch `develop`). The original findings were checked against a local Docker run of
+Source of truth: C# code at commit `ade4187` (branch `develop`). The original findings were checked against a local Docker run of
 `065841b`; the fixes in `c20c77c` and `0e39586` are covered by the HTTP integration tests in `tests/Electrolink.Backend.IntegrationTests`.
 
 ## Read this first: release blockers

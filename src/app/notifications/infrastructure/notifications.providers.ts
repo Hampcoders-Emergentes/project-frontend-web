@@ -52,6 +52,10 @@ function toPreferences(r: PreferencesResponse): NotificationPreferences {
 export class NotificationPreferencesApi implements NotificationPreferencesPort {
   private readonly api = inject(ApiClient);
 
+  getChannels(): Observable<readonly { readonly channel: string; readonly deliveryMode: string; readonly configured: boolean }[]> {
+    return this.api.get<{ items: { channel: string; deliveryMode: string; configured: boolean }[] }>('/notification-channels').pipe(map((r) => r.items));
+  }
+
   get(storeId: string): Observable<NotificationPreferences> {
     return this.api.get<PreferencesResponse>(apiPath('stores', storeId, 'notification-preferences')).pipe(map(toPreferences));
   }

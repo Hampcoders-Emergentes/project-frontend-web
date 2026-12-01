@@ -3,6 +3,10 @@ import { AlertEquipmentDirectoryPort } from '@alerts/application/ports/alert-equ
 import { AnalyticsEquipmentPort } from '@analytics/application/ports/analytics-equipment.port';
 import { ComplianceEquipmentPort } from '@compliance/application/ports/compliance-equipment.port';
 import { EquipmentCatalogFacade } from '@stores/application/facades/equipment-catalog.facade';
+import { DeviceRegistryPort } from '@stores/application/ports/device-registry.port';
+import { DeviceRegistryApi } from '@stores/infrastructure/api/device-registry.api';
+import { WorkerAccountsPort } from '@stores/application/ports/worker-accounts.port';
+import { WorkerAccountsApi } from '@stores/infrastructure/api/worker-accounts.api';
 import {
   EquipmentSafetyPort,
   ShiftRosterPort,
@@ -21,6 +25,8 @@ import { StoreChannelAdapter } from '@stores/infrastructure/realtime/store-chann
 export function provideStores(): EnvironmentProviders {
   return makeEnvironmentProviders([
     { provide: StoreDirectoryPort, useExisting: StoresApi },
+    { provide: DeviceRegistryPort, useExisting: DeviceRegistryApi },
+    { provide: WorkerAccountsPort, useExisting: WorkerAccountsApi },
     { provide: StoreHierarchyPort, useExisting: StoresApi },
     { provide: EquipmentSafetyPort, useExisting: StoresApi },
     { provide: StoreLayoutPort, useExisting: StoresApi },

@@ -9,6 +9,16 @@ import { toPage } from '@shared/infrastructure/api/paging';
 import { normalizeHttpError } from '@shared/infrastructure/http/problem-details';
 
 describe('normalizeHttpError (RFC 7807)', () => {
+  it('keeps safe lockout and technician alternatives extensions', () => {
+    const error = normalizeHttpError(new HttpErrorResponse({ status: 423, error: {
+      errorCode: 'ACCOUNT_LOCKED', lockedUntilUtc: '2026-12-01T03:20:00Z',
+      alternatives: [{ id: 'tech-1', fullName: 'Ana' }, { id: 1, fullName: 'Invalid' }],
+    } }));
+    expect(error.code).toBe('ACCOUNT_LOCKED');
+    expect(error.lockedUntilUtc).toBe('2026-12-01T03:20:00Z');
+    expect(error.alternatives).toEqual([{ id: 'tech-1', fullName: 'Ana' }]);
+    expect(errorKindOf(error)).toBe('locked');
+  });
   it('maps a validation problem to the safe error shape with camelCase field keys', () => {
     const error = normalizeHttpError(
       new HttpErrorResponse({
@@ -46,13 +56,16 @@ describe('dateRangeProblem', () => {
 });
 
 describe('paging', () => {
-  it('maps both envelopes to one model, with null totals when absent', () => {
-    const withTotals = toPage({ items: [1], page: 1, pageSize: 20, totalCount: 1, totalPages: 1, hasMore: false }, (n) => n * 2);
-    const hasMore = toPage({ items: [1], page: 2, pageSize: 20, hasMore: true }, (n) => n);
-    expect(withTotals.items).toEqual([2]);
-    expect(withTotals.totalCount).toBe(1);
-    expect(hasMore.totalCount).toBeNull();
-    expect(hasMore.hasMore).toBe(true);
+  it('maps first, final and empty pages from the unified envelope', () => {
+    const first = toPage({ items: [1], page: 1, pageSize: 20, totalItems: 21, totalPages: 2 }, (n) => n * 2);
+    const final = toPage({ items: [2], page: 2, pageSize: 20, totalItems: 21, totalPages: 2 }, (n) => n);
+    const empty = toPage({ items: [], page: 1, pageSize: 20, totalItems: 0, totalPages: 0 }, (n) => n);
+    expect(first.items).toEqual([2]);
+    expect(first.totalCount).toBe(21);
+    expect(first.hasMore).toBe(true);
+    expect(final.hasMore).toBe(false);
+    expect(empty.hasMore).toBe(false);
+    expect(empty.totalCount).toBe(0);
   });
 
   it('de-duplicates accumulated pages by id', () => {

@@ -32,6 +32,8 @@ export interface WeeklyChecklist {
   readonly items: readonly { readonly code: string; readonly label: string; readonly result: string; readonly notes: string | null }[];
   readonly updatedAt: Date;
   readonly submittedAt: Date | null;
+  readonly missingFields: readonly string[];
+  readonly submissionRequested: boolean;
 }
 
 /** A checklist save (draft or submission). */
@@ -65,7 +67,7 @@ export function checklistItemProblem(answer: ChecklistItemAnswer): ChecklistItem
 /** Certificate urgency computed by the API. */
 export type CertificateUrgency = 'VALID' | 'EXPIRES_WITHIN_30_DAYS' | 'EXPIRES_WITHIN_15_DAYS' | 'EXPIRED';
 
-/** A maintenance certificate (US32). The document is referenced by URL; there is no upload. */
+/** A maintenance certificate (US32). */
 export interface MaintenanceCertificate {
   readonly id: string;
   readonly equipmentId: string;
@@ -89,6 +91,7 @@ export interface CertificateDraft {
   readonly issuedAt: Date;
   readonly expiresAt: Date;
   readonly documentFileUrl: string | null;
+  readonly file?: File | null;
 }
 
 const DAY_MS = 86_400_000;
@@ -109,9 +112,9 @@ export function certificateDatesProblem(issuedAt: Date, expiresAt: Date, now: Da
   return expiresAt.getTime() > limit.getTime() ? 'expiryTooFar' : null;
 }
 
-/** Whether a document reference is an absolute http(s) URL. */
+/** Whether a document reference is an absolute HTTPS URL. */
 export function isDocumentUrl(value: string): boolean {
-  return /^https?:\/\/\S+$/i.test(value.trim());
+  return /^https:\/\/\S+$/i.test(value.trim());
 }
 
 /** Upcoming expirations, including equipment without any certificate (US33). */
@@ -129,6 +132,10 @@ export interface ComplianceScore {
   readonly evaluatedAt: Date;
   readonly components: readonly { readonly name: string; readonly weight: number; readonly score: number; readonly explanation: string }[];
   readonly checklistWeeks: readonly { readonly weekStartDate: string; readonly bestSubmittedScore: number | null }[];
+  readonly sensorCoveragePercent: number;
+  readonly monitoredEquipmentCount: number;
+  readonly totalEquipmentCount: number;
+  readonly unmonitoredEquipment: readonly { readonly equipmentId: string; readonly name: string; readonly reason: 'NO_SENSOR' | 'SILENT' }[];
 }
 
 /** Maximum length of the base64 signature image. */

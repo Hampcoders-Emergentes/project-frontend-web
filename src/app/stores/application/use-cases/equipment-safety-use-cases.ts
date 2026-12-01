@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import type { Observable } from 'rxjs';
 import type {
   ElectricalThresholds,
+  ThresholdValues,
   SafeToCleanRule,
   ShutdownProtocol,
 } from '@stores/domain/model/equipment-safety';
@@ -23,12 +24,12 @@ export class GetEquipmentThresholdUseCase {
   }
 }
 
-/** Sends all eight threshold values (full-body `PUT`). */
+/** Sends the writable threshold values (full-body `PUT`). */
 @Injectable({ providedIn: 'root' })
 export class UpdateEquipmentThresholdUseCase {
   private readonly safety = inject(EquipmentSafetyPort);
 
-  execute(storeId: string, areaId: string, equipmentId: string, thresholds: ElectricalThresholds): Observable<ElectricalThresholds> {
+  execute(storeId: string, areaId: string, equipmentId: string, thresholds: ThresholdValues): Observable<ElectricalThresholds> {
     return this.safety.updateThresholds(storeId, areaId, equipmentId, thresholds);
   }
 }

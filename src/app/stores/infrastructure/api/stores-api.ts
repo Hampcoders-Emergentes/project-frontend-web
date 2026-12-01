@@ -5,13 +5,14 @@ import type { Page, PageQuery } from '@shared/application/page';
 import { ApiClient } from '@shared/infrastructure/api/api-client';
 import { apiPath } from '@shared/infrastructure/api/api-url';
 import { toIsoInstant } from '@shared/infrastructure/api/date-serialization';
-import { type HasMorePageResponse, type PagedResponse, toPage } from '@shared/infrastructure/api/paging';
+import { type PagedResponse, toPage } from '@shared/infrastructure/api/paging';
 import type {
   ElectricalThresholds,
+  ThresholdValues,
   SafeToCleanRule,
   ShutdownProtocol,
 } from '@stores/domain/model/equipment-safety';
-import type { OnDutyStaff, ShiftAssignment, ShiftDraft } from '@stores/domain/model/shift-roster';
+import type { OnDutyStaff, ShiftAssignment, ShiftDraft, ShiftHandover } from '@stores/domain/model/shift-roster';
 import type { Area, DeviceBinding, Equipment, Store } from '@stores/domain/model/store-hierarchy';
 import type { LayoutChanges, StoreLayout } from '@stores/domain/model/store-layout';
 import type {
@@ -49,7 +50,7 @@ export class StoresApi
   // ---- Directory
   listStores(query: PageQuery): Observable<Page<Store>> {
     return this.api
-      .get<HasMorePageResponse<StoreResponse>>('/stores', { page: query.page, pageSize: query.pageSize })
+      .get<PagedResponse<StoreResponse>>('/stores', { page: query.page, pageSize: query.pageSize })
       .pipe(map((page) => toPage(page, StoresAssembler.toStore)));
   }
 
@@ -62,10 +63,16 @@ export class StoresApi
     return this.api.post<StoreResponse>('/stores', { name, address }).pipe(map(StoresAssembler.toStore));
   }
 
+  updateStore(storeId: string, name: string, address: string): Observable<Store> {
+    return this.api.patch<StoreResponse>(apiPath('stores', storeId), { name, address }).pipe(map(StoresAssembler.toStore));
+  }
+
+  deleteStore(storeId: string): Observable<void> { return this.api.delete(apiPath('stores', storeId)); }
+
   // ---- Hierarchy
   listAreas(storeId: string, query: PageQuery): Observable<Page<Area>> {
     return this.api
-      .get<HasMorePageResponse<AreaResponse>>(apiPath('stores', storeId, 'areas'), { ...query })
+      .get<PagedResponse<AreaResponse>>(apiPath('stores', storeId, 'areas'), { ...query })
       .pipe(map((page) => toPage(page, StoresAssembler.toArea)));
   }
 
@@ -73,9 +80,14 @@ export class StoresApi
     return this.api.post<AreaResponse>(apiPath('stores', storeId, 'areas'), { name }).pipe(map(StoresAssembler.toArea));
   }
 
+  renameArea(storeId: string, areaId: string, name: string): Observable<Area> {
+    return this.api.patch<AreaResponse>(apiPath('stores', storeId, 'areas', areaId), { name }).pipe(map(StoresAssembler.toArea));
+  }
+  deleteArea(storeId: string, areaId: string): Observable<void> { return this.api.delete(apiPath('stores', storeId, 'areas', areaId)); }
+
   listEquipment(storeId: string, areaId: string, query: PageQuery): Observable<Page<Equipment>> {
     return this.api
-      .get<HasMorePageResponse<EquipmentResponse>>(apiPath('stores', storeId, 'areas', areaId, 'equipment'), { ...query })
+      .get<PagedResponse<EquipmentResponse>>(apiPath('stores', storeId, 'areas', areaId, 'equipment'), { ...query })
       .pipe(map((page) => toPage(page, StoresAssembler.toEquipment)));
   }
 
@@ -91,6 +103,13 @@ export class StoresApi
       .pipe(map(StoresAssembler.toEquipment));
   }
 
+  renameEquipment(storeId: string, areaId: string, equipmentId: string, name: string): Observable<Equipment> {
+    return this.api.patch<EquipmentResponse>(apiPath('stores', storeId, 'areas', areaId, 'equipment', equipmentId), { name }).pipe(map(StoresAssembler.toEquipment));
+  }
+  deleteEquipment(storeId: string, areaId: string, equipmentId: string): Observable<void> {
+    return this.api.delete(apiPath('stores', storeId, 'areas', areaId, 'equipment', equipmentId));
+  }
+
   getBinding(storeId: string, areaId: string, equipmentId: string): Observable<DeviceBinding | null> {
     return this.api
       .get<DeviceBindingResponse>(this.equipmentPath(storeId, areaId, equipmentId, 'device-binding'))
@@ -101,10 +120,14 @@ export class StoresApi
       );
   }
 
-  bindDevice(storeId: string, areaId: string, equipmentId: string, deviceId: string, edgeDeviceId: string): Observable<DeviceBinding> {
+  bindDevice(storeId: string, areaId: string, equipmentId: string, deviceId: string): Observable<DeviceBinding> {
     return this.api
-      .post<DeviceBindingResponse>(this.equipmentPath(storeId, areaId, equipmentId, 'device-binding'), { deviceId, edgeDeviceId })
+      .post<DeviceBindingResponse>(this.equipmentPath(storeId, areaId, equipmentId, 'device-binding'), { deviceId })
       .pipe(map(StoresAssembler.toBinding));
+  }
+
+  unbindDevice(storeId: string, areaId: string, equipmentId: string): Observable<void> {
+    return this.api.delete(this.equipmentPath(storeId, areaId, equipmentId, 'device-binding'));
   }
 
   // ---- Safety configuration
@@ -114,8 +137,8 @@ export class StoresApi
       .pipe(map(StoresAssembler.toThresholds));
   }
 
-  updateThresholds(storeId: string, areaId: string, equipmentId: string, thresholds: ElectricalThresholds): Observable<ElectricalThresholds> {
-    const body: EquipmentThresholdsResponse = { ...thresholds };
+  updateThresholds(storeId: string, areaId: string, equipmentId: string, thresholds: ThresholdValues): Observable<ElectricalThresholds> {
+    const body: ThresholdValues = { ...thresholds };
     return this.api
       .put<EquipmentThresholdsResponse>(this.equipmentPath(storeId, areaId, equipmentId, 'thresholds'), body)
       .pipe(map(StoresAssembler.toThresholds));
@@ -195,6 +218,14 @@ export class StoresApi
 
   getOnDuty(storeId: string): Observable<OnDutyStaff> {
     return this.api.get<OnDutyStaffResponse>(apiPath('stores', storeId, 'shifts', 'on-duty')).pipe(map(StoresAssembler.toOnDuty));
+  }
+
+  listHandovers(storeId: string, page: number): Observable<Page<ShiftHandover>> {
+    interface HandoverResponse { id: string; workerId: string; workerName: string; recordedAtUtc: string; shiftDate: string; gridStatus: string; activeCriticalAlerts: number; notes: string | null }
+    return this.api.get<PagedResponse<HandoverResponse>>(apiPath('stores', storeId, 'shifts', 'handover'), { page, pageSize: 20 })
+      .pipe(map((r) => toPage(r, (item) => ({ id: item.id, workerId: item.workerId, workerName: item.workerName,
+        recordedAt: new Date(item.recordedAtUtc), shiftDate: item.shiftDate, gridStatus: item.gridStatus,
+        activeCriticalAlerts: item.activeCriticalAlerts, notes: item.notes }))));
   }
 
   private equipmentPath(storeId: string, areaId: string, equipmentId: string, resource: string): string {

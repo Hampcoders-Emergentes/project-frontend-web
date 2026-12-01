@@ -27,6 +27,10 @@ function alert(id: string, sequence: number): Alert {
     resolvedAt: null,
     resolutionNotes: null,
     sequence,
+    repeatCount: 0,
+    lastDetectedAt: null,
+    usesDefaultThresholds: false,
+    attachedReports: [],
   };
 }
 
@@ -59,14 +63,16 @@ describe('SyncActiveAlertsUseCase', () => {
     expect(port.getChanges).not.toHaveBeenCalled();
   });
 
-  it('reads only the changes after the cursor and merges them', () => {
+  it('reads changes then reconciles authoritative counts from the active endpoint', () => {
     port.getChanges.mockReturnValue(
       of<AlertChanges>({ items: [alert('a2', 11)], latestSequence: 11, hasMore: false }),
     );
+    const refreshed = { ...current, latestSequence: 11, items: [alert('a2', 11), alert('a1', 10)] };
+    port.getActive.mockReturnValue(of(refreshed));
     let result: ActiveAlerts | undefined;
     sync.execute('store-1', current).subscribe((value) => (result = value));
     expect(port.getChanges).toHaveBeenCalledWith('store-1', 10);
-    expect(port.getActive).not.toHaveBeenCalled();
+    expect(port.getActive).toHaveBeenCalledWith('store-1');
     expect(result?.items.map((item) => item.id)).toEqual(['a2', 'a1']);
     expect(result?.latestSequence).toBe(11);
   });
@@ -75,6 +81,7 @@ describe('SyncActiveAlertsUseCase', () => {
     port.getChanges
       .mockReturnValueOnce(of<AlertChanges>({ items: [alert('a2', 11)], latestSequence: 11, hasMore: true }))
       .mockReturnValueOnce(of<AlertChanges>({ items: [alert('a3', 12)], latestSequence: 12, hasMore: false }));
+    port.getActive.mockReturnValue(of({ ...current, latestSequence: 12, items: [alert('a3', 12), alert('a2', 11), alert('a1', 10)] }));
     let result: ActiveAlerts | undefined;
     sync.execute('store-1', current).subscribe((value) => (result = value));
     expect(port.getChanges).toHaveBeenNthCalledWith(2, 'store-1', 11);

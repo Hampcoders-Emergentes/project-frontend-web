@@ -2,7 +2,7 @@
 
 ## Scope
 
-This repository is the Angular web application for ElectroLink's store-manager persona. It serves authenticated IAM users who own one or more stores and manage kitchen electrical-safety monitoring: the store -> area -> equipment hierarchy, sensor binding, electrical thresholds, shutdown protocols, dashboard and grid status, telemetry, alerts, energy analytics, OHS compliance, shift roster, floor-plan layout, notification preferences, and the store audit log.
+This repository is the Angular web application for ElectroLink's store-manager persona. It serves authenticated IAM users who own one or more stores and manage kitchen electrical-safety monitoring: the store -> area -> equipment hierarchy, device registration and sensor binding, worker accounts, profile, electrical thresholds, shutdown protocols, dashboard and grid status, telemetry, alerts, energy analytics, OHS compliance, shift roster, floor-plan layout, notification preferences, and the store audit log.
 
 Backlog coverage: US08, US12, US16-US41. Backend technical dependencies: TS02, TS04, TS05, TS06. The authoritative API behaviour is documented in `docs/backend/frontend-integration/`; `docs/backend/product-backlog.md` is the source for story intent.
 
@@ -11,8 +11,8 @@ Out of scope - do not add code, routes, components, abstractions, or documentati
 - The public landing/marketing site (US01-US07) and the demo/contact form.
 - The kitchen touch panel (US09-US11, US13-US15, US42): anomaly reporting, audible alarms, safe-to-clean checks, handover logging, emergency guides, panel pause.
 - Homeowner, company, and technician marketplace clients; service requests, matching, execution, reviews, technician catalogues and inventory.
-- The back-office/admin console, staff-member management, and subscription/billing screens (no store-web story).
-- Edge gateways, ESP32 firmware, MQTT, telemetry ingestion, relay control, and local-network tools.
+- The back-office/admin console and subscription/billing screens.
+- ESP32 firmware, MQTT, telemetry ingestion, relay control, and local-network tools.
 - Backend implementation or changes to backend contracts.
 
 There is no store-manager `AccessRole`. A store manager is any active authenticated IAM user who created a store. Ownership is enforced by the API; the web app must not invent roles or permissions.
@@ -40,8 +40,8 @@ Web contexts group store-manager capabilities; they are not required to match ba
 
 | Folder | Bounded context | Web responsibility |
 |---|---|---|
-| `iam` | Identity and session | Sign-in, token refresh, session restoration, password recovery/reset, change password, sign-out |
-| `stores` | Store management | Store selection/onboarding, areas, equipment, sensor binding, floor-plan layout, electrical thresholds, shutdown protocols, shift roster and on-duty staff |
+| `iam` | Identity and session | Sign-in, token refresh, session restoration, password recovery/reset, change password, sign-out, manager profile and preferred channel |
+| `stores` | Store management | Store selection/onboarding, areas, equipment, device registry and sensor binding, worker accounts, floor-plan layout, electrical thresholds, shutdown protocols, shift roster and on-duty staff |
 | `monitoring` | Kitchen monitoring | Dashboard summary, grid status, equipment risk level, latest telemetry, measurement history, sensor connectivity |
 | `alerts` | Alert management | Active alerts, alert history and filters, alert detail, acknowledge/assign/resolve workflow, on-duty attribution |
 | `analytics` | Energy analytics | Opening hours, consumption, period comparison, off-hours consumption, cost projection, budget, maintenance predictions, energy reports |
@@ -62,7 +62,7 @@ Ask for clarification when ambiguity changes context ownership, authorization, A
 
 ## Session and store access
 
-- Public routes are limited to sign-in, forgot-password, and reset-password.
+- Public routes are sign-in, sign-up, forgot-password, and reset-password.
 - Every other route requires an authenticated session with an `Active` account; a valid token alone is not enough (inactive accounts receive `403`).
 - Enforce the session check in route guards and only after session restoration resolves. No store data may load before that.
 - Bootstrap after sign-in with `GET /stores?page=1&pageSize=100`: no stores -> onboarding; one store -> select it; several -> store switcher.
@@ -78,7 +78,7 @@ Ask for clarification when ambiguity changes context ownership, authorization, A
 - Handle statuses explicitly: `400` field errors, `401` one single-flight refresh then retry once, `403` access denied (no retry), `404` not found/not owned, `409` stale state -> reload, `422` business rule, `429` back off, `5xx`/network exponential back-off for GETs only.
 - Requests and responses are camelCase; enums are strings; absent values are `null`; strict bodies reject unknown fields.
 - Dates: responses are ISO 8601; requests need an explicit offset; ranges are half-open `[from, to)` and at most 31 days. Display in the store/user time zone, compare in UTC.
-- Lists use `PagedResponse` (`items, page, pageSize, totalCount, totalPages, hasMore`) or `HasMorePageResponse` (`items, page, pageSize, hasMore`); never assume a bare array.
+- Paginated lists use `{ items, page, pageSize, totalItems, totalPages }`; `alerts/changes` is a cursor feed with `hasMore`. Some registry endpoints return arrays as documented.
 - Store a new access token from the `X-Refreshed-Token` response header when present.
 - Send an `Idempotency-Key` on the supported web mutations (compliance checklist save/submit and maintenance certificate create; `POST /stores` does not support it, so just disable the submit control while in flight); reuse the same key when retrying that user action.
 - Do not retry non-idempotent mutations automatically; disable submit controls while a request is in flight.
@@ -87,21 +87,21 @@ Ask for clarification when ambiguity changes context ownership, authorization, A
 
 - SignalR is an infrastructure concern. A generic connection manager may live in `shared/infrastructure`; event names and payload mapping stay in the owning context. Presentation never builds a connection.
 - Connect to `/hubs/alerts` with the access token through `accessTokenFactory`; call `JoinStore` after the initial connection and after every reconnect, and `LeaveStore` when the active store changes.
-- Web consumes `ReceiveAlert` (alerts), `ShiftHandover` (stores), and `ComplianceNotice` (compliance). `PanelPauseChanged` belongs to the kitchen panel and is out of web scope.
+- Web consumes `ReceiveAlert`, `ReceiveAlertUpdated`, `ShiftHandover`, and `ComplianceNotice`. `PanelPauseChanged` belongs to the kitchen panel.
 - Events are best-effort and are not replayed: after reconnect, re-fetch `alerts/active` and the affected resource.
-- Keep polling as a reconnect/fallback path: active alerts ~30 s, dashboard/grid ~15-30 s, risk/connectivity ~30 s. Stop polling when the tab is hidden or on `401`/`403`.
+- Poll `alerts/changes` about every 30 s even while SignalR is connected; dashboard/grid about 15-30 s and risk/connectivity about 30 s. Stop polling when the tab is hidden or on `401`/`403`.
 - Adding `@microsoft/signalr` requires approval.
 
 ## Backend constraints that affect UI
 
 | Constraint | UI consequence |
 |---|---|
-| US18 mentions temperature, but the API has **no temperature threshold** | Model only the eight electrical fields: `nominalVoltage`, `maxConsumptionWatts`, `maxCurrentAmps`, `minPowerFactor`, `nominalFrequency`, `disconnectionThresholdMin`, `normalLimitAmps`, `alertLimitAmps` |
-| US35 "worker accounts" are shift-roster entries (`workerCode`, `workerName`, `role`), not IAM login accounts | Label them as roster/worker entries; do not build account provisioning |
+| US18 supports electrical and temperature thresholds | Include `warningTemperatureCelsius` and `maxTemperatureCelsius`; show `isDefault` on reads and exclude response-only metadata from PUT |
+| US35 worker accounts use DNI and PIN | Store owners provision and manage worker accounts; roster entries remain a separate concept |
 | US17/US34/US38 delivery depends on SMTP/SMS configuration; otherwise log-only | Never promise delivery; show configuration/pending states where relevant |
-| TS04 reports are generated synchronously inside the monolith | No progress API; allow several seconds and show a submitting state |
-| US32 certificates accept a `documentFileUrl` string; there is no certificate upload endpoint | Do not build an upload flow; collect/validate the URL |
-| Equipment <-> sensor binding is permanent in this version | Warn before binding; do not offer unbind |
+| TS04 reports support synchronous generation and queued report jobs | Prefer job status polling for long generation; retain the synchronous path when needed |
+| US32 certificates accept an HTTPS URL or a multipart file upload | Validate PDF/JPEG/PNG/WebP up to 10 MB and send `FormData` without setting its content type |
+| Equipment <-> sensor binding can be removed | Confirm before unlinking; a replacement can then be bound |
 | Risk states are `SAFE`, `WARNING`, `CRITICAL_RISK`, `DISCONNECTED`, `UNKNOWN` | Never render `STALE`/`DISCONNECTED` as zero or healthy |
 
 ## Global rules

@@ -1,11 +1,34 @@
 {
   "alerts": {
+    "onDuty": { "title": "On-duty worker", "hint": "Complete or correct who was on duty when the alert occurred.", "code": "Worker code", "name": "Worker name", "save": "Save on-duty worker" },
     "actions": {
       "acknowledge": "Acknowledge",
       "assign": "Assign technician",
       "resolve": "Resolve"
     },
     "active": "Active alerts",
+    "acknowledgedHint": "The alert has been seen, but remains active until it is resolved.",
+    "defaultThresholds": "This alert was evaluated using system default thresholds.",
+    "repeatCount": "Further detections",
+    "attachedReports": "Attached staff reports",
+    "deliveries": {
+      "title": "Notification delivery",
+      "noExternalRoute": "Only the in-app feed is configured. Set up an external notification route for this store.",
+      "status": { "SENT": "Accepted by provider", "PENDING": "Pending", "STANDBY": "Fallback on standby", "FAILED": "Failed", "SKIPPED_UNCONFIGURED": "Provider not configured" }
+    },
+    "chooseTechnician": "Choose an available technician",
+    "technicians": {
+      "title": "Technicians", "subtitle": "Contacts for electrical maintenance assignments.",
+      "add": "Add technician", "edit": "Edit", "name": "Full name", "specialty": "Specialty",
+      "phone": "Phone", "email": "Email", "company": "Company", "certificationNumber": "Certification number",
+      "certificationExpiresOn": "Certification expiry", "invalid": "Enter a name and at least a phone number or email.",
+      "empty": "No technicians registered", "available": "Available", "unavailable": "Unavailable",
+      "markAvailable": "Mark available", "markUnavailable": "Mark unavailable", "remove": "Remove",
+      "removeTitle": "Remove this technician?",
+      "alternatives": "Suggested available technicians:",
+      "specialties": { "ELECTRICAL": "Electrical", "REFRIGERATION": "Refrigeration", "HVAC": "HVAC", "KITCHEN_EQUIPMENT": "Kitchen equipment", "GENERAL": "General" }
+    },
+    "anomalyUnknown": "Unknown anomaly",
     "anomaly": {
       "ABNORMAL_FREQUENCY": "Abnormal frequency",
       "CONNECTION_LOST": "Connection lost",
@@ -15,7 +38,8 @@
       "MOISTURE_HAZARD": "Moisture hazard",
       "OVERCONSUMPTION": "Overconsumption",
       "OVERCURRENT": "Overcurrent",
-      "OVERVOLTAGE": "Overvoltage",
+      "VOLTAGE_SWELL": "Voltage swell",
+      "HIGH_TEMPERATURE": "High temperature",
       "SHORT_CIRCUIT_RISK": "Short-circuit risk",
       "UNUSUAL_CONSUMPTION": "Unusual consumption",
       "VOLTAGE_SAG": "Voltage sag"
@@ -121,6 +145,8 @@
       "projected": "Projected cost",
       "projectedPct": "Projected",
       "projection": "End-of-month projection",
+      "preliminary": "Preliminary estimate. Check again on {{date}}.",
+      "staleTariff": "Tariff update pending. Rates last updated {{date}}.",
       "remaining": "Remaining",
       "saved": "Budget saved.",
       "setBudget": "Set monthly budget",
@@ -190,6 +216,7 @@
       "file": "File",
       "format": "Format",
       "generate": "Generate report",
+      "generateSync": "Generate directly if the queue is unavailable",
       "generated": "Generated reports",
       "generating": "Generating…",
       "none": "No report generated in this session yet.",
@@ -213,9 +240,20 @@
     "title": "Energy"
   },
   "audit": {
+    "allCategories": "All categories",
+    "allStatuses": "All statuses",
+    "includeReads": "Include read requests",
+    "categories": { "SECURITY": "Security", "ALERTS": "Alerts", "CONFIGURATION": "Configuration", "COMPLIANCE": "Compliance", "OPERATIONS": "Operations", "HTTP_READ": "HTTP reads" },
+    "statuses": { "SUCCESS": "Success", "UNAUTHORIZED": "Unauthorized", "FORBIDDEN": "Forbidden", "FAILED": "Failed" },
     "empty": "No audit entries",
     "emptyMessage": "Change the filters or expand the date range.",
     "fields": {
+      "eventType": "Event",
+      "category": "Category",
+      "summary": "Summary",
+      "actor": "Actor",
+      "target": "Target",
+      "channel": "Channel",
       "action": "Action",
       "operatorId": "Operator ID",
       "request": "Request",
@@ -265,8 +303,13 @@
         "VALID": "Valid"
       },
       "urgency": "Validity",
-      "urlHint": "Link to the certificate document (there is no file upload).",
-      "urlInvalid": "Enter a full http(s) address."
+      "urlHint": "HTTPS link to the document, if you do not upload a file.",
+      "urlInvalid": "Enter a full http(s) address.",
+      "fileLabel": "Certificate file",
+      "fileHint": "PDF, JPEG, PNG or WebP; maximum 10 MB. Use a file or URL.",
+      "fileTooLarge": "The file exceeds 10 MB.",
+      "fileUnsupported": "Select a valid PDF, JPEG, PNG or WebP file.",
+      "fileOrUrl": "Use a file or URL, not both."
     },
     "checklist": {
       "confirmMessage": "A submitted checklist is locked and cannot be edited.",
@@ -278,6 +321,7 @@
         "keyReused": "This submission changed while retrying. Submit it again."
       },
       "history": "Checklist history",
+      "incompleteSubmission": "Saved as a draft: {{count}} answers or notes are missing. Complete the indicated fields to submit it.",
       "inspectorId": "Inspector ID",
       "inspectorName": "Inspector name",
       "locked": "Locked",
@@ -312,6 +356,7 @@
     "noticeReceived": "A compliance notice arrived at {{time}}; expirations were reloaded.",
     "reports": {
       "generate": "Generate OHS report",
+      "generateSync": "Generate directly if the queue is unavailable",
       "generatedAt": "Generated",
       "generating": "Generating…",
       "hint": "Generates a PDF with the compliance score; the registered signature is embedded when available.",
@@ -339,6 +384,9 @@
       "notSubmitted": "Not submitted",
       "score": "Score",
       "title": "Compliance score",
+      "coverage": "Live sensor coverage: {{percent}}% ({{monitored}} of {{total}} equipment)",
+      "coverageWarning": "The score does not reflect the current condition of equipment without live sensor data.",
+      "unmonitored": { "NO_SENSOR": "No sensor", "SILENT": "Sensor silent" },
       "weeks": "Weekly checklists",
       "weight": "Weight"
     },
@@ -372,6 +420,12 @@
     "title": "OHS compliance"
   },
   "iam": {
+    "profile": {
+      "title": "My profile", "incomplete": "Complete your personal details to activate the profile.", "saved": "Profile saved.",
+      "complete": "Complete profile", "invalid": "Review the fields: you must be at least 18 and complete all required details.",
+      "channelsTitle": "Preferred channel", "primaryChannel": "Primary channel", "fallbackChannel": "Fallback channel", "noFallback": "No fallback",
+      "fields": { "firstName": "First name", "lastName": "Last name", "phoneNumber": "Phone (+country code)", "dni": "DNI", "dateOfBirth": "Date of birth", "street": "Street", "number": "Number", "district": "District", "city": "City", "country": "Country", "postalCode": "Postal code" }
+    },
     "backToSignIn": "Back to sign in",
     "changePassword": {
       "done": "Your password was changed.",
@@ -412,7 +466,9 @@
       "createAccount": "Create an account",
       "errors": {
         "inactive": "This account is not active. Contact support to restore access.",
-        "invalidCredentials": "Invalid email or password."
+        "invalidCredentials": "Invalid email or password.",
+        "locked": "This account is temporarily locked after repeated attempts. You can wait or reset your password.",
+        "lockCountdown": "Try again in {{seconds}} seconds."
       },
       "forgotPassword": "Forgot your password?",
       "reasons": {
@@ -515,6 +571,7 @@
       "noFreshData": "No fresh data",
       "power": "Active power",
       "powerFactor": "Power factor",
+      "temperature": "Temperature",
       "voltage": "Voltage"
     },
     "risk": {
@@ -547,6 +604,7 @@
     },
     "count": "{{count}} of {{max}} routes",
     "deliveryNote": "Email and SMS are delivered only when the platform has an email service and an SMS gateway configured; otherwise they are only logged. Dashboard push and webhooks do not depend on that configuration.",
+    "logOnly": "This deployment only logs dispatches; it does not deliver messages through this channel.",
     "destinations": {
       "EMAIL": "Email address",
       "SMS": "Phone number",
@@ -583,6 +641,13 @@
     }
   },
   "shared": {
+    "reportJobs": {
+      "title": "Report request",
+      "requesting": "Submitting report request…",
+      "retrying": "The service will retry automatically (attempts: {{attempts}}). Next attempt:",
+      "failedHint": "The report could not be generated. Adjust the period and request it again.",
+      "statuses": { "QUEUED": "Queued", "PROCESSING": "Generating…", "COMPLETED": "Report ready", "FAILED": "Generation failed" }
+    },
     "actions": {
       "add": "Add",
       "apply": "Apply",
@@ -619,6 +684,15 @@
     },
     "errorCodes": {
       "RATE_LIMITED": "Too many requests. Try again in a few moments.",
+      "PLAN_LIMIT_REACHED": "The plan limit for this resource has been reached.",
+      "HAS_DEPENDENTS": "Remove the dependent items first.",
+      "SENSOR_BOUND": "The sensor is still bound. Unbind it before continuing.",
+      "SENSOR_NOT_BOUND": "This equipment no longer has a bound sensor. Refresh the page.",
+      "ACTIVE_CRITICAL_ALERTS": "Resolve active critical alerts before continuing.",
+      "ALERT_ALREADY_RESOLVED": "This alert has already been resolved. Refresh its details.",
+      "TECHNICIAN_UNAVAILABLE": "The technician is unavailable. Select another available technician.",
+      "TECHNICIAN_ASSIGNED": "A technician assigned to an active alert cannot be removed.",
+      "PAYLOAD_TOO_LARGE": "The file exceeds the allowed size.",
       "REPORT_IN_PROGRESS": "A report is already being generated. Wait for it to finish, then try again.",
       "STALE_STATE": "This data changed in the meantime. Reload to see the current version."
     },
@@ -630,6 +704,8 @@
       "network": "Could not reach ElectroLink. Check your connection.",
       "notFound": "This resource is not available.",
       "rateLimited": "Too many requests. Please try again later.",
+      "locked": "This account is temporarily locked.",
+      "payloadTooLarge": "The selected file is too large.",
       "server": "The service had a problem. Please try again in a moment.",
       "traceId": "Support reference: {{traceId}}",
       "unauthenticated": "Your session has expired. Sign in again.",
@@ -711,13 +787,15 @@
     }
   },
   "stores": {
+    "manage": { "edit": "Edit", "editStore": "Edit store", "deleteStore": "Delete store?", "deleteStoreHint": "First remove its areas, active devices, and worker accounts.", "deleteTitle": "Delete item?", "deleteAreaHint": "First remove all equipment in this area.", "deleteEquipmentHint": "First unbind the sensor and resolve active critical alerts." },
     "binding": {
-      "confirm": "Link permanently",
-      "confirmMessage": "The link cannot be undone in this version. Check the identifiers before confirming.",
-      "confirmTitle": "Link this sensor permanently?",
-      "deviceHint": "The device must be installed on one of your properties.",
+      "confirm": "Link sensor",
+      "confirmMessage": "Check the device before linking it to this equipment.",
+      "confirmTitle": "Link this sensor?",
+      "deviceHint": "Choose an active device registered to this store.",
       "deviceId": "Device ID",
-      "edgeDeviceId": "Edge gateway ID",
+      "chooseDevice": "Choose a device",
+      "manageDevices": "Register or manage devices",
       "errors": {
         "conflict": "This equipment or device is already linked. The current link was reloaded.",
         "forbidden": "This device is unknown or not installed on your properties."
@@ -727,10 +805,42 @@
       "linkedAt": "Linked on",
       "linking": "Linking…",
       "loading": "Loading sensor link…",
-      "permanentNote": "Sensor links are permanent in this version and cannot be removed.",
+      "unbind": "Unlink sensor",
+      "unbindTitle": "Unlink this sensor?",
+      "unbindMessage": "The equipment will stop receiving readings until another sensor is linked.",
       "serialNumber": "Serial number",
       "title": "Sensor link",
       "unlinked": "No sensor is linked: this equipment is not monitored."
+    },
+    "workers": {
+      "title": "Worker accounts", "subtitle": "Worker access with DNI and PIN.", "empty": "No worker accounts yet.",
+      "create": "Create account", "name": "Full name", "rename": "Rename", "resetPin": "Reset PIN", "newPin": "New PIN",
+      "activate": "Activate", "deactivate": "Deactivate", "locked": "PIN locked", "invalid": "Enter an 8-digit DNI, a name of 2 to 120 characters, and a secure 4-digit PIN.",
+      "pinInvalid": "The PIN must have 4 digits and cannot be repeated or consecutive.", "removeTitle": "Delete account?",
+      "removeMessage": "The account for {{name}} will be deleted and its sessions ended.",
+      "status": { "ACTIVE": "Active", "SUSPENDED": "Suspended" }
+    },
+    "devices": {
+      "title": "Devices",
+      "subtitle": "Register sensors and manage their credentials.",
+      "registerTitle": "Register a device",
+      "serial": "Serial number",
+      "firmware": "Firmware version (optional)",
+      "invalidSerial": "Use 1–100 letters, numbers, dots, underscores, colons or hyphens.",
+      "register": "Register device",
+      "loading": "Loading devices…",
+      "empty": "No devices registered yet",
+      "keyTitle": "Device key — save it now",
+      "keyHint": "This key is shown only once. Keep it in a secure place for the sensor setup.",
+      "dismiss": "I saved the key",
+      "rotate": "Rotate key",
+      "rotateTitle": "Rotate this device key?", "rotateHint": "The old key stops working immediately. Update the sensor with the new key.",
+      "copyKey": "Copy key", "copied": "Key copied.",
+      "decommission": "Decommission",
+      "decommissionTitle": "Decommission this device?",
+      "decommissionHint": "This cannot be undone. Unlink the device from equipment before replacing it.",
+      "status": { "ACTIVE": "Active", "DECOMMISSIONED": "Decommissioned" },
+      "connection": { "NEVER_SEEN": "Never seen", "ONLINE": "Online", "OFFLINE": "Offline" }
     },
     "directory": {
       "configure": "Configure",
@@ -840,6 +950,7 @@
         "workerName": "Worker name"
       },
       "handoverReceived": "A shift handover was recorded at {{time}}; on-duty staff was reloaded.",
+      "handoverHistory": "Handover history", "noHandovers": "No handovers recorded yet.", "handoverDate": "Recorded", "gridStatus": "Grid status", "criticalAlerts": "Critical alerts", "notes": "Notes",
       "loadingOnDuty": "Loading on-duty staff…",
       "loadingRoster": "Loading roster…",
       "noAccountable": "No accountable worker",
@@ -872,15 +983,19 @@
         "minPowerFactor": "Minimum power factor (0–1)",
         "nominalFrequency": "Nominal frequency",
         "nominalVoltage": "Nominal voltage",
-        "normalLimitAmps": "Normal current limit"
+        "normalLimitAmps": "Normal current limit",
+        "warningTemperatureCelsius": "Temperature warning",
+        "maxTemperatureCelsius": "Maximum temperature"
       },
       "loading": "Loading thresholds…",
-      "noTemperature": "Electrical limits only: the platform does not define temperature thresholds.",
+      "defaultWarning": "System defaults are active. Review these limits for this equipment.",
+      "temperatureRange": "Enter a temperature between −40 and 300 °C.",
+      "temperatureOrder": "Maximum temperature must be above the warning temperature.",
       "nonNegative": "Enter a number of 0 or more.",
       "powerFactorRange": "Enter a value between 0 and 1.",
       "saved": "Thresholds saved.",
       "serverRejected": "The value is outside the accepted range.",
-      "title": "Electrical thresholds"
+      "title": "Equipment thresholds"
     },
     "onboarding": {
       "eyebrow": "Welcome to ElectroLink",

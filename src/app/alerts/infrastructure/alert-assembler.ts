@@ -33,6 +33,10 @@ export interface AlertResponse {
   resolvedAtUtc: string | null;
   resolutionNotes: string | null;
   sequence?: number;
+  repeatCount?: number;
+  lastDetectedAtUtc?: string | null;
+  usesDefaultThresholds?: boolean;
+  attachedReports?: { category: string; description: string | null; reportedBy: Worker | null; reportedAtUtc: string }[];
 }
 
 /** `AlertChangesResponse`. */
@@ -69,6 +73,13 @@ export function toAlert(r: AlertResponse): Alert {
     resolvedAt: date(r.resolvedAtUtc),
     resolutionNotes: r.resolutionNotes,
     sequence: r.sequence ?? 0,
+    repeatCount: r.repeatCount ?? 0,
+    lastDetectedAt: date(r.lastDetectedAtUtc ?? null),
+    usesDefaultThresholds: r.usesDefaultThresholds ?? false,
+    attachedReports: (r.attachedReports ?? []).map((report) => ({
+      category: report.category, description: report.description, reportedBy: report.reportedBy,
+      reportedAt: new Date(report.reportedAtUtc),
+    })),
   };
 }
 

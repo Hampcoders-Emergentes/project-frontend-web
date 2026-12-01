@@ -5,7 +5,7 @@ import type { Page } from '@shared/application/page';
 import { ApiClient } from '@shared/infrastructure/api/api-client';
 import { apiPath } from '@shared/infrastructure/api/api-url';
 import { parseInstant, serializeRange } from '@shared/infrastructure/api/date-serialization';
-import { type HasMorePageResponse, toPage } from '@shared/infrastructure/api/paging';
+import { type PagedResponse, toPage } from '@shared/infrastructure/api/paging';
 import {
   type DashboardSummary,
   type ElectricalReading,
@@ -31,6 +31,7 @@ interface ElectricalReadingResponse {
   frequency: number;
   activePowerKw?: number;
   leakageCurrentAmps?: number | null;
+  temperatureCelsius?: number | null;
   detectedAnomalyType: string | null;
   detectedSeverity?: string | null;
 }
@@ -75,6 +76,7 @@ interface GridStatusResponse {
     riskLevel: string;
     operationalState: string;
     lastReading: ElectricalReadingResponse | null;
+    temperatureCelsius: number | null;
   }[];
 }
 
@@ -130,6 +132,7 @@ function toReading(resource: ElectricalReadingResponse): ElectricalReading {
     frequency: resource.frequency,
     activePowerKw: resource.activePowerKw ?? null,
     leakageCurrentAmps: resource.leakageCurrentAmps ?? null,
+    temperatureCelsius: resource.temperatureCelsius ?? null,
     detectedAnomalyType: resource.detectedAnomalyType,
   };
 }
@@ -193,6 +196,7 @@ export class MonitoringApi implements MonitoringPort {
           riskLevel: toRiskLevel(e.riskLevel),
           operationalState: toOperationalState(e.operationalState),
           lastReading: e.lastReading === null ? null : toReading(e.lastReading),
+          temperatureCelsius: e.temperatureCelsius,
         })),
       })),
     );
@@ -228,7 +232,7 @@ export class MonitoringApi implements MonitoringPort {
   getMeasurements(storeId: string, areaId: string, equipmentId: string, range: DateRange, page: number): Observable<Page<Measurement>> {
     return defer(() => {
       const { from, to } = serializeRange(range);
-      return this.api.get<HasMorePageResponse<MeasurementHistoryResponse>>(
+      return this.api.get<PagedResponse<MeasurementHistoryResponse>>(
         this.equipmentPath(storeId, areaId, equipmentId, 'measurements'),
         { from, to, page, pageSize: 50 },
       );

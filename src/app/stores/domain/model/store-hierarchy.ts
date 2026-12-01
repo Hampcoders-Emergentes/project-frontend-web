@@ -29,15 +29,13 @@ export interface EquipmentLocation {
 }
 
 /**
- * The permanent link between an equipment and an installed IoT sensor. There is no unbind in this
- * version of the platform.
+ * The current link between equipment and an installed IoT sensor.
  */
 export interface DeviceBinding {
   readonly id: string;
   readonly equipmentId: string;
   readonly deviceId: string;
   readonly serialNumber: string;
-  readonly edgeDeviceId: string;
   readonly linkedAt: Date;
 }
 

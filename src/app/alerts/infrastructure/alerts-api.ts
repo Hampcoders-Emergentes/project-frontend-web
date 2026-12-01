@@ -4,9 +4,9 @@ import type { Page } from '@shared/application/page';
 import { ApiClient } from '@shared/infrastructure/api/api-client';
 import { apiPath } from '@shared/infrastructure/api/api-url';
 import { serializeRange } from '@shared/infrastructure/api/date-serialization';
-import { type HasMorePageResponse, toPage } from '@shared/infrastructure/api/paging';
+import { type PagedResponse, toPage } from '@shared/infrastructure/api/paging';
 import { clientValidationError } from '@shared/infrastructure/http/problem-details';
-import type { ActiveAlerts, Alert, AlertChanges, AlertHistoryFilter } from '@alerts/domain/model/alert';
+import type { ActiveAlerts, Alert, AlertChanges, AlertDeliveries, AlertHistoryFilter } from '@alerts/domain/model/alert';
 import type { AlertsPort } from '@alerts/application/ports/alerts.port';
 import {
   type AlertChangesResponse,
@@ -55,7 +55,7 @@ export class AlertsApi implements AlertsPort {
         throw clientValidationError('range', 'invalid');
       }
       const range = filter.from !== null && filter.to !== null ? serializeRange({ from: filter.from, to: filter.to }) : null;
-      return this.api.get<HasMorePageResponse<AlertResponse>>(apiPath('stores', storeId, 'alerts'), {
+      return this.api.get<PagedResponse<AlertResponse>>(apiPath('stores', storeId, 'alerts'), {
         status: filter.status,
         severity: filter.severity,
         equipmentId: filter.equipmentId,
@@ -73,6 +73,14 @@ export class AlertsApi implements AlertsPort {
       .pipe(map(toAlert));
   }
 
+  getDeliveries(storeId: string, alertId: string): Observable<AlertDeliveries> {
+    return this.api.get<AlertDeliveries>(apiPath('stores', storeId, 'alerts', alertId, 'deliveries'));
+  }
+
+  setOnDutyWorker(storeId: string, alertId: string, source: { workerCode: string; workerName: string } | { workerId: string } | { shiftId: string }): Observable<Alert> {
+    return this.api.put<AlertResponse>(apiPath('stores', storeId, 'alerts', alertId, 'on-duty-worker'), source).pipe(map(toAlert));
+  }
+
   acknowledge(storeId: string, areaId: string, equipmentId: string, alertId: string): Observable<Alert> {
     return this.api
       .post<AlertResponse>(
@@ -82,9 +90,8 @@ export class AlertsApi implements AlertsPort {
       .pipe(map(toAlert));
   }
 
-  assign(alertId: string, technicianId: string, technicianName: string | null): Observable<Alert> {
-    const body = technicianName === null ? { technicianId } : { technicianId, technicianName };
-    return this.api.post<AlertResponse>(`${apiPath('alerts', alertId)}/assign`, body).pipe(map(toAlert));
+  assign(alertId: string, technicianId: string): Observable<Alert> {
+    return this.api.post<AlertResponse>(`${apiPath('alerts', alertId)}/assign`, { technicianId }).pipe(map(toAlert));
   }
 
   resolve(alertId: string, notes: string | null): Observable<Alert> {

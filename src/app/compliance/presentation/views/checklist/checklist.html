@@ -11,6 +11,8 @@
     @if (store.checklistState.error(); as failure) {
       <app-error-notice [error]="failure"
         [message]="failure.status === 409 ? ('compliance.checklist.errors.conflict' | translate) : failure.status === 422 ? ('compliance.checklist.errors.keyReused' | translate) : null" />
+    } @else if (incompleteSubmission().length > 0) {
+      <p class="ui-notice" role="alert">{{ 'compliance.checklist.incompleteSubmission' | translate: { count: incompleteSubmission().length } }}</p>
     } @else if (store.checklistState.succeededAt()) {
       <p class="ui-notice ui-notice--success" role="status">{{ 'compliance.checklist.saved' | translate }}</p>
     }

@@ -1,10 +1,11 @@
 import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import type { Subscription } from 'rxjs';
 import { dateRangeProblem } from '@shared/domain/date-range';
 import { ACTIVE_ALERTS_POLL_MS, AlertsStore } from '@alerts/application/alerts.store';
+import { TechnicianDirectoryStore } from '@alerts/application/technician-directory.store';
 import {
   ALERT_SEVERITIES,
   ALERT_STATUSES,
@@ -29,13 +30,14 @@ const EMPTY_FILTER: AlertHistoryFilter = { status: null, severity: null, equipme
 
 /** Alert center: active alerts (polled, realtime when available) and filtered history. */
 @Component({
-  imports: [ReactiveFormsModule, TranslatePipe, AlertDetailDialog, AlertTable, ErrorNotice, Freshness, StatePanel],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, AlertDetailDialog, AlertTable, ErrorNotice, Freshness, StatePanel],
   selector: 'app-alert-center-view',
   templateUrl: './alert-center.html',
 })
 export class AlertCenterView {
   readonly storeId = input.required<string>();
   protected readonly alerts = inject(AlertsStore);
+  protected readonly technicians = inject(TechnicianDirectoryStore);
   protected readonly statuses = ALERT_STATUSES;
   protected readonly severities = ALERT_SEVERITIES;
   protected readonly pollSeconds = ACTIVE_ALERTS_POLL_MS / 1000;
@@ -60,6 +62,7 @@ export class AlertCenterView {
     whenChanged(this.storeId, (storeId) => {
       subscription?.unsubscribe();
       subscription = this.alerts.watchActive(storeId);
+      this.technicians.load(storeId);
       this.applyFilter();
     });
     inject(DestroyRef).onDestroy(() => {
@@ -117,7 +120,7 @@ export class AlertCenterView {
   }
 
   protected assign(alert: Alert, intent: AssignIntent): void {
-    this.alerts.assign(this.storeId(), alert, intent.technicianId, intent.technicianName);
+    this.alerts.assign(this.storeId(), alert, intent.technicianId);
   }
 
   protected resolve(alert: Alert, notes: string): void {

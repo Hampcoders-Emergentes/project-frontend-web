@@ -145,6 +145,10 @@ export class AnalyticsApi implements AnalyticsPort {
         method: r.method,
         projectedKwh: r.projectedKwh,
         projectedCost: r.projectedCost,
+        isPreliminary: r.isPreliminary,
+        recommendedRequeryDate: r.recommendedRequeryDate,
+        isStaleTariff: r.isStaleTariff,
+        tariffLastUpdatedAt: r.tariffLastUpdatedUtc === null ? null : d(r.tariffLastUpdatedUtc),
         daily: r.daily.map((day) => ({ ...day })),
       })),
     );

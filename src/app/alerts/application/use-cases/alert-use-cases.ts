@@ -4,6 +4,7 @@ import type { Page } from '@shared/application/page';
 import {
   type ActiveAlerts,
   type Alert,
+  type AlertDeliveries,
   type AlertHistoryFilter,
   mergeAlertChanges,
 } from '@alerts/domain/model/alert';
@@ -39,7 +40,8 @@ export class SyncActiveAlertsUseCase {
       expand((page) => (page.hasMore ? this.alerts.getChanges(storeId, page.latestSequence) : EMPTY)),
       toArray(),
       switchMap((pages) => {
-        if (pages.some((page) => page.latestSequence < cursor)) {
+        if (pages.some((page) => page.latestSequence < cursor || page.items.length > 0)) {
+          // The active endpoint owns the store-wide counters, regardless of its current item limit.
           return this.alerts.getActive(storeId);
         }
         return of(pages.reduce((active, page) => mergeAlertChanges(active, page), current));
@@ -65,6 +67,14 @@ export class GetAlertDetailUseCase {
 }
 
 @Injectable({ providedIn: 'root' })
+export class GetAlertDeliveriesUseCase {
+  private readonly alerts = inject(AlertsPort);
+  execute(storeId: string, alertId: string): Observable<AlertDeliveries> {
+    return this.alerts.getDeliveries(storeId, alertId);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
 export class AcknowledgeAlertUseCase {
   private readonly alerts = inject(AlertsPort);
   execute(storeId: string, areaId: string, equipmentId: string, alertId: string): Observable<Alert> {
@@ -75,9 +85,8 @@ export class AcknowledgeAlertUseCase {
 @Injectable({ providedIn: 'root' })
 export class AssignAlertUseCase {
   private readonly alerts = inject(AlertsPort);
-  execute(alertId: string, technicianId: string, technicianName: string): Observable<Alert> {
-    const name = technicianName.trim();
-    return this.alerts.assign(alertId, technicianId.trim(), name === '' ? null : name);
+  execute(alertId: string, technicianId: string): Observable<Alert> {
+    return this.alerts.assign(alertId, technicianId.trim());
   }
 }
 

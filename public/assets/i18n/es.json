@@ -1,11 +1,34 @@
 {
   "alerts": {
+    "onDuty": { "title": "Trabajador de turno", "hint": "Completa o corrige quién estaba de turno cuando ocurrió la alerta.", "code": "Código del trabajador", "name": "Nombre del trabajador", "save": "Guardar trabajador de turno" },
     "actions": {
       "acknowledge": "Reconocer",
       "assign": "Asignar técnico",
       "resolve": "Resolver"
     },
     "active": "Alertas activas",
+    "acknowledgedHint": "La alerta fue vista, pero sigue activa hasta que se resuelva.",
+    "defaultThresholds": "Esta alerta se evaluó con los umbrales predeterminados del sistema.",
+    "repeatCount": "Detecciones adicionales",
+    "attachedReports": "Reportes del personal adjuntos",
+    "deliveries": {
+      "title": "Entrega de notificaciones",
+      "noExternalRoute": "Solo está configurada la bandeja de la aplicación. Configura una ruta externa para este local.",
+      "status": { "SENT": "Aceptada por el proveedor", "PENDING": "Pendiente", "STANDBY": "Respaldo en espera", "FAILED": "Fallida", "SKIPPED_UNCONFIGURED": "Proveedor sin configurar" }
+    },
+    "chooseTechnician": "Elige un técnico disponible",
+    "technicians": {
+      "title": "Técnicos", "subtitle": "Contactos para asignar mantenimiento eléctrico.",
+      "add": "Agregar técnico", "edit": "Editar", "name": "Nombre completo", "specialty": "Especialidad",
+      "phone": "Teléfono", "email": "Correo", "company": "Empresa", "certificationNumber": "Número de certificación",
+      "certificationExpiresOn": "Vencimiento de certificación", "invalid": "Ingresa un nombre y al menos un teléfono o correo.",
+      "empty": "Aún no hay técnicos registrados", "available": "Disponible", "unavailable": "No disponible",
+      "markAvailable": "Marcar disponible", "markUnavailable": "Marcar no disponible", "remove": "Eliminar",
+      "removeTitle": "¿Eliminar este técnico?",
+      "alternatives": "Técnicos disponibles sugeridos:",
+      "specialties": { "ELECTRICAL": "Electricidad", "REFRIGERATION": "Refrigeración", "HVAC": "Climatización", "KITCHEN_EQUIPMENT": "Equipos de cocina", "GENERAL": "General" }
+    },
+    "anomalyUnknown": "Anomalía desconocida",
     "anomaly": {
       "ABNORMAL_FREQUENCY": "Frecuencia anormal",
       "CONNECTION_LOST": "Conexión perdida",
@@ -15,7 +38,8 @@
       "MOISTURE_HAZARD": "Riesgo por humedad",
       "OVERCONSUMPTION": "Sobreconsumo",
       "OVERCURRENT": "Sobrecorriente",
-      "OVERVOLTAGE": "Sobrevoltaje",
+      "VOLTAGE_SWELL": "Sobretensión",
+      "HIGH_TEMPERATURE": "Temperatura alta",
       "SHORT_CIRCUIT_RISK": "Riesgo de cortocircuito",
       "UNUSUAL_CONSUMPTION": "Consumo inusual",
       "VOLTAGE_SAG": "Caída de voltaje"
@@ -121,6 +145,8 @@
       "projected": "Costo proyectado",
       "projectedPct": "Proyectado",
       "projection": "Proyección a fin de mes",
+      "preliminary": "Estimación preliminar. Vuelve a consultar el {{date}}.",
+      "staleTariff": "Tarifa pendiente de actualización. Última actualización: {{date}}.",
       "remaining": "Restante",
       "saved": "Presupuesto guardado.",
       "setBudget": "Definir presupuesto mensual",
@@ -190,6 +216,7 @@
       "file": "Archivo",
       "format": "Formato",
       "generate": "Generar reporte",
+      "generateSync": "Generar directamente si la cola no está disponible",
       "generated": "Reportes generados",
       "generating": "Generando…",
       "none": "Aún no se generó ningún reporte en esta sesión.",
@@ -213,9 +240,20 @@
     "title": "Consumos"
   },
   "audit": {
+    "allCategories": "Todas las categorías",
+    "allStatuses": "Todos los estados",
+    "includeReads": "Incluir consultas de lectura",
+    "categories": { "SECURITY": "Seguridad", "ALERTS": "Alertas", "CONFIGURATION": "Configuración", "COMPLIANCE": "Cumplimiento", "OPERATIONS": "Operaciones", "HTTP_READ": "Lecturas HTTP" },
+    "statuses": { "SUCCESS": "Correcto", "UNAUTHORIZED": "No autorizado", "FORBIDDEN": "Prohibido", "FAILED": "Fallido" },
     "empty": "No hay registros de auditoría",
     "emptyMessage": "Cambia los filtros o amplía el rango de fechas.",
     "fields": {
+      "eventType": "Evento",
+      "category": "Categoría",
+      "summary": "Resumen",
+      "actor": "Actor",
+      "target": "Destino",
+      "channel": "Canal",
       "action": "Acción",
       "operatorId": "ID del operador",
       "request": "Solicitud",
@@ -265,8 +303,13 @@
         "VALID": "Vigente"
       },
       "urgency": "Vigencia",
-      "urlHint": "Enlace al documento del certificado (no hay carga de archivos).",
-      "urlInvalid": "Ingresa una dirección http(s) completa."
+      "urlHint": "Enlace HTTPS al documento, si no cargas un archivo.",
+      "urlInvalid": "Ingresa una dirección http(s) completa.",
+      "fileLabel": "Archivo del certificado",
+      "fileHint": "PDF, JPEG, PNG o WebP; máximo 10 MB. Usa archivo o URL.",
+      "fileTooLarge": "El archivo supera los 10 MB.",
+      "fileUnsupported": "Selecciona un PDF, JPEG, PNG o WebP válido.",
+      "fileOrUrl": "Usa un archivo o una URL, no ambos."
     },
     "checklist": {
       "confirmMessage": "Un checklist enviado queda bloqueado y no se puede editar.",
@@ -278,6 +321,7 @@
         "keyReused": "Este envío cambió al reintentar. Envíalo de nuevo."
       },
       "history": "Historial de checklists",
+      "incompleteSubmission": "Se guardó como borrador: faltan {{count}} respuestas o notas. Completa los campos indicados para enviarlo.",
       "inspectorId": "ID del inspector",
       "inspectorName": "Nombre del inspector",
       "locked": "Bloqueado",
@@ -312,6 +356,7 @@
     "noticeReceived": "Llegó un aviso de cumplimiento a las {{time}}; se recargaron los vencimientos.",
     "reports": {
       "generate": "Generar reporte SST",
+      "generateSync": "Generar directamente si la cola no está disponible",
       "generatedAt": "Generado",
       "generating": "Generando…",
       "hint": "Genera un PDF con el puntaje de cumplimiento; la firma registrada se incluye cuando existe.",
@@ -339,6 +384,9 @@
       "notSubmitted": "No enviado",
       "score": "Puntaje",
       "title": "Puntaje de cumplimiento",
+      "coverage": "Cobertura de sensores activos: {{percent}}% ({{monitored}} de {{total}} equipos)",
+      "coverageWarning": "El puntaje no refleja el estado actual de los equipos sin datos recientes de sensores.",
+      "unmonitored": { "NO_SENSOR": "Sin sensor", "SILENT": "Sensor sin señal" },
       "weeks": "Checklists semanales",
       "weight": "Peso"
     },
@@ -372,6 +420,12 @@
     "title": "Cumplimiento SST"
   },
   "iam": {
+    "profile": {
+      "title": "Mi perfil", "incomplete": "Completa tus datos personales para activar el perfil.", "saved": "Perfil guardado.",
+      "complete": "Completar perfil", "invalid": "Revisa los campos: debes ser mayor de 18 años y completar todos los datos obligatorios.",
+      "channelsTitle": "Canal preferido", "primaryChannel": "Canal principal", "fallbackChannel": "Canal de respaldo", "noFallback": "Sin respaldo",
+      "fields": { "firstName": "Nombres", "lastName": "Apellidos", "phoneNumber": "Teléfono (+código de país)", "dni": "DNI", "dateOfBirth": "Fecha de nacimiento", "street": "Calle", "number": "Número", "district": "Distrito", "city": "Ciudad", "country": "País", "postalCode": "Código postal" }
+    },
     "backToSignIn": "Volver a iniciar sesión",
     "changePassword": {
       "done": "Tu contraseña se cambió.",
@@ -412,7 +466,9 @@
       "createAccount": "Crear una cuenta",
       "errors": {
         "inactive": "Esta cuenta no está activa. Contacta a soporte para recuperar el acceso.",
-        "invalidCredentials": "Correo o contraseña incorrectos."
+        "invalidCredentials": "Correo o contraseña incorrectos.",
+        "locked": "La cuenta está bloqueada temporalmente por intentos repetidos. Puedes esperar o restablecer la contraseña.",
+        "lockCountdown": "Inténtalo de nuevo en {{seconds}} segundos."
       },
       "forgotPassword": "¿Olvidaste tu contraseña?",
       "reasons": {
@@ -515,6 +571,7 @@
       "noFreshData": "Sin datos recientes",
       "power": "Potencia activa",
       "powerFactor": "Factor de potencia",
+      "temperature": "Temperatura",
       "voltage": "Voltaje"
     },
     "risk": {
@@ -547,6 +604,7 @@
     },
     "count": "{{count}} de {{max}} rutas",
     "deliveryNote": "El correo y el SMS se entregan solo si la plataforma tiene configurado un servicio de correo y una pasarela SMS; de lo contrario solo se registran. Las notificaciones del panel y los webhooks no dependen de esa configuración.",
+    "logOnly": "Este entorno solo registra los envíos; no entrega mensajes por este canal.",
     "destinations": {
       "EMAIL": "Correo electrónico",
       "SMS": "Número de teléfono",
@@ -583,6 +641,13 @@
     }
   },
   "shared": {
+    "reportJobs": {
+      "title": "Solicitud de reporte",
+      "requesting": "Enviando solicitud de reporte…",
+      "retrying": "El servicio reintentará automáticamente (intentos: {{attempts}}). Próximo intento:",
+      "failedHint": "No se pudo generar el reporte. Ajusta el periodo y vuelve a solicitarlo.",
+      "statuses": { "QUEUED": "En cola", "PROCESSING": "Generando…", "COMPLETED": "Reporte listo", "FAILED": "Generación fallida" }
+    },
     "actions": {
       "add": "Agregar",
       "apply": "Aplicar",
@@ -619,6 +684,15 @@
     },
     "errorCodes": {
       "RATE_LIMITED": "Demasiadas solicitudes. Inténtalo de nuevo en unos minutos.",
+      "PLAN_LIMIT_REACHED": "Se alcanzó el límite del plan para este recurso.",
+      "HAS_DEPENDENTS": "Elimina primero los elementos que dependen de este recurso.",
+      "SENSOR_BOUND": "El sensor sigue vinculado. Desvincúlalo antes de continuar.",
+      "SENSOR_NOT_BOUND": "Este equipo ya no tiene un sensor vinculado. Actualiza la página.",
+      "ACTIVE_CRITICAL_ALERTS": "Resuelve las alertas críticas activas antes de continuar.",
+      "ALERT_ALREADY_RESOLVED": "Esta alerta ya se resolvió. Actualiza la información.",
+      "TECHNICIAN_UNAVAILABLE": "El técnico no está disponible. Selecciona otro técnico disponible.",
+      "TECHNICIAN_ASSIGNED": "No se puede eliminar un técnico asignado a una alerta activa.",
+      "PAYLOAD_TOO_LARGE": "El archivo supera el tamaño permitido.",
       "REPORT_IN_PROGRESS": "Ya se está generando un informe. Espera a que termine e inténtalo de nuevo.",
       "STALE_STATE": "Estos datos cambiaron mientras tanto. Recarga para ver la versión actual."
     },
@@ -630,6 +704,8 @@
       "network": "No se pudo conectar con ElectroLink. Revisa tu conexión.",
       "notFound": "Este recurso no está disponible.",
       "rateLimited": "Demasiadas solicitudes. Inténtalo más tarde.",
+      "locked": "Esta cuenta está bloqueada temporalmente.",
+      "payloadTooLarge": "El archivo seleccionado es demasiado grande.",
       "server": "El servicio tuvo un problema. Inténtalo de nuevo en un momento.",
       "traceId": "Referencia de soporte: {{traceId}}",
       "unauthenticated": "Tu sesión expiró. Vuelve a iniciar sesión.",
@@ -711,13 +787,15 @@
     }
   },
   "stores": {
+    "manage": { "edit": "Editar", "editStore": "Editar local", "deleteStore": "¿Eliminar local?", "deleteStoreHint": "Primero elimina las áreas, dispositivos activos y cuentas de trabajadores.", "deleteTitle": "¿Eliminar elemento?", "deleteAreaHint": "Primero elimina todos los equipos del área.", "deleteEquipmentHint": "Primero desvincula el sensor y resuelve las alertas críticas activas." },
     "binding": {
-      "confirm": "Vincular permanentemente",
-      "confirmMessage": "El vínculo no se puede deshacer en esta versión. Revisa los identificadores antes de confirmar.",
-      "confirmTitle": "¿Vincular este sensor de forma permanente?",
-      "deviceHint": "El dispositivo debe estar instalado en una de tus propiedades.",
+      "confirm": "Vincular sensor",
+      "confirmMessage": "Revisa el dispositivo antes de vincularlo a este equipo.",
+      "confirmTitle": "¿Vincular este sensor?",
+      "deviceHint": "Elige un dispositivo activo registrado en este local.",
       "deviceId": "ID del dispositivo",
-      "edgeDeviceId": "ID del gateway Edge",
+      "chooseDevice": "Elige un dispositivo",
+      "manageDevices": "Registrar o gestionar dispositivos",
       "errors": {
         "conflict": "Este equipo o dispositivo ya está vinculado. Se recargó el vínculo actual.",
         "forbidden": "Este dispositivo es desconocido o no está instalado en tus propiedades."
@@ -727,10 +805,42 @@
       "linkedAt": "Vinculado el",
       "linking": "Vinculando…",
       "loading": "Cargando vínculo del sensor…",
-      "permanentNote": "Los vínculos de sensores son permanentes en esta versión y no se pueden quitar.",
+      "unbind": "Desvincular sensor",
+      "unbindTitle": "¿Desvincular este sensor?",
+      "unbindMessage": "El equipo dejará de recibir lecturas hasta que se vincule otro sensor.",
       "serialNumber": "Número de serie",
       "title": "Sensor vinculado",
       "unlinked": "No hay sensor vinculado: este equipo no se monitorea."
+    },
+    "workers": {
+      "title": "Cuentas de trabajadores", "subtitle": "Acceso de trabajadores con DNI y PIN.", "empty": "Aún no hay cuentas de trabajadores.",
+      "create": "Crear cuenta", "name": "Nombre completo", "rename": "Cambiar nombre", "resetPin": "Cambiar PIN", "newPin": "Nuevo PIN",
+      "activate": "Activar", "deactivate": "Desactivar", "locked": "PIN bloqueado", "invalid": "Ingresa un DNI de 8 dígitos, nombre de 2 a 120 caracteres y PIN seguro de 4 dígitos.",
+      "pinInvalid": "El PIN debe tener 4 dígitos y no puede ser repetido ni consecutivo.", "removeTitle": "¿Eliminar cuenta?",
+      "removeMessage": "Se eliminará la cuenta de {{name}} y se cerrarán sus sesiones.",
+      "status": { "ACTIVE": "Activa", "SUSPENDED": "Suspendida" }
+    },
+    "devices": {
+      "title": "Dispositivos",
+      "subtitle": "Registra sensores y gestiona sus credenciales.",
+      "registerTitle": "Registrar un dispositivo",
+      "serial": "Número de serie",
+      "firmware": "Versión de firmware (opcional)",
+      "invalidSerial": "Usa de 1 a 100 letras, números, puntos, guiones bajos, dos puntos o guiones.",
+      "register": "Registrar dispositivo",
+      "loading": "Cargando dispositivos…",
+      "empty": "Aún no hay dispositivos registrados",
+      "keyTitle": "Clave del dispositivo: guárdala ahora",
+      "keyHint": "Esta clave se muestra una sola vez. Guárdala de forma segura para configurar el sensor.",
+      "dismiss": "Ya guardé la clave",
+      "rotate": "Rotar clave",
+      "rotateTitle": "¿Rotar la clave del dispositivo?", "rotateHint": "La clave anterior dejará de funcionar inmediatamente. Actualiza la configuración del sensor con la nueva clave.",
+      "copyKey": "Copiar clave", "copied": "Clave copiada.",
+      "decommission": "Dar de baja",
+      "decommissionTitle": "¿Dar de baja este dispositivo?",
+      "decommissionHint": "Esta acción no se puede deshacer. Desvincula el dispositivo del equipo antes de reemplazarlo.",
+      "status": { "ACTIVE": "Activo", "DECOMMISSIONED": "Dado de baja" },
+      "connection": { "NEVER_SEEN": "Sin conexión previa", "ONLINE": "En línea", "OFFLINE": "Sin conexión" }
     },
     "directory": {
       "configure": "Configurar",
@@ -840,6 +950,7 @@
         "workerName": "Nombre del trabajador"
       },
       "handoverReceived": "Se registró un cambio de turno a las {{time}}; se recargó el personal de turno.",
+      "handoverHistory": "Historial de relevos", "noHandovers": "Aún no hay relevos registrados.", "handoverDate": "Registrado", "gridStatus": "Estado de la red", "criticalAlerts": "Alertas críticas", "notes": "Notas",
       "loadingOnDuty": "Cargando personal de turno…",
       "loadingRoster": "Cargando programación…",
       "noAccountable": "Sin responsable",
@@ -872,15 +983,19 @@
         "minPowerFactor": "Factor de potencia mínimo (0–1)",
         "nominalFrequency": "Frecuencia nominal",
         "nominalVoltage": "Voltaje nominal",
-        "normalLimitAmps": "Límite normal de corriente"
+        "normalLimitAmps": "Límite normal de corriente",
+        "warningTemperatureCelsius": "Aviso de temperatura",
+        "maxTemperatureCelsius": "Temperatura máxima"
       },
       "loading": "Cargando umbrales…",
-      "noTemperature": "Solo límites eléctricos: la plataforma no define umbrales de temperatura.",
+      "defaultWarning": "Se aplican los valores predeterminados. Revisa estos límites para el equipo.",
+      "temperatureRange": "Ingresa una temperatura entre −40 y 300 °C.",
+      "temperatureOrder": "La temperatura máxima debe superar la temperatura de aviso.",
       "nonNegative": "Ingresa un número de 0 o más.",
       "powerFactorRange": "Ingresa un valor entre 0 y 1.",
       "saved": "Umbrales guardados.",
       "serverRejected": "El valor está fuera del rango aceptado.",
-      "title": "Umbrales eléctricos"
+      "title": "Umbrales del equipo"
     },
     "onboarding": {
       "eyebrow": "Bienvenido a ElectroLink",

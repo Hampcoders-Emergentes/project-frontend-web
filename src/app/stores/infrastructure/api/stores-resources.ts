@@ -25,7 +25,6 @@ export interface DeviceBindingResponse {
   equipmentId: string;
   deviceId: string;
   serialNumber: string;
-  edgeDeviceId: string;
   linkedAtUtc: string;
 }
 
@@ -38,6 +37,10 @@ export interface EquipmentThresholdsResponse {
   disconnectionThresholdMin: number;
   normalLimitAmps: number;
   alertLimitAmps: number;
+  warningTemperatureCelsius: number;
+  maxTemperatureCelsius: number;
+  isDefault: boolean;
+  customizedAtUtc: string | null;
 }
 
 export interface SafeToCleanRuleResponse {

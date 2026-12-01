@@ -22,6 +22,8 @@ import { whenChanged } from '@shared/presentation/routing/when-changed';
       } @else if (store.projection.error(); as failure) {
         <app-error-notice [error]="failure" [retryable]="true" (retry)="load()" />
       } @else if (store.projection.data(); as p) {
+        @if (p.isPreliminary) { <p class="ui-notice ui-notice--warning">{{ 'analytics.costs.preliminary' | translate: { date: p.recommendedRequeryDate } }}</p> }
+        @if (p.isStaleTariff) { <p class="ui-notice ui-notice--warning">{{ 'analytics.costs.staleTariff' | translate: { date: (p.tariffLastUpdatedAt | localizedDate: 'date') } }}</p> }
         <div class="ui-grid">
           <div class="ui-kpi"><p class="ui-kpi__label">{{ 'analytics.costs.monthToDate' | translate }}</p>
             <p class="ui-kpi__value">{{ p.monthToDateCost | localizedCurrency: p.currency }}</p>

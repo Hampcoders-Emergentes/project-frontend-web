@@ -24,6 +24,17 @@ import { whenChanged } from '@shared/presentation/routing/when-changed';
           <div class="ui-kpi"><p class="ui-kpi__label">{{ 'compliance.score.grade' | translate }}</p><p class="ui-kpi__value">{{ s.grade }}</p></div>
         </div>
         <p class="text-meta ui-flush">{{ 'compliance.score.evaluated' | translate: { time: (s.evaluatedAt | localizedDate: 'dateTime') } }}</p>
+        <p>{{ 'compliance.score.coverage' | translate: { percent: (s.sensorCoveragePercent | localizedNumber: 1), monitored: s.monitoredEquipmentCount, total: s.totalEquipmentCount } }}</p>
+        @if (s.unmonitoredEquipment.length > 0) {
+          <div class="ui-notice ui-notice--warning">
+            <p>{{ 'compliance.score.coverageWarning' | translate }}</p>
+            <ul class="ui-list">
+              @for (equipment of s.unmonitoredEquipment; track equipment.equipmentId) {
+                <li>{{ equipment.name }} — {{ 'compliance.score.unmonitored.' + equipment.reason | translate }}</li>
+              }
+            </ul>
+          </div>
+        }
         <div class="ui-table-wrap" role="region" tabindex="0" [attr.aria-label]="'compliance.score.components' | translate">
           <table class="ui-table">
             <caption>{{ 'compliance.score.components' | translate }}</caption>

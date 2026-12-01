@@ -92,6 +92,11 @@ export class ApiClient {
       .pipe(catchError((error: unknown) => throwError(() => normalizeHttpError(error))));
   }
 
+  patch<T>(path: string, body: unknown): Observable<T> {
+    return this.http.patch<T>(`${API_BASE_URL}${path}`, body)
+      .pipe(catchError((error: unknown) => throwError(() => normalizeHttpError(error))));
+  }
+
   delete(path: string): Observable<void> {
     return this.http.delete(`${API_BASE_URL}${path}`, { observe: 'response' }).pipe(
       map(() => undefined),

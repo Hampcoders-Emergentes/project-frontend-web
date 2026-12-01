@@ -1,29 +1,31 @@
 import { computed, DestroyRef, inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import type { Observable, Subscription } from 'rxjs';
+import { auditTime, type Observable, type Subscription } from 'rxjs';
 import { AsyncResource, MutationState } from '@shared/application/async-resource';
 import type { Page } from '@shared/application/page';
-import { PageVisibilityPort, pollWithRealtimeFallback } from '@shared/application/polling';
+import { PageVisibilityPort, pollWhileVisible } from '@shared/application/polling';
 import {
   type ActiveAlerts,
   type Alert,
+  type AlertDeliveries,
   type AlertHistoryFilter,
   withReceivedAlert,
 } from '@alerts/domain/model/alert';
 import type { AlertEquipmentRef } from '@alerts/application/ports/alert-equipment-directory.port';
-import { AlertStreamPort } from '@alerts/application/ports/alerts.port';
+import { AlertStreamPort, AlertsPort } from '@alerts/application/ports/alerts.port';
 import {
   AcknowledgeAlertUseCase,
   AssignAlertUseCase,
   GetActiveAlertsUseCase,
   GetAlertDetailUseCase,
+  GetAlertDeliveriesUseCase,
   GetAlertHistoryUseCase,
   ListAlertEquipmentUseCase,
   ResolveAlertUseCase,
   SyncActiveAlertsUseCase,
 } from '@alerts/application/use-cases/alert-use-cases';
 
-/** Active alerts are polled about every 30 s, only while realtime updates are not live. */
+/** Active alert changes are polled every 30 s, including while realtime is live. */
 export const ACTIVE_ALERTS_POLL_MS = 30_000;
 
 /**
@@ -37,15 +39,18 @@ export class AlertsStore {
   private readonly syncActiveUseCase = inject(SyncActiveAlertsUseCase);
   private readonly historyUseCase = inject(GetAlertHistoryUseCase);
   private readonly detailUseCase = inject(GetAlertDetailUseCase);
+  private readonly deliveriesUseCase = inject(GetAlertDeliveriesUseCase);
   private readonly acknowledgeUseCase = inject(AcknowledgeAlertUseCase);
   private readonly assignUseCase = inject(AssignAlertUseCase);
   private readonly resolveUseCase = inject(ResolveAlertUseCase);
   private readonly equipmentUseCase = inject(ListAlertEquipmentUseCase);
+  private readonly port = inject(AlertsPort);
 
   readonly active = new AsyncResource<ActiveAlerts>();
   readonly history = new AsyncResource<Page<Alert>>();
   readonly equipment = new AsyncResource<readonly AlertEquipmentRef[]>();
   readonly selected = new AsyncResource<Alert>();
+  readonly deliveries = new AsyncResource<AlertDeliveries>();
   readonly workflowState = new MutationState();
   readonly equipmentById = computed(
     () => new Map((this.equipment.data() ?? []).map((item) => [item.equipmentId, item])),
@@ -61,9 +66,12 @@ export class AlertsStore {
       if (this.storeId !== null && this.active.key() === this.storeId) {
         this.active.patch((current) => withReceivedAlert(current, alert));
       }
+      if (this.selected.key() === alert.id) {
+        this.selected.patch((current) => current.sequence < alert.sequence ? alert : current);
+      }
     });
-    // Events are not replayed: whenever the connection becomes live again (initial connect and every
-    // reconnect) the fallback loader runs once and fetches only the changes after the cursor.
+    this.stream.received$.pipe(auditTime(1000), takeUntilDestroyed(destroyRef)).subscribe(() => this.refreshActive());
+    this.stream.reconnected$.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => this.refreshActive());
   }
 
   watchActive(storeId: string): Subscription {
@@ -71,7 +79,7 @@ export class AlertsStore {
     this.loadEquipment(storeId);
     return this.active.follow(
       storeId,
-      pollWithRealtimeFallback(this.visibility, this.stream.live$, ACTIVE_ALERTS_POLL_MS, () =>
+      pollWhileVisible(this.visibility, ACTIVE_ALERTS_POLL_MS, () =>
         this.syncActiveUseCase.execute(storeId, this.active.key() === storeId ? this.active.data() : null),
       ),
     );
@@ -96,6 +104,7 @@ export class AlertsStore {
   open(storeId: string, alert: Alert): void {
     this.workflowState.clear();
     this.selected.accept(alert.id, alert);
+    this.deliveries.load(alert.id, this.deliveriesUseCase.execute(storeId, alert.id));
     const areaId = this.equipmentById().get(alert.equipmentId)?.areaId;
     if (areaId !== undefined) {
       this.selected.load(alert.id, this.detailUseCase.execute(storeId, areaId, alert.equipmentId, alert.id));
@@ -104,6 +113,7 @@ export class AlertsStore {
 
   close(): void {
     this.selected.reset();
+    this.deliveries.reset();
     this.workflowState.clear();
   }
 
@@ -115,12 +125,16 @@ export class AlertsStore {
     this.runWorkflow(storeId, alert, this.acknowledgeUseCase.execute(storeId, areaId, alert.equipmentId, alert.id));
   }
 
-  assign(storeId: string, alert: Alert, technicianId: string, technicianName: string): void {
-    this.runWorkflow(storeId, alert, this.assignUseCase.execute(alert.id, technicianId, technicianName));
+  assign(storeId: string, alert: Alert, technicianId: string): void {
+    this.runWorkflow(storeId, alert, this.assignUseCase.execute(alert.id, technicianId));
   }
 
   resolve(storeId: string, alert: Alert, notes: string): void {
     this.runWorkflow(storeId, alert, this.resolveUseCase.execute(alert.id, notes));
+  }
+
+  setOnDutyWorker(storeId: string, alert: Alert, source: { workerCode: string; workerName: string } | { workerId: string } | { shiftId: string }): void {
+    this.runWorkflow(storeId, alert, this.port.setOnDutyWorker(storeId, alert.id, source));
   }
 
   private runWorkflow(storeId: string, alert: Alert, command: Observable<Alert>): void {

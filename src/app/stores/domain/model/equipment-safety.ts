@@ -1,8 +1,7 @@
 /**
- * The eight electrical thresholds of an equipment (US18). The API has no temperature threshold.
- * Units: V, W, A, power factor 0-1, Hz, minutes, A, A.
+ * Writable electrical and temperature thresholds of an equipment.
  */
-export interface ElectricalThresholds {
+export interface ThresholdValues {
   readonly nominalVoltage: number;
   readonly maxConsumptionWatts: number;
   readonly maxCurrentAmps: number;
@@ -11,9 +10,16 @@ export interface ElectricalThresholds {
   readonly disconnectionThresholdMin: number;
   readonly normalLimitAmps: number;
   readonly alertLimitAmps: number;
+  readonly warningTemperatureCelsius: number;
+  readonly maxTemperatureCelsius: number;
 }
 
-export type ThresholdField = keyof ElectricalThresholds;
+export interface ElectricalThresholds extends ThresholdValues {
+  readonly isDefault: boolean;
+  readonly customizedAt: Date | null;
+}
+
+export type ThresholdField = keyof ThresholdValues;
 
 /** Field order and units used to render and validate the thresholds. */
 export const THRESHOLD_FIELDS: readonly { readonly field: ThresholdField; readonly unit: string }[] = [
@@ -25,6 +31,8 @@ export const THRESHOLD_FIELDS: readonly { readonly field: ThresholdField; readon
   { field: 'alertLimitAmps', unit: 'A' },
   { field: 'minPowerFactor', unit: '' },
   { field: 'disconnectionThresholdMin', unit: 'min' },
+  { field: 'warningTemperatureCelsius', unit: '°C' },
+  { field: 'maxTemperatureCelsius', unit: '°C' },
 ];
 
 /**
@@ -40,6 +48,9 @@ export function thresholdProblem(field: ThresholdField, value: number | null): '
   }
   if (field === 'minPowerFactor') {
     return value >= 0 && value <= 1 ? null : 'range';
+  }
+  if (field === 'warningTemperatureCelsius' || field === 'maxTemperatureCelsius') {
+    return value >= -40 && value <= 300 ? null : 'range';
   }
   return value >= 0 ? null : 'range';
 }

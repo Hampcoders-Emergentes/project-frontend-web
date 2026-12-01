@@ -6,9 +6,14 @@
     </div>
   </header>
 
-  <div class="ui-notice ui-notice--warning">
-    <p class="ui-notice__body">{{ 'notifications.deliveryNote' | translate }}</p>
-  </div>
+  @if (store.channels.error(); as failure) { <app-error-notice [error]="failure" [retryable]="true" (retry)="store.load(storeId())" /> }
+  @if (store.channels.data(); as channels) {
+    @for (channel of channels; track channel.channel) {
+      @if (channel.deliveryMode === 'LOG_ONLY') {
+        <p class="ui-notice ui-notice--warning" role="status">{{ 'notifications.channels.' + channel.channel | translate }}: {{ 'notifications.logOnly' | translate }}</p>
+      }
+    }
+  }
 
   @if (store.preferences.initialLoading()) {
     <app-state-panel kind="loading" [heading]="'shared.states.loading' | translate" />

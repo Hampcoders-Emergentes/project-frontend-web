@@ -1,12 +1,19 @@
-import { nextAlertAction, withReceivedAlert, type ActiveAlerts, type Alert } from '@alerts/domain/model/alert';
-import { certificateDatesProblem, checklistItemProblem } from '@compliance/domain/model/compliance';
+import { withReceivedAlert, type ActiveAlerts, type Alert } from '@alerts/domain/model/alert';
+import { certificateDatesProblem, checklistItemProblem, isDocumentUrl } from '@compliance/domain/model/compliance';
 import { hasFreshTelemetry, riskRank, toRiskLevel } from '@monitoring/domain/model/monitoring';
 import { isPublicHttpsUrl, routeProblem } from '@notifications/domain/model/notification-route';
 import { thresholdProblem } from '@stores/domain/model/equipment-safety';
 import { bootstrapFor } from '@stores/domain/model/store-hierarchy';
+import { validWorkerPin } from '@stores/domain/model/worker-account';
 import { clampToCanvas, layoutChanges, type StoreLayout } from '@stores/domain/model/store-layout';
 
 describe('stores domain', () => {
+  it('rejects weak worker PINs and accepts non-sequential digits', () => {
+    expect(validWorkerPin('1111')).toBe(false);
+    expect(validWorkerPin('1234')).toBe(false);
+    expect(validWorkerPin('4321')).toBe(false);
+    expect(validWorkerPin('4826')).toBe(true);
+  });
   it('decides the post-sign-in bootstrap from the number of stores', () => {
     const store = { id: 'store-1', name: 'A', address: 'x', lastEdgeSyncAt: null };
     expect(bootstrapFor([]).kind).toBe('onboarding');
@@ -47,15 +54,10 @@ describe('alerts domain', () => {
     id: 'alert-1', equipmentId: 'e1', anomalyType: 'CURRENT_LEAKAGE', severity: 'CRITICAL', detectionSeverity: 'Critical', status: 'OPEN',
     source: 'TELEMETRY', capturedAt: new Date(), createdAt: new Date(), isCriticalLeakage: true, reportCategory: null, description: null,
     reportedBy: null, onDutyWorker: null, acknowledgedAt: null, assignedTechnicianId: null, assignedTechnicianName: null, assignedAt: null,
-    resolvedAt: null, resolutionNotes: null, sequence: 1,
+    resolvedAt: null, resolutionNotes: null, sequence: 1, repeatCount: 0, lastDetectedAt: null,
+    usesDefaultThresholds: false, attachedReports: [],
   };
 
-  it('follows the linear workflow OPEN -> ACKNOWLEDGED -> ASSIGNED -> RESOLVED', () => {
-    expect(nextAlertAction('OPEN')).toBe('acknowledge');
-    expect(nextAlertAction('ACKNOWLEDGED')).toBe('assign');
-    expect(nextAlertAction('ASSIGNED')).toBe('resolve');
-    expect(nextAlertAction('RESOLVED')).toBeNull();
-  });
 
   it('merges a realtime alert once and updates counters', () => {
     const active: ActiveAlerts = { generatedAt: new Date(), openCritical: 0, openNonCritical: 0, hasCriticalLeakage: false, latestSequence: 0, items: [] };
@@ -67,6 +69,10 @@ describe('alerts domain', () => {
 });
 
 describe('compliance domain', () => {
+  it('accepts only secure document URLs', () => {
+    expect(isDocumentUrl('https://example.com/certificate.pdf')).toBe(true);
+    expect(isDocumentUrl('http://example.com/certificate.pdf')).toBe(false);
+  });
   it('requires notes on failed checklist items', () => {
     expect(checklistItemProblem({ code: 'RCD_TEST', result: 'FAIL', notes: '' })).toBe('failNeedsNotes');
     expect(checklistItemProblem({ code: 'RCD_TEST', result: null, notes: '' })).toBe('missingResult');

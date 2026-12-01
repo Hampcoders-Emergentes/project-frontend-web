@@ -4,6 +4,7 @@
       <h1 class="ui-page-header__title">{{ 'alerts.title' | translate }}</h1>
       <p class="ui-page-header__subtitle">{{ 'alerts.subtitle' | translate }}</p>
     </div>
+    <a class="ui-button ui-button--secondary" [routerLink]="['/stores', storeId(), 'alerts', 'technicians']">{{ 'alerts.technicians.title' | translate }}</a>
   </header>
 
   @if (alerts.equipment.error()) {
@@ -105,6 +106,9 @@
   <app-alert-detail-dialog
     [alert]="alert"
     [equipment]="selectedEquipment()"
+    [technicians]="technicians.technicians.data() ?? []"
+    [deliveries]="alerts.deliveries.data()"
+    (onDutyChange)="alerts.setOnDutyWorker(storeId(), alert, $event)"
     [submitting]="alerts.workflowState.submitting()"
     [error]="alerts.workflowState.error()"
     (closed)="alerts.close()"

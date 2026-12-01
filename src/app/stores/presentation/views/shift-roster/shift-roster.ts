@@ -40,6 +40,7 @@ export class ShiftRosterView {
     to: [toDateInputValue(new Date(this.today.getTime() + 7 * DAY_MS)), Validators.required],
   });
   protected readonly page = signal(1);
+  protected readonly handoverPage = signal(1);
 
   protected readonly shiftForm = this.fb.group({
     workerCode: ['', [Validators.required, Validators.pattern(/\S/)]],
@@ -53,6 +54,7 @@ export class ShiftRosterView {
   constructor() {
     whenChanged(this.storeId, (storeId) => {
       this.roster.loadOnDuty(storeId);
+      this.roster.loadHandovers(storeId, 1);
       this.loadWindow();
     });
     effect(() => applyServerFieldErrors(this.shiftForm, this.roster.scheduleState.error()));
@@ -67,6 +69,11 @@ export class ShiftRosterView {
   protected goToPage(page: number): void {
     this.page.set(page);
     this.loadWindow();
+  }
+
+  protected goToHandoverPage(page: number): void {
+    this.handoverPage.set(page);
+    this.roster.loadHandovers(this.storeId(), page);
   }
 
   protected schedule(): void {

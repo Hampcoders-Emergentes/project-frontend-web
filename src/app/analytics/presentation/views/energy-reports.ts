@@ -7,19 +7,22 @@ import { DateRangeForm } from '@shared/presentation/components/date-range-form/d
 import { ErrorNotice } from '@shared/presentation/components/error-notice/error-notice';
 import { LocalizedDatePipe } from '@shared/presentation/pipes/localized-date.pipe';
 import { LocalizedNumberPipe } from '@shared/presentation/pipes/localized-number.pipe';
+import { REPORT_JOBS_PROVIDERS, ReportJobsStore } from '@shared/application/report-jobs.store';
+import { ReportJobPanel } from '@shared/presentation/components/report-job-panel/report-job-panel';
 
 /**
  * Energy report generation (US24/TS04). Reports are generated synchronously by the API (several
  * seconds, no progress information), so the submit control shows a generating state until it answers.
  */
 @Component({
-  imports: [TranslatePipe, DateRangeForm, ErrorNotice, LocalizedDatePipe, LocalizedNumberPipe],
+  imports: [TranslatePipe, DateRangeForm, ErrorNotice, LocalizedDatePipe, LocalizedNumberPipe, ReportJobPanel],
+  providers: REPORT_JOBS_PROVIDERS,
   selector: 'app-energy-reports-view',
   template: `
     <section class="ui-stack" aria-labelledby="rep-title">
       <h2 id="rep-title">{{ 'analytics.reports.title' | translate }}</h2>
-      <app-date-range-form idPrefix="rep" [legend]="'analytics.reports.title' | translate" [disabled]="store.reportState.submitting()"
-        [submitLabel]="(store.reportState.submitting() ? 'analytics.reports.generating' : 'analytics.reports.generate') | translate"
+      <app-date-range-form idPrefix="rep" [legend]="'analytics.reports.title' | translate" [disabled]="jobs.submitting() || store.reportState.submitting()"
+        [submitLabel]="(jobs.submitting() || store.reportState.submitting() ? 'analytics.reports.generating' : 'analytics.reports.generate') | translate"
         (rangeChange)="generate($event)">
         <div class="ui-field">
           <label class="ui-field__label" for="rep-format">{{ 'analytics.reports.format' | translate }}</label>
@@ -28,6 +31,10 @@ import { LocalizedNumberPipe } from '@shared/presentation/pipes/localized-number
           </select>
         </div>
       </app-date-range-form>
+      <app-report-job-panel />
+      @if (lastRange(); as range) {
+        <button class="ui-button ui-button--secondary" type="button" [disabled]="jobs.submitting() || store.reportState.submitting()" (click)="store.generateReport(storeId(), range, format())">{{ 'analytics.reports.generateSync' | translate }}</button>
+      }
       @if (store.reportState.submitting()) {
         <p class="ui-notice" role="status" aria-live="polite">{{ 'analytics.reports.wait' | translate }}</p>
       }
@@ -64,6 +71,8 @@ export class EnergyReportsView {
   readonly storeId = input.required<string>();
   protected readonly store = inject(AnalyticsStore);
   protected readonly format = signal<EnergyReportFormat>('pdf');
+  protected readonly jobs = inject(ReportJobsStore);
+  protected readonly lastRange = signal<DateRange | null>(null);
 
   protected reports(): readonly EnergyReport[] {
     return this.store.generatedReports.key() === this.storeId() ? (this.store.generatedReports.data() ?? []) : [];
@@ -74,7 +83,8 @@ export class EnergyReportsView {
   }
 
   protected generate(range: DateRange): void {
-    this.store.generateReport(this.storeId(), range, this.format());
+    this.lastRange.set(range);
+    this.jobs.queue(this.storeId(), 'ENERGY', range, this.format());
   }
 
   protected download(report: EnergyReport): void {

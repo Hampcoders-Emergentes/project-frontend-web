@@ -14,6 +14,9 @@
 
     @if (error(); as failure) {
       <app-error-notice [error]="failure" [message]="specificErrorKey() ? (specificErrorKey()! | translate) : null" />
+      @if (failure.status === 423 && lockSeconds() > 0) {
+        <p class="ui-notice ui-notice--warning" role="status">{{ 'iam.signIn.errors.lockCountdown' | translate: { seconds: lockSeconds() } }}</p>
+      }
     }
 
     <form class="ui-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>

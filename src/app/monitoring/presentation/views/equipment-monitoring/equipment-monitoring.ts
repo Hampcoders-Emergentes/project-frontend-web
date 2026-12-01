@@ -15,6 +15,7 @@ import { StatusTag } from '@shared/presentation/components/status-tag/status-tag
 import { fromLocalInputValue, toDateTimeLocalValue } from '@shared/presentation/forms/date-input';
 import { LocalizedDatePipe } from '@shared/presentation/pipes/localized-date.pipe';
 import { LocalizedNumberPipe } from '@shared/presentation/pipes/localized-number.pipe';
+import { AnomalyLabelPipe } from '@shared/presentation/pipes/anomaly-label.pipe';
 import { redirectOnStoreNotFound } from '@shared/presentation/routing/store-not-found';
 import { whenChanged } from '@shared/presentation/routing/when-changed';
 
@@ -22,7 +23,7 @@ import { whenChanged } from '@shared/presentation/routing/when-changed';
 @Component({
   imports: [
     ReactiveFormsModule, RouterLink, TranslatePipe, ErrorNotice, Freshness, Icon, StatePanel, StatusTag,
-    ReadingValues, LocalizedDatePipe, LocalizedNumberPipe,
+    ReadingValues, LocalizedDatePipe, LocalizedNumberPipe, AnomalyLabelPipe,
   ],
   selector: 'app-equipment-monitoring-view',
   templateUrl: './equipment-monitoring.html',

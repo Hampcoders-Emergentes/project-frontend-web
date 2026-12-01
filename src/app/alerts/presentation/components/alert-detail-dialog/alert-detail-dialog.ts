@@ -1,54 +1,63 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, inject, input, output } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import type { AppError } from '@shared/application/app-error';
-import { type Alert, nextAlertAction, RESOLUTION_NOTES_MAX_LENGTH } from '@alerts/domain/model/alert';
+import { type Alert, type AlertDeliveries, RESOLUTION_NOTES_MAX_LENGTH } from '@alerts/domain/model/alert';
+import type { Technician } from '@alerts/domain/model/technician';
 import type { AlertEquipmentRef } from '@alerts/application/ports/alert-equipment-directory.port';
 import { SEVERITY_APPEARANCE, STATUS_APPEARANCE } from '@alerts/presentation/components/alert-table/alert-table';
 import { Dialog } from '@shared/presentation/components/dialog/dialog';
 import { ErrorNotice } from '@shared/presentation/components/error-notice/error-notice';
 import { StatusTag } from '@shared/presentation/components/status-tag/status-tag';
 import { LocalizedDatePipe } from '@shared/presentation/pipes/localized-date.pipe';
+import { AnomalyLabelPipe } from '@shared/presentation/pipes/anomaly-label.pipe';
 
 /** Intent to assign a technician. */
 export interface AssignIntent {
   readonly technicianId: string;
-  readonly technicianName: string;
 }
 
 /**
- * Alert detail and the single valid next workflow step (acknowledge -> assign -> resolve). The
- * workflow is linear, so only one action is offered at a time; a `409` means the alert already moved
- * on and the parent reloads it.
+ * Alert detail and actions allowed for any unresolved alert.
  */
 @Component({
-  imports: [ReactiveFormsModule, TranslatePipe, Dialog, ErrorNotice, StatusTag, LocalizedDatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe, Dialog, ErrorNotice, StatusTag, LocalizedDatePipe, AnomalyLabelPipe],
   selector: 'app-alert-detail-dialog',
   templateUrl: './alert-detail-dialog.html',
 })
 export class AlertDetailDialog {
   readonly alert = input.required<Alert>();
   readonly equipment = input<AlertEquipmentRef | null>(null);
+  readonly technicians = input<readonly Technician[]>([]);
+  readonly deliveries = input<AlertDeliveries | null>(null);
   readonly submitting = input(false);
   readonly error = input<AppError | null>(null);
   readonly closed = output<void>();
   readonly acknowledge = output<void>();
   readonly assign = output<AssignIntent>();
   readonly resolve = output<string>();
+  readonly onDutyChange = output<{ workerCode: string; workerName: string }>();
 
   protected readonly notesMax = RESOLUTION_NOTES_MAX_LENGTH;
   protected readonly severityAppearance = SEVERITY_APPEARANCE;
   protected readonly statusAppearance = STATUS_APPEARANCE;
-  protected readonly nextAction = computed(() => nextAlertAction(this.alert().status));
 
   private readonly fb = inject(NonNullableFormBuilder);
   protected readonly assignForm = this.fb.group({
     technicianId: ['', [Validators.required, Validators.pattern(/\S/)]],
-    technicianName: [''],
   });
   protected readonly resolveForm = this.fb.group({
     notes: ['', Validators.maxLength(RESOLUTION_NOTES_MAX_LENGTH)],
   });
+  protected readonly onDutyForm = this.fb.group({ workerCode: ['', [Validators.required, Validators.pattern(/\S/)]],
+    workerName: ['', [Validators.required, Validators.pattern(/\S/)]] });
+
+  protected submitOnDuty(): void {
+    this.onDutyForm.markAllAsTouched();
+    if (this.onDutyForm.invalid) return;
+    const raw = this.onDutyForm.getRawValue();
+    this.onDutyChange.emit({ workerCode: raw.workerCode.trim(), workerName: raw.workerName.trim() });
+  }
 
   protected submitAssign(): void {
     if (this.assignForm.invalid) {

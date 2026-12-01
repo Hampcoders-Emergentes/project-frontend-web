@@ -59,7 +59,7 @@ export class SignUpUseCase {
  *
  * - One refresh at a time per tab (callers share it) and across tabs (exclusive lock); the refresh
  *   token is re-read inside the lock, so a token rotated by another tab is never replayed.
- * - A `4xx` answer is definitive: the persisted session is cleared. Network/server failures keep it.
+ * - Any failed refresh clears the persisted session; a rotated token must never be retried.
  */
 @Injectable({ providedIn: 'root' })
 export class RefreshSessionUseCase {
@@ -85,10 +85,7 @@ export class RefreshSessionUseCase {
       .pipe(
         map((result) => this.establish.execute(result)),
         catchError((error: unknown) => {
-          const status = toAppError(error).status;
-          if (status >= 400 && status < 500) {
-            this.storage.clear();
-          }
+          this.storage.clear();
           return throwError(() => error);
         }),
         finalize(() => (this.inFlight = null)),
@@ -123,7 +120,7 @@ export class RestoreSessionUseCase {
           if (status === 403) {
             return of<RestoreOutcome>({ kind: 'inactive' });
           }
-          return of<RestoreOutcome>(status >= 400 && status < 500 ? { kind: 'anonymous' } : { kind: 'unreachable' });
+          return of<RestoreOutcome>({ kind: 'anonymous' });
         }),
       );
     });
@@ -131,15 +128,19 @@ export class RestoreSessionUseCase {
 }
 
 /**
- * Ends the session on this client. The API has no sign-out endpoint, so the persisted refresh token is
- * discarded locally (it expires server-side).
+ * Revokes the current refresh token on the API and clears local state even if revocation fails.
  */
 @Injectable({ providedIn: 'root' })
 export class SignOutUseCase {
   private readonly storage = inject(SessionStoragePort);
+  private readonly authentication = inject(AuthenticationPort);
 
   execute(): void {
+    const refreshToken = this.storage.load()?.refreshToken;
     this.storage.clear();
+    if (refreshToken !== undefined) {
+      this.authentication.logout(refreshToken).subscribe({ error: () => undefined });
+    }
   }
 }
 

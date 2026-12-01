@@ -1,6 +1,5 @@
 /**
- * The application paging model. Both API envelopes (`PagedResponse` with totals and
- * `HasMorePageResponse` without them) map to it; totals are null when the API does not send them.
+ * The application paging model. The API's totalItems and totalPages map to these fields.
  */
 export interface Page<T> {
   readonly items: readonly T[];

@@ -11,15 +11,15 @@ export const ALERT_SEVERITIES: readonly AlertSeverity[] = ['CRITICAL', 'NON_CRIT
 /** Maximum length of resolution notes. */
 export const RESOLUTION_NOTES_MAX_LENGTH = 1000;
 
-/** A roster worker snapshot (code and name), never an IAM account. */
+/** A worker attribution snapshot (code and name), from a roster entry, account, or manual attribution. */
 export interface Worker {
   readonly workerCode: string;
   readonly workerName: string;
 }
 
 /**
- * One alert. The API creates one alert per reading (no incident grouping), so several alerts can
- * refer to the same equipment and anomaly. `sequence` is the store's change sequence of the alert's
+ * One alert. Repeated live detections can fold into one alert (`repeatCount`), while several alerts can
+ * still refer to the same equipment and anomaly. `sequence` is the store's change sequence of the alert's
  * latest change (`0` for alerts changed before sequencing was deployed).
  */
 export interface Alert {
@@ -44,24 +44,20 @@ export interface Alert {
   readonly resolvedAt: Date | null;
   readonly resolutionNotes: string | null;
   readonly sequence: number;
+  readonly repeatCount: number;
+  readonly lastDetectedAt: Date | null;
+  readonly usesDefaultThresholds: boolean;
+  readonly attachedReports: readonly {
+    readonly category: string;
+    readonly description: string | null;
+    readonly reportedBy: Worker | null;
+    readonly reportedAt: Date;
+  }[];
 }
 
-/** Workflow actions on an alert. */
-export type AlertAction = 'acknowledge' | 'assign' | 'resolve';
-
-const NEXT_ACTION: Readonly<Record<AlertStatus, AlertAction | null>> = {
-  OPEN: 'acknowledge',
-  ACKNOWLEDGED: 'assign',
-  ASSIGNED: 'resolve',
-  RESOLVED: null,
-};
-
-/**
- * The only valid next action of the linear workflow `OPEN -> ACKNOWLEDGED -> ASSIGNED -> RESOLVED`.
- * @param status - The current status.
- */
-export function nextAlertAction(status: AlertStatus): AlertAction | null {
-  return NEXT_ACTION[status];
+export interface AlertDeliveries {
+  readonly noExternalRoute: boolean;
+  readonly channels: readonly { readonly channel: string; readonly status: string; readonly attempts: number }[];
 }
 
 /**
@@ -84,55 +80,44 @@ export interface AlertChanges {
 }
 
 /**
- * Applies a realtime alert. An alert already known is replaced only by a newer sequence; a new open alert
- * is added first and counted. The cursor moves to the highest sequence seen.
+ * Applies a realtime alert. The change-feed cursor is deliberately untouched by pushes.
  * @param active - The current active alerts.
  * @param alert - The received alert.
  */
 export function withReceivedAlert(active: ActiveAlerts, alert: Alert): ActiveAlerts {
-  const latestSequence = Math.max(active.latestSequence, alert.sequence);
   const existing = active.items.find((item) => item.id === alert.id);
-  if (existing !== undefined) {
-    if (existing.sequence >= alert.sequence) {
-      return latestSequence === active.latestSequence ? active : { ...active, latestSequence };
-    }
-    return { ...active, latestSequence, items: active.items.map((item) => (item.id === alert.id ? alert : item)) };
-  }
-  if (alert.status === 'RESOLVED') {
-    return latestSequence === active.latestSequence ? active : { ...active, latestSequence };
-  }
-  const critical = alert.severity === 'CRITICAL';
+  if (existing !== undefined && existing.sequence >= alert.sequence) return active;
+  if (alert.status === 'RESOLVED' && existing === undefined) return active;
+  const items = alert.status === 'RESOLVED'
+    ? active.items.filter((item) => item.id !== alert.id)
+    : existing === undefined
+      ? [alert, ...active.items]
+      : active.items.map((item) => (item.id === alert.id ? alert : item));
+  const oldCritical = existing?.severity === 'CRITICAL' ? 1 : 0;
+  const oldNonCritical = existing !== undefined && existing.severity !== 'CRITICAL' ? 1 : 0;
+  const newCritical = alert.status !== 'RESOLVED' && alert.severity === 'CRITICAL' ? 1 : 0;
+  const newNonCritical = alert.status !== 'RESOLVED' && alert.severity !== 'CRITICAL' ? 1 : 0;
   return {
-    ...active,
-    latestSequence,
-    openCritical: active.openCritical + (critical ? 1 : 0),
-    openNonCritical: active.openNonCritical + (critical ? 0 : 1),
-    hasCriticalLeakage: active.hasCriticalLeakage || alert.isCriticalLeakage,
-    items: [alert, ...active.items],
+    ...active, items,
+    openCritical: Math.max(0, active.openCritical - oldCritical + newCritical),
+    openNonCritical: Math.max(0, active.openNonCritical - oldNonCritical + newNonCritical),
+    // A server-side list limit may hide another critical leakage alert. A full read reconciles this flag.
+    hasCriticalLeakage: active.hasCriticalLeakage || items.some((item) => item.isCriticalLeakage),
   };
 }
 
 /**
  * Merges a page of changes into the active list by alert id. A change is applied only when its sequence
- * is newer than the copy held; a resolved alert leaves the list. The counters are not recomputed from a
- * delta (the API's counter definition is not part of the change feed), so they keep their last full value.
+ * is newer than the copy held; a resolved alert leaves the list. Counters follow the merged active items.
  * @param active - The current active alerts.
  * @param changes - One page of changes.
  */
 export function mergeAlertChanges(active: ActiveAlerts, changes: AlertChanges): ActiveAlerts {
-  let items: readonly Alert[] = active.items;
+  let merged = active;
   for (const change of changes.items) {
-    const existing = items.find((item) => item.id === change.id);
-    if (existing !== undefined && existing.sequence >= change.sequence) {
-      continue;
-    }
-    if (change.status === 'RESOLVED') {
-      items = items.filter((item) => item.id !== change.id);
-    } else {
-      items = existing === undefined ? [change, ...items] : items.map((item) => (item.id === change.id ? change : item));
-    }
+    merged = withReceivedAlert(merged, change);
   }
-  return { ...active, items, latestSequence: Math.max(active.latestSequence, changes.latestSequence) };
+  return { ...merged, latestSequence: Math.max(merged.latestSequence, changes.latestSequence) };
 }
 
 /** Filters of the alert history; dates filter `createdAt` (`[from, to)`, both or neither). */

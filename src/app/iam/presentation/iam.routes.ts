@@ -35,6 +35,15 @@ export const IamPublicRoutes: Routes = [
 export const IamAccountRoutes: Routes = [
   {
     path: '',
+    pathMatch: 'full',
+    redirectTo: 'profile',
+  },
+  {
+    path: 'profile',
+    loadComponent: () => import('./views/manager-profile/manager-profile').then((m) => m.ManagerProfileView),
+  },
+  {
+    path: 'password',
     loadComponent: () =>
       import('./views/change-password/change-password').then((m) => m.ChangePasswordView),
   },

@@ -17,6 +17,8 @@ export interface AppError {
   readonly traceId: string | null;
   readonly fields?: Readonly<Record<string, readonly string[]>>;
   readonly retryAfterSeconds: number | null;
+  readonly lockedUntilUtc?: string | null;
+  readonly alternatives?: readonly { readonly id: string; readonly fullName: string }[];
   readonly raw: unknown;
 }
 
@@ -33,6 +35,8 @@ export class AppErrorException extends Error implements AppError {
     readonly fields?: Readonly<Record<string, readonly string[]>>,
     readonly code: string | null = null,
     readonly retryAfterSeconds: number | null = null,
+    readonly lockedUntilUtc: string | null = null,
+    readonly alternatives?: readonly { readonly id: string; readonly fullName: string }[],
   ) {
     super(`HTTP ${status}: ${title}`);
   }
@@ -58,6 +62,8 @@ export type AppErrorKind =
   | 'conflict'
   | 'businessRule'
   | 'rateLimited'
+  | 'locked'
+  | 'payloadTooLarge'
   | 'server'
   | 'network';
 
@@ -79,10 +85,14 @@ export function errorKindOf(error: AppError): AppErrorKind {
       return 'notFound';
     case 409:
       return 'conflict';
+    case 413:
+      return 'payloadTooLarge';
     case 422:
       return 'businessRule';
     case 429:
       return 'rateLimited';
+    case 423:
+      return 'locked';
     default:
       return error.status >= 500 ? 'server' : 'validation';
   }

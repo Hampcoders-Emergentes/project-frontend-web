@@ -1,4 +1,4 @@
-<app-dialog [heading]="'alerts.anomaly.' + alert().anomalyType | translate" (closed)="closed.emit()">
+<app-dialog [heading]="alert().anomalyType | anomalyLabel" (closed)="closed.emit()">
   <div class="ui-actions">
     <app-status-tag [label]="'alerts.severity.' + alert().severity | translate" [appearance]="severityAppearance[alert().severity]" />
     <app-status-tag [label]="'alerts.status.' + alert().status | translate" [appearance]="statusAppearance[alert().status]" />
@@ -6,6 +6,7 @@
   @if (alert().isCriticalLeakage) {
     <p class="ui-notice ui-notice--warning ui-flush">{{ 'alerts.criticalLeakageNote' | translate }}</p>
   }
+  @if (alert().usesDefaultThresholds) { <p class="ui-notice ui-notice--warning">{{ 'alerts.defaultThresholds' | translate }}</p> }
   <dl class="ui-dl">
     <dt>{{ 'alerts.fields.equipment' | translate }}</dt>
     <dd>{{ equipment()?.equipmentName ?? ('alerts.unknownEquipment' | translate) }}{{ equipment() ? ' · ' + equipment()!.areaName : '' }}</dd>
@@ -17,6 +18,10 @@
     <dd>{{ alert().capturedAt | localizedDate: 'dateTime' }}</dd>
     <dt>{{ 'alerts.fields.onDuty' | translate }}</dt>
     <dd>{{ alert().onDutyWorker ? alert().onDutyWorker!.workerName + ' (' + alert().onDutyWorker!.workerCode + ')' : ('alerts.noOnDuty' | translate) }}</dd>
+    @if (alert().repeatCount > 0) {
+      <dt>{{ 'alerts.repeatCount' | translate }}</dt>
+      <dd>{{ alert().repeatCount }} @if (alert().lastDetectedAt; as last) { · {{ last | localizedDate: 'dateTime' }} }</dd>
+    }
     @if (alert().reportedBy; as reporter) {
       <dt>{{ 'alerts.fields.reportedBy' | translate }}</dt>
       <dd>{{ reporter.workerName }} ({{ reporter.workerCode }})</dd>
@@ -40,42 +45,85 @@
       <dd>{{ alert().resolutionNotes ?? '—' }}</dd>
     }
   </dl>
-
-  @if (error(); as failure) {
-    <app-error-notice [error]="failure" [message]="failure.status === 409 ? ('alerts.errors.conflict' | translate) : null" />
+  @if (alert().attachedReports.length > 0) {
+    <section class="ui-stack">
+      <h3>{{ 'alerts.attachedReports' | translate }}</h3>
+      <ul class="ui-list">
+        @for (report of alert().attachedReports; track $index) {
+          <li>{{ 'alerts.category.' + report.category | translate }} · {{ report.reportedAt | localizedDate: 'dateTime' }}
+            @if (report.description) { <p>{{ report.description }}</p> }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+  @if (alert().status === 'ACKNOWLEDGED') { <p class="ui-notice" role="status">{{ 'alerts.acknowledgedHint' | translate }}</p> }
+  @if (deliveries(); as deliveries) {
+    <section class="ui-stack">
+      <h3>{{ 'alerts.deliveries.title' | translate }}</h3>
+      @if (deliveries.noExternalRoute) { <p class="ui-notice ui-notice--warning">{{ 'alerts.deliveries.noExternalRoute' | translate }}</p> }
+      <ul class="ui-list">
+        @for (delivery of deliveries.channels; track $index) {
+          <li>{{ delivery.channel }}: {{ 'alerts.deliveries.status.' + delivery.status | translate }}</li>
+        }
+      </ul>
+    </section>
   }
 
-  @switch (nextAction()) {
-    @case ('acknowledge') {
+  @if (error(); as failure) {
+    <app-error-notice [error]="failure" [message]="failure.status === 409 && failure.code !== 'TECHNICIAN_UNAVAILABLE' ? ('alerts.errors.conflict' | translate) : null" />
+    @if (failure.code === 'TECHNICIAN_UNAVAILABLE' && failure.alternatives?.length) {
+      <div class="ui-stack"><p>{{ 'alerts.technicians.alternatives' | translate }}</p>
+        <div class="ui-actions">
+          @for (alternative of failure.alternatives; track alternative.id) {
+            <button class="ui-button ui-button--secondary ui-button--small" type="button" (click)="assignForm.controls.technicianId.setValue(alternative.id)">{{ alternative.fullName }}</button>
+          }
+        </div>
+      </div>
+    }
+  }
+
+  <form class="ui-form" [formGroup]="onDutyForm" (ngSubmit)="submitOnDuty()" novalidate>
+    <h3>{{ 'alerts.onDuty.title' | translate }}</h3>
+    <p class="ui-field__hint">{{ 'alerts.onDuty.hint' | translate }}</p>
+    <div class="ui-form-grid">
+      <div class="ui-field"><label class="ui-field__label" for="on-duty-code">{{ 'alerts.onDuty.code' | translate }}</label>
+        <input class="ui-input" id="on-duty-code" formControlName="workerCode" /></div>
+      <div class="ui-field"><label class="ui-field__label" for="on-duty-name">{{ 'alerts.onDuty.name' | translate }}</label>
+        <input class="ui-input" id="on-duty-name" formControlName="workerName" /></div>
+    </div>
+    @if (onDutyForm.invalid && onDutyForm.touched) { <p class="ui-field__error">{{ 'shared.validation.required' | translate }}</p> }
+    <button class="ui-button ui-button--secondary" type="submit" [disabled]="submitting()">{{ 'alerts.onDuty.save' | translate }}</button>
+  </form>
+
+  @if (alert().status === 'OPEN') {
       <button class="ui-button" type="button" [disabled]="submitting() || !equipment()" (click)="acknowledge.emit()">
         {{ (submitting() ? 'shared.actions.saving' : 'alerts.actions.acknowledge') | translate }}
       </button>
       @if (!equipment()) {
         <p class="ui-field__hint">{{ 'alerts.equipmentUnresolved' | translate }}</p>
       }
-    }
-    @case ('assign') {
+  }
+  @if (alert().status !== 'RESOLVED') {
       <form class="ui-form" [formGroup]="assignForm" (ngSubmit)="submitAssign()" novalidate>
         <h3>{{ 'alerts.actions.assign' | translate }}</h3>
         <div class="ui-form-grid">
           <div class="ui-field">
             <label class="ui-field__label" for="assign-id">{{ 'alerts.fields.technicianId' | translate }}</label>
-            <input class="ui-input" id="assign-id" formControlName="technicianId"
-              [attr.aria-invalid]="(assignForm.controls.technicianId.invalid && assignForm.controls.technicianId.touched) || null" />
+            <select class="ui-input" id="assign-id" formControlName="technicianId"
+              [attr.aria-invalid]="(assignForm.controls.technicianId.invalid && assignForm.controls.technicianId.touched) || null">
+              <option value="">{{ 'alerts.chooseTechnician' | translate }}</option>
+              @for (technician of technicians(); track technician.id) {
+                @if (technician.isAvailable) { <option [value]="technician.id">{{ technician.fullName }}</option> }
+              }
+            </select>
             @if (assignForm.controls.technicianId.invalid && assignForm.controls.technicianId.touched) {
               <p class="ui-field__error">{{ 'shared.validation.required' | translate }}</p>
             }
           </div>
-          <div class="ui-field">
-            <label class="ui-field__label" for="assign-name">{{ 'alerts.fields.technicianName' | translate }}</label>
-            <input class="ui-input" id="assign-name" formControlName="technicianName" />
-            <p class="ui-field__hint">{{ 'shared.validation.optional' | translate }}</p>
-          </div>
         </div>
         <div><button class="ui-button" type="submit" [disabled]="submitting()">{{ (submitting() ? 'shared.actions.saving' : 'alerts.actions.assign') | translate }}</button></div>
       </form>
-    }
-    @case ('resolve') {
       <form class="ui-form" [formGroup]="resolveForm" (ngSubmit)="submitResolve()" novalidate>
         <div class="ui-field">
           <label class="ui-field__label" for="resolve-notes">{{ 'alerts.fields.notes' | translate }}</label>
@@ -85,10 +133,8 @@
         </div>
         <div><button class="ui-button" type="submit" [disabled]="submitting()">{{ (submitting() ? 'shared.actions.saving' : 'alerts.actions.resolve') | translate }}</button></div>
       </form>
-    }
-    @default {
+  } @else {
       <p class="text-meta ui-flush">{{ 'alerts.closedWorkflow' | translate }}</p>
-    }
   }
 
   <button dialogActions class="ui-button ui-button--secondary" type="button" (click)="closed.emit()">{{ 'shared.actions.close' | translate }}</button>

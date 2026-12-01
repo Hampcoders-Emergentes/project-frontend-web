@@ -144,7 +144,7 @@ Rules:
 - Do not hardcode base URLs in components, stores, use cases, or templates.
 - Treat ids as opaque strings; never parse prefixes or numeric values.
 - Send dates with explicit offsets and enforce the API's half-open, 31-day maximum ranges at the adapter boundary.
-- Map both pagination envelopes (`PagedResponse`, `HasMorePageResponse`) to the application's paging model.
+- Map the unified `PagedResponse` (`totalItems`, `totalPages`) to the application's paging model.
 - Handle `X-Refreshed-Token` in the shared auth interceptor.
 - Register context dependencies through `provide<Context>()` functions when that is the established project pattern.
 - Infrastructure must not depend on presentation components, templates, or routes.

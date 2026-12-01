@@ -103,6 +103,8 @@
                 <a class="ui-button ui-button--secondary ui-button--small" [routerLink]="['/stores', store.id, 'setup', 'areas']">
                   {{ 'stores.directory.configure' | translate }}<span class="sr-only"> {{ store.name }}</span>
                 </a>
+                <button class="ui-button ui-button--ghost ui-button--small" type="button" (click)="edit(store)">{{ 'stores.manage.edit' | translate }}<span class="sr-only"> {{ store.name }}</span></button>
+                <button class="ui-button ui-button--ghost ui-button--small" type="button" (click)="removing.set(store)">{{ 'shared.actions.remove' | translate }}<span class="sr-only"> {{ store.name }}</span></button>
               </div>
             </li>
           }
@@ -110,6 +112,23 @@
       }
     </section>
   </div>
+}
+
+@if (directory.manageState.error(); as failure) { <app-error-notice [error]="failure" /> }
+@if (editing(); as store) {
+  <app-dialog [heading]="'stores.manage.editStore' | translate" (closed)="editing.set(null)">
+    <form class="ui-form" [formGroup]="manageForm" (ngSubmit)="saveEdit(store)">
+      <label class="ui-field__label" for="manage-name">{{ 'stores.fields.name' | translate }}</label><input class="ui-input" id="manage-name" formControlName="name" />
+      <label class="ui-field__label" for="manage-address">{{ 'stores.fields.address' | translate }}</label><input class="ui-input" id="manage-address" formControlName="address" />
+      <button class="ui-button" type="submit" [disabled]="directory.manageState.submitting()">{{ 'shared.actions.save' | translate }}</button>
+    </form>
+  </app-dialog>
+}
+@if (removing(); as store) {
+  <app-dialog [heading]="'stores.manage.deleteStore' | translate" [description]="'stores.manage.deleteStoreHint' | translate" (closed)="removing.set(null)">
+    <button dialogActions class="ui-button ui-button--secondary" type="button" (click)="removing.set(null)">{{ 'shared.actions.cancel' | translate }}</button>
+    <button dialogActions class="ui-button" type="button" [disabled]="directory.manageState.submitting()" (click)="directory.deleteStore(store.id, () => removing.set(null))">{{ 'shared.actions.remove' | translate }}</button>
+  </app-dialog>
 }
 
 <ng-template #createForm>

@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { map, type Observable, tap } from 'rxjs';
 import { AsyncResource, MutationState } from '@shared/application/async-resource';
 import { RealtimeConnectionPort, type RealtimeStatus } from '@shared/application/realtime-connection.port';
+import { StoreChannelPort, StoreDirectoryPort } from '@stores/application/ports/stores-ports';
 import { bootstrapFor, type Store, type StoreBootstrap } from '@stores/domain/model/store-hierarchy';
 import {
   CreateStoreUseCase,
@@ -23,9 +24,12 @@ export class StoreDirectoryStore {
   private readonly getStoreUseCase = inject(GetStoreUseCase);
   private readonly createStoreUseCase = inject(CreateStoreUseCase);
   private readonly switchChannelUseCase = inject(SwitchStoreChannelUseCase);
+  private readonly port = inject(StoreDirectoryPort);
+  private readonly channel = inject(StoreChannelPort);
 
   readonly stores = new AsyncResource<readonly Store[]>();
   readonly createState = new MutationState();
+  readonly manageState = new MutationState();
   private readonly activeStoreSignal = signal<Store | null>(null);
   private bootstrapDone = false;
 
@@ -79,5 +83,24 @@ export class StoreDirectoryStore {
 
   submitCreateStore(name: string, address: string, onCreated: (store: Store) => void): void {
     this.createState.run(this.createStore(name, address), onCreated);
+  }
+
+  updateStore(storeId: string, name: string, address: string, done: () => void): void {
+    this.manageState.run(this.port.updateStore(storeId, name, address), (store) => {
+      this.stores.patch((items) => items.map((item) => item.id === storeId ? store : item));
+      if (this.activeStoreSignal()?.id === storeId) this.activeStoreSignal.set(store);
+      done();
+    });
+  }
+
+  deleteStore(storeId: string, done: () => void): void {
+    this.manageState.run(this.port.deleteStore(storeId), () => {
+      this.stores.patch((items) => items.filter((item) => item.id !== storeId));
+      if (this.activeStoreSignal()?.id === storeId) {
+        this.activeStoreSignal.set(null);
+        this.channel.leave(storeId).subscribe({ error: () => undefined });
+      }
+      done();
+    });
   }
 }

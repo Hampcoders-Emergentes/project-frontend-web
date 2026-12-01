@@ -4,6 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import type { AppError } from '@shared/application/app-error';
 import {
   type ElectricalThresholds,
+  type ThresholdValues,
   THRESHOLD_FIELDS,
   type ThresholdField,
   thresholdProblem,
@@ -19,8 +20,7 @@ function thresholdValidator(field: ThresholdField) {
 }
 
 /**
- * The eight electrical thresholds of an equipment (US18). The API defines no temperature threshold,
- * so none is offered. All values are sent together (full-body `PUT`, last write wins).
+ * Electrical and temperature thresholds; response-only default metadata stays out of PUT bodies.
  */
 @Component({
   imports: [ReactiveFormsModule, TranslatePipe, ErrorNotice],
@@ -29,7 +29,7 @@ function thresholdValidator(field: ThresholdField) {
     <section class="ui-card ui-stack" aria-labelledby="thresholds-title">
       <div>
         <h2 id="thresholds-title">{{ 'stores.thresholds.title' | translate }}</h2>
-        <p class="ui-field__hint">{{ 'stores.thresholds.noTemperature' | translate }}</p>
+        @if (thresholds()?.isDefault) { <p class="ui-notice ui-notice--warning">{{ 'stores.thresholds.defaultWarning' | translate }}</p> }
       </div>
       @if (error(); as failure) {
         <app-error-notice [error]="failure" />
@@ -55,6 +55,7 @@ function thresholdValidator(field: ThresholdField) {
             </div>
           }
         </div>
+        @if (temperatureOrderInvalid()) { <p class="ui-field__error">{{ 'stores.thresholds.temperatureOrder' | translate }}</p> }
         <div class="ui-actions">
           <button class="ui-button" type="submit" [disabled]="submitting()">
             {{ (submitting() ? 'shared.actions.saving' : 'shared.actions.save') | translate }}
@@ -69,7 +70,7 @@ export class EquipmentThresholdForm {
   readonly submitting = input(false);
   readonly error = input<AppError | null>(null);
   readonly saved = input(false);
-  readonly save = output<ElectricalThresholds>();
+  readonly save = output<ThresholdValues>();
 
   protected readonly fields = THRESHOLD_FIELDS;
   private readonly fb = inject(NonNullableFormBuilder);
@@ -86,6 +87,8 @@ export class EquipmentThresholdForm {
     disconnectionThresholdMin: this.control('disconnectionThresholdMin'),
     normalLimitAmps: this.control('normalLimitAmps'),
     alertLimitAmps: this.control('alertLimitAmps'),
+    warningTemperatureCelsius: this.control('warningTemperatureCelsius'),
+    maxTemperatureCelsius: this.control('maxTemperatureCelsius'),
   });
 
   constructor() {
@@ -109,13 +112,15 @@ export class EquipmentThresholdForm {
       return 'stores.thresholds.serverRejected';
     }
     if (control.hasError('range')) {
-      return field === 'minPowerFactor' ? 'stores.thresholds.powerFactorRange' : 'stores.thresholds.nonNegative';
+      return field === 'minPowerFactor' ? 'stores.thresholds.powerFactorRange'
+        : field === 'warningTemperatureCelsius' || field === 'maxTemperatureCelsius'
+          ? 'stores.thresholds.temperatureRange' : 'stores.thresholds.nonNegative';
     }
     return 'shared.validation.required';
   }
 
   protected submit(): void {
-    if (this.form.invalid) {
+    if (this.form.invalid || this.temperatureOrderInvalid()) {
       this.form.markAllAsTouched();
       return;
     }
@@ -129,6 +134,14 @@ export class EquipmentThresholdForm {
       disconnectionThresholdMin: Number(raw.disconnectionThresholdMin),
       normalLimitAmps: Number(raw.normalLimitAmps),
       alertLimitAmps: Number(raw.alertLimitAmps),
+      warningTemperatureCelsius: Number(raw.warningTemperatureCelsius),
+      maxTemperatureCelsius: Number(raw.maxTemperatureCelsius),
     });
+  }
+
+  protected temperatureOrderInvalid(): boolean {
+    const warning = this.form.controls.warningTemperatureCelsius.value;
+    const maximum = this.form.controls.maxTemperatureCelsius.value;
+    return warning !== null && maximum !== null && maximum <= warning;
   }
 }

@@ -65,6 +65,10 @@ export class IamApi implements AuthenticationPort {
       .pipe(map(toResult));
   }
 
+  logout(refreshToken: string): Observable<void> {
+    return this.api.post<void>('/auth/logout', { refreshToken }, { anonymous: true });
+  }
+
   requestPasswordReset(email: string): Observable<void> {
     return this.api
       .post<MessageResponse>('/auth/forgot-password', { email }, { anonymous: true })

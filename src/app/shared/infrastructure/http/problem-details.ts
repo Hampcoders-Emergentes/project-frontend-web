@@ -10,6 +10,14 @@ function readString(record: Record<string, unknown>, key: string): string | null
   return typeof value === 'string' ? value : null;
 }
 
+function readAlternatives(record: Record<string, unknown>): { id: string; fullName: string }[] | undefined {
+  const value = record['alternatives'];
+  if (!Array.isArray(value)) return undefined;
+  return value.filter((item): item is Record<string, unknown> => isRecord(item))
+    .filter((item) => typeof item['id'] === 'string' && typeof item['fullName'] === 'string')
+    .map((item) => ({ id: item['id'] as string, fullName: item['fullName'] as string }));
+}
+
 function readFields(record: Record<string, unknown>): Record<string, string[]> | undefined {
   const errors = record['errors'];
   if (!isRecord(errors)) {
@@ -71,6 +79,8 @@ export function normalizeHttpError(error: unknown): AppErrorException {
     readFields(body),
     readString(body, 'errorCode'),
     readRetryAfter(error, body),
+    readString(body, 'lockedUntilUtc'),
+    readAlternatives(body),
   );
 }
 

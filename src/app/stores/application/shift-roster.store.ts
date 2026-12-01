@@ -3,8 +3,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { merge } from 'rxjs';
 import { AsyncResource, MutationState } from '@shared/application/async-resource';
 import type { Page } from '@shared/application/page';
-import type { OnDutyStaff, ShiftAssignment, ShiftDraft, ShiftHandoverNotice } from '@stores/domain/model/shift-roster';
-import { StoreChannelPort } from '@stores/application/ports/stores-ports';
+import type { OnDutyStaff, ShiftAssignment, ShiftDraft, ShiftHandover, ShiftHandoverNotice } from '@stores/domain/model/shift-roster';
+import { ShiftRosterPort, StoreChannelPort } from '@stores/application/ports/stores-ports';
 import {
   GetOnDutyStaffUseCase,
   ListShiftAssignmentsUseCase,
@@ -26,9 +26,11 @@ export class ShiftRosterStore {
   private readonly scheduleUseCase = inject(ScheduleShiftUseCase);
   private readonly removeUseCase = inject(RemoveShiftUseCase);
   private readonly onDutyUseCase = inject(GetOnDutyStaffUseCase);
+  private readonly port = inject(ShiftRosterPort);
 
   readonly assignments = new AsyncResource<Page<ShiftAssignment>>();
   readonly onDuty = new AsyncResource<OnDutyStaff>();
+  readonly handovers = new AsyncResource<Page<ShiftHandover>>();
   readonly scheduleState = new MutationState();
   readonly removeState = new MutationState();
   private readonly handoverSignal = signal<ShiftHandoverNotice | null>(null);
@@ -45,6 +47,7 @@ export class ShiftRosterStore {
         if (this.storeId !== null) {
           this.handoverSignal.set({ receivedAt: new Date() });
           this.loadOnDuty(this.storeId);
+          this.loadHandovers(this.storeId, 1);
         }
       });
   }
@@ -52,6 +55,10 @@ export class ShiftRosterStore {
   loadOnDuty(storeId: string): void {
     this.storeId = storeId;
     this.onDuty.load(storeId, this.onDutyUseCase.execute(storeId));
+  }
+
+  loadHandovers(storeId: string, page: number): void {
+    this.handovers.load(`${storeId}|${page}`, this.port.listHandovers(storeId, page));
   }
 
   loadAssignments(storeId: string, window: RosterWindow): void {

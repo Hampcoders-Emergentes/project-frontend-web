@@ -37,6 +37,12 @@ export class SignInView {
 
   protected readonly error = this.store.signInState.error;
   private readonly now = signal(Date.now());
+  protected readonly showPassword = signal(false);
+  /** The remaining lockout as m:ss. */
+  protected readonly lockClock = computed(() => {
+    const total = this.lockSeconds();
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+  });
   protected readonly lockSeconds = computed(() => {
     const until = this.error()?.lockedUntilUtc;
     if (!until) return 0;

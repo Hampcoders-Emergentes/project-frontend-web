@@ -7,12 +7,16 @@
   </header>
 
   @if (store.channels.error(); as failure) { <app-error-notice [error]="failure" [retryable]="true" (retry)="store.load(storeId())" /> }
-  @if (store.channels.data(); as channels) {
-    @for (channel of channels; track channel.channel) {
-      @if (channel.deliveryMode === 'LOG_ONLY') {
-        <p class="ui-notice ui-notice--warning" role="status">{{ 'notifications.channels.' + channel.channel | translate }}: {{ 'notifications.logOnly' | translate }}</p>
-      }
-    }
+  @if (logOnly().length > 0) {
+    <div class="ui-notice ui-notice--warning" role="status">
+      <app-icon class="ui-notice__icon" name="alert-triangle" />
+      <div class="ui-notice__body">
+        <p class="ui-notice__text"><strong>{{ 'notifications.logOnlyTitle' | translate }}</strong>
+          @for (channel of logOnly(); track channel; let last = $last) { {{ 'notifications.channels.' + channel | translate }}{{ last ? '' : ', ' }} }
+        </p>
+        <p class="ui-notice__text">{{ 'notifications.logOnly' | translate }}</p>
+      </div>
+    </div>
   }
 
   @if (store.preferences.initialLoading()) {
@@ -38,7 +42,9 @@
             <div class="ui-field">
               <label class="ui-field__label" [for]="'nr-channel-' + i">{{ 'notifications.fields.channel' | translate }}</label>
               <select class="ui-input" [id]="'nr-channel-' + i" formControlName="channel">
-                @for (channel of channels; track channel) { <option [value]="channel">{{ 'notifications.channels.' + channel | translate }}</option> }
+                @for (channel of channels; track channel) {
+                  <option [value]="channel">{{ 'notifications.channels.' + channel | translate }}{{ logOnly().includes(channel) ? ' — ' + ('notifications.notConfigured' | translate) : '' }}</option>
+                }
               </select>
             </div>
             @if (needsDestination(group.controls.channel.value)) {
@@ -82,6 +88,7 @@
           {{ 'notifications.addRoute' | translate }}
         </button>
         <span class="text-meta">{{ 'notifications.count' | translate: { count: routes.length, max: maxRoutes } }}</span>
+        @if (routes.dirty) { <span class="text-meta" role="status">{{ 'notifications.unsaved' | translate }}</span> }
         <button class="ui-button" type="submit" [disabled]="store.saveState.submitting()">
           {{ (store.saveState.submitting() ? 'shared.actions.saving' : 'shared.actions.save') | translate }}
         </button>

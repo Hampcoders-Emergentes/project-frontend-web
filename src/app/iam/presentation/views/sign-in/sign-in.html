@@ -15,7 +15,7 @@
     @if (error(); as failure) {
       <app-error-notice [error]="failure" [message]="specificErrorKey() ? (specificErrorKey()! | translate) : null" />
       @if (failure.status === 423 && lockSeconds() > 0) {
-        <p class="ui-notice ui-notice--warning" role="status">{{ 'iam.signIn.errors.lockCountdown' | translate: { seconds: lockSeconds() } }}</p>
+        <p class="ui-notice ui-notice--warning" role="status">{{ 'iam.signIn.errors.lockCountdownClock' | translate: { time: lockClock() } }}</p>
       }
     }
 
@@ -43,12 +43,16 @@
         <input
           class="ui-input"
           id="sign-in-password"
-          type="password"
+          [type]="showPassword() ? 'text' : 'password'"
           formControlName="password"
           autocomplete="current-password"
           [attr.aria-invalid]="invalid('password') || null"
           [attr.aria-describedby]="invalid('password') ? 'sign-in-password-error' : null"
         />
+        <label class="ui-check">
+          <input type="checkbox" [checked]="showPassword()" (change)="showPassword.set(!showPassword())" />
+          {{ 'iam.fields.showPassword' | translate }}
+        </label>
         @if (invalid('password')) {
           <p class="ui-field__error" id="sign-in-password-error">{{ 'iam.validation.required' | translate }}</p>
         }

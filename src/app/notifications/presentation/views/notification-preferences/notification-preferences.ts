@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { type FormControl, type FormGroup, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { NotificationPreferencesStore } from '@notifications/application/notification-preferences.store';
@@ -15,6 +15,7 @@ import {
   URGENCY_LEVELS,
 } from '@notifications/domain/model/notification-route';
 import { ErrorNotice } from '@shared/presentation/components/error-notice/error-notice';
+import { Icon } from '@shared/presentation/components/icon/icon';
 import { StatePanel } from '@shared/presentation/components/state-panel/state-panel';
 import { LocalizedDatePipe } from '@shared/presentation/pipes/localized-date.pipe';
 import { redirectOnStoreNotFound } from '@shared/presentation/routing/store-not-found';
@@ -36,7 +37,7 @@ type RouteGroup = FormGroup<{
  * promised for those channels.
  */
 @Component({
-  imports: [ReactiveFormsModule, TranslatePipe, ErrorNotice, StatePanel, LocalizedDatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe, ErrorNotice, StatePanel, LocalizedDatePipe, Icon],
   selector: 'app-notification-preferences-view',
   templateUrl: './notification-preferences.html',
 })
@@ -49,6 +50,10 @@ export class NotificationPreferencesView {
   protected readonly dependsOnConfiguration = deliveryDependsOnConfiguration;
   protected readonly needsDestination = requiresDestination;
   protected readonly submitted = signal(false);
+  /** Channels that this deployment only logs: routes to them never reach anyone. */
+  protected readonly logOnly = computed(() =>
+    (this.store.channels.data() ?? []).filter((channel) => channel.deliveryMode === 'LOG_ONLY').map((channel) => channel.channel),
+  );
   private readonly fb = inject(NonNullableFormBuilder);
   protected readonly routes = this.fb.array<RouteGroup>([]);
 

@@ -5,6 +5,7 @@ import { dateRangeProblem } from '@shared/domain/date-range';
 import { AuditLogStore } from '@audit/application/audit-log.store';
 import { type AuditFilter, isFailedAuditEntry } from '@audit/domain/model/audit-entry';
 import { ErrorNotice } from '@shared/presentation/components/error-notice/error-notice';
+import { Pagination } from '@shared/presentation/components/pagination/pagination';
 import { StatePanel } from '@shared/presentation/components/state-panel/state-panel';
 import { fromLocalInputValue } from '@shared/presentation/forms/date-input';
 import { LocalizedDatePipe } from '@shared/presentation/pipes/localized-date.pipe';
@@ -16,8 +17,9 @@ const blankToNull = (value: string): string | null => (value.trim() === '' ? nul
 
 /** Store operational audit log with filters (US41). */
 @Component({
-  imports: [ReactiveFormsModule, TranslatePipe, ErrorNotice, StatePanel, LocalizedDatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe, ErrorNotice, StatePanel, LocalizedDatePipe, Pagination],
   selector: 'app-audit-log-view',
+  styles: '.audit__time { white-space: nowrap; font-weight: inherit; }',
   template: `
     <div class="ui-stack">
       <header class="ui-page-header">
@@ -68,28 +70,34 @@ const blankToNull = (value: string): string | null => (value.trim() === '' ? nul
           <div class="ui-table-wrap" role="region" tabindex="0" [attr.aria-label]="'audit.title' | translate">
             <table class="ui-table">
               <thead><tr>
-                <th scope="col">{{ 'audit.fields.timestamp' | translate }}</th><th scope="col">{{ 'audit.fields.eventType' | translate }}</th>
-                <th scope="col">{{ 'audit.fields.summary' | translate }}</th><th scope="col">{{ 'audit.fields.actor' | translate }}</th>
-                <th scope="col">{{ 'audit.fields.target' | translate }}</th><th scope="col">{{ 'audit.fields.channel' | translate }}</th><th scope="col">{{ 'audit.fields.status' | translate }}</th>
+                <th scope="col">{{ 'audit.fields.timestamp' | translate }}</th>
+                <th scope="col">{{ 'audit.fields.summary' | translate }}</th>
+                <th scope="col">{{ 'audit.fields.actor' | translate }}</th>
+                <th scope="col">{{ 'audit.fields.status' | translate }}</th>
               </tr></thead>
               <tbody>
                 @for (e of result.items; track e.id) {
                   <tr>
-                    <th scope="row">{{ e.timestamp | localizedDate: 'dateTime' }}</th>
-                    <td>{{ e.eventType }}</td><td>{{ e.summary }}</td>
-                    <td>{{ e.actorName ?? '—' }} @if (e.actorRole) { <span class="text-meta">({{ e.actorRole }})</span> }</td>
-                    <td>{{ e.targetName ?? e.targetType ?? '—' }}</td><td>{{ e.clientChannel ?? '—' }}</td>
-                    <td><span class="ui-tag" [class.ui-tag--warning]="failed(e)" [class.ui-tag--success]="!failed(e)">{{ 'audit.statuses.' + e.status | translate }}</span></td>
+                    <th scope="row" class="audit__time">
+                      <time [attr.datetime]="e.timestamp.toISOString()">{{ e.timestamp | localizedDate: 'dateTime' }}</time>
+                    </th>
+                    <td>
+                      {{ e.summary }}
+                      <br /><span class="text-meta">{{ e.eventType }}@if (e.targetName ?? e.targetType; as target) { · {{ target }} }</span>
+                    </td>
+                    <td>
+                      {{ e.actorName ?? '—' }}
+                      @if (e.actorRole || e.clientChannel) {
+                        <br /><span class="text-meta">{{ e.actorRole }}@if (e.actorRole && e.clientChannel) { · }{{ e.clientChannel }}</span>
+                      }
+                    </td>
+                    <td><span class="ui-tag" [class.ui-tag--critical]="failed(e)" [class.ui-tag--success]="!failed(e)">{{ 'audit.statuses.' + e.status | translate }}</span></td>
                   </tr>
                 }
               </tbody>
             </table>
           </div>
-          <div class="ui-actions ui-actions--end">
-            <button class="ui-button ui-button--secondary ui-button--small" type="button" [disabled]="page() === 1" (click)="changePage(-1)">{{ 'shared.pagination.previous' | translate }}</button>
-            <span class="text-meta">{{ 'shared.pagination.page' | translate: { page: page() } }}</span>
-            <button class="ui-button ui-button--secondary ui-button--small" type="button" [disabled]="!result.hasMore" (click)="changePage(1)">{{ 'shared.pagination.next' | translate }}</button>
-          </div>
+<app-pagination [page]="page()" [pageCount]="result.totalPages ?? (result.hasMore ? result.page + 1 : result.page)" (pageChange)="goToPage($event)" />
         }
       }
       <p class="text-meta">{{ 'audit.limitations' | translate }}</p>
@@ -148,8 +156,8 @@ export class AuditLogView {
     this.apply();
   }
 
-  protected changePage(offset: -1 | 1): void {
-    this.page.update((page) => Math.max(1, page + offset));
+  protected goToPage(page: number): void {
+    this.page.set(page);
     this.load();
   }
 

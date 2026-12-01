@@ -1,6 +1,6 @@
 # ElectroLink: frontend integration
 
-Source of truth: C# code at commit `ade4187` (branch `develop`). The original findings were checked against a local Docker run of
+Source of truth: C# code at commit `0e39586` (branch `develop`). The original findings were checked against a local Docker run of
 `065841b`; the fixes in `c20c77c` and `0e39586` are covered by the HTTP integration tests in `tests/Electrolink.Backend.IntegrationTests`.
 
 ## Read this first: release blockers
@@ -20,6 +20,12 @@ and part of KL-20. The rest of KL-20 was closed in Block 3 (`ade4187`, **breakin
 (`VOLTAGE_SWELL` replaced `OVERVOLTAGE`), and `/devices/me/thresholds` uses `normalLimitAmps` / `alertLimitAmps`. Block 3 also made
 the store audit log a business-event trail and added queued reports, certificate uploads, cost-projection and coverage flags, and
 the worker history and environment endpoints.
+Anomaly report photos (migration `AnomalyReportPhotos`): every manual report now returns a `reportId` (also on each
+`attachedReports[]` entry), the worker report endpoint honours `Idempotency-Key`, and workers can attach up to 3 photos per report
+that the manager sees in `Alert.photos` / `attachedReports[].photos` ([alerts.md](api/monitoring/alerts.md#photos-of-an-anomaly-report)).
+`GET …/alerts/active` (web and worker) is now cursor-paginated: `limit` (1–100, default 100), `cursor`, `hasMore`, `nextCursor`;
+walk every page before replacing your list. Without them the response is the same first 100 as before, and `hasCriticalLeakage` is
+now computed over every active alert, not only the returned ones ([alerts.md](api/monitoring/alerts.md#get-apiv1storesstoreidalertsactive)).
 Details in [KNOWN_LIMITATIONS](diagnostics/KNOWN_LIMITATIONS.md).
 
 ## Environments

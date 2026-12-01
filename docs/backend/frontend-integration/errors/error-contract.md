@@ -30,14 +30,14 @@ Notes:
 | 404 | `RESOURCE_NOT_FOUND` | missing **or not yours** |
 | 405 | `METHOD_NOT_ALLOWED` | |
 | 409 | `CONFLICT` | state conflict |
-| 413 | `PAYLOAD_TOO_LARGE` | profile picture over 5 MB |
+| 413 | `PAYLOAD_TOO_LARGE` | profile picture or anomaly report photo over 5 MB |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | |
 | 422 | `BUSINESS_RULE_VIOLATED` / `IDEMPOTENCY_KEY_REUSED` | `Idempotency-Key` reused with a different request; dispatch `RECIPIENT_NOT_CONFIGURED` |
 | 423 | `ACCOUNT_LOCKED` | worker PIN lock (`title` is the generic "Client Error", `type` is `about:blank`) |
 | 429 | `RATE_LIMITED` | |
 | 500 | `INTERNAL_ERROR` | unexpected failures only |
 | 502 | `UPSTREAM_FAILURE` | Stripe or Cloudinary failed |
-| 503 | `SERVICE_UNAVAILABLE` | a required setting is missing (e.g. a Stripe price) |
+| 503 | `SERVICE_UNAVAILABLE` | a required setting is missing (e.g. a Stripe price, or photo storage for report photos) |
 
 ## Specific codes
 
@@ -58,7 +58,9 @@ Notes:
 | `SENSOR_NOT_BOUND` | 409 | unbind when nothing is bound |
 | `HAS_DEPENDENTS` | 409 | delete a store or area that still has children |
 | `TECHNICIAN_ASSIGNED` | 409 | delete a technician assigned to an unresolved alert |
-| `IDEMPOTENCY_KEY_REUSED` | 422 | shift handover key reused with other content |
+| `IDEMPOTENCY_KEY_REUSED` | 422 | shift handover or worker anomaly report key reused with other content |
+| `PHOTO_LIMIT_REACHED` | 409 | the anomaly report already has 3 photos |
+| `PHOTO_WINDOW_CLOSED` | 409 | photo for an incident resolved more than 24 hours ago |
 | `STALE_STATE` | 409 | concurrent update; reload and retry |
 | `REPORT_IN_PROGRESS` | 409 | |
 | `TECHNICIAN_UNAVAILABLE` | 409 | `technicianId`, `alternatives[]` |

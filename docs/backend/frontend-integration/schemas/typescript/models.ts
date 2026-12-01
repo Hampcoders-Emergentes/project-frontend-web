@@ -44,6 +44,20 @@ export interface Alert {
   usesDefaultThresholds: boolean;
   /** Set when a manager completed onDutyWorker (PUT .../alerts/{alertId}/on-duty-worker). */
   onDutyShiftId: string | null; onDutyAssignedByUserId: string | null; onDutyAssignedAtUtc: string | null;
+  /** Report that opened a manual incident; null for telemetry alerts. */
+  reportId: string | null;
+  /** Photos of the opening report, oldest first ([] when none). */
+  photos: ReportPhoto[];
+}
+/** Photo of an anomaly report. `url` is temporary: read the alert again when `urlExpiresAtUtc` is near. */
+export interface ReportPhoto {
+  photoId: string;
+  /** Null when photo storage is not configured on the server. */
+  url: string | null; urlExpiresAtUtc: string | null;
+  /** Signed 400x300 rendition. */
+  thumbnailUrl: string | null;
+  format: 'jpg' | 'jpeg' | 'png' | 'webp'; sizeBytes: number; width: number | null; height: number | null;
+  uploadedAtUtc: string;
 }
 /** PUT /api/v1/stores/{storeId}/alerts/{alertId}/on-duty-worker: exactly one source. */
 export type AssignOnDutyWorker = { workerId: string } | { shiftId: string } | { workerCode: string; workerName: string };
@@ -75,7 +89,12 @@ export interface WeeklyChecklist {
   /** true when the request asked to submit; with status DRAFT the submission was incomplete. */
   submissionRequested: boolean;
 }
-export interface AttachedReport { category: ReportCategory; description: string; reportedBy: WorkerRef | null; reportedAtUtc: string; }
+export interface AttachedReport {
+  /** This report; photos are registered against it. Null only for reports attached before report ids existed. */
+  reportId: string | null;
+  category: ReportCategory; description: string; reportedBy: WorkerRef | null; reportedAtUtc: string;
+  photos: ReportPhoto[];
+}
 /** POST /api/v1/profiles/me/photo/upload-url */
 export interface SignedUpload {
   url: string; signature: string; timestamp: number; apiKey: string; folder: string; allowedFormats: string | null; maxBytes: number | null;
@@ -90,10 +109,13 @@ export interface WorkerEquipmentList { storeId: string; storeName: string; items
 export interface ActiveAlerts {
   storeId: string; generatedAtUtc: string; openCritical: number; openNonCritical: number;
   hasCriticalLeakage: boolean; items: Alert[]; latestSequence: number;
+  /** More pages of the same snapshot follow: pass nextCursor as ?cursor=. Counters and hasCriticalLeakage are live totals. */
+  hasMore: boolean; nextCursor: string | null;
 }
 /** Cursor feed (not a page): call again with latestSequence while hasMore is true. */
 export interface AlertChanges { items: Alert[]; latestSequence: number; hasMore: boolean; }
-export interface ManualReportResult { alert: Alert; attachedToExistingIncident: boolean; confirmation: string; }
+/** `reportId` identifies this submission (opening or attached). Photos can only be added from the mobile app. */
+export interface ManualReportResult { alert: Alert; attachedToExistingIncident: boolean; confirmation: string; reportId: string; }
 
 /** Item of GET .../measurements */
 export interface Measurement {

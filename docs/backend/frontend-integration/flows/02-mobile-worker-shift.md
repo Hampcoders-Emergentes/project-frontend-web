@@ -5,6 +5,7 @@ sequenceDiagram
   participant Mgr as Manager (web)
   participant M as Flutter
   participant A as API
+  participant C as Cloudinary
   Mgr->>A: POST /stores/{id}/workers {dni, fullName, pin}
   M->>A: POST /auth/worker/sign-in {dni, pin}
   A-->>M: token, refreshToken, storeId, fullName
@@ -16,7 +17,13 @@ sequenceDiagram
   loop every ~30 s and on every reconnect
     M->>A: GET /workers/me/alerts/active
   end
-  M->>A: POST /workers/me/anomaly-reports {areaId, equipmentId from /workers/me/areas}
+  M->>A: POST /workers/me/anomaly-reports {areaId, equipmentId from /workers/me/areas} + Idempotency-Key
+  A-->>M: reportId
+  opt photos (background, never blocks the report)
+    M->>A: POST /workers/me/anomaly-reports/{reportId}/photos/upload-url
+    M->>C: POST file + fields (Cloudinary)
+    M->>A: POST /workers/me/anomaly-reports/{reportId}/photos {providerId}
+  end
   M->>A: POST /workers/me/shift-handovers (send once)
   M->>M: delete tokens
 ```
@@ -31,7 +38,9 @@ sequenceDiagram
    Acknowledged alerts stay in the list (`status: "ACKNOWLEDGED"`) until resolved, so the alarm state lasts until the incident is
    closed. A persistent fault is one alert with a growing `repeatCount`, not a stream of new alerts.
    There is no push service: a backgrounded or killed app receives nothing.
-4. **Report.** Pick `areaId` + `equipmentId` from the layout. 201 new, 200 attached; show `confirmation`.
+4. **Report.** Pick `areaId` + `equipmentId` from the layout and send an `Idempotency-Key` (one UUID per report, kept in the offline
+   queue). 201 new, 200 attached or replayed; show `confirmation` at once and keep `reportId`. Then, optionally, attach up to 3
+   photos in the background ([photos](../api/monitoring/alerts.md#photos-of-an-anomaly-report)); a failed photo never affects the report.
 5. **Handover.** `{ "notes": "…" }` with an `Idempotency-Key` (one UUID per handover, kept in the offline queue): a retry returns
    200 with the same handover.
 6. **Session.** Access tokens last 20 minutes. Refresh silently with `POST /auth/refresh` (single-flight; store both new tokens), then

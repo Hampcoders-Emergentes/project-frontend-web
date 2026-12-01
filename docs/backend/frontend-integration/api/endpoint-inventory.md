@@ -142,7 +142,7 @@ Auth meanings and enforcement: [RBAC](../security/rbac-and-machine-auth.md). The
 | Method | Route | Auth | Client | Request → Response (contract) | Note |
 |---|---|---|---|---|---|
 | GET | `/api/v1/stores/{storeId}/alerts` | Bearer, store owner | Web | [– → Page&lt;Alert>](monitoring/alerts.md) |  |
-| GET | `/api/v1/stores/{storeId}/alerts/active` | Bearer, store owner | Web | [– → ActiveAlerts](monitoring/alerts.md) |  |
+| GET | `/api/v1/stores/{storeId}/alerts/active` | Bearer, store owner | Web | [– → ActiveAlerts](monitoring/alerts.md) | `limit` 1–100, `cursor` (keyset over a snapshot) |
 | GET | `/api/v1/stores/{storeId}/alerts/changes` | Bearer, store owner | Web | [– → AlertChanges](monitoring/alerts.md) |  |
 | PUT | `/api/v1/stores/{storeId}/alerts/{alertId}/on-duty-worker` | Bearer, store owner | Web | [{workerId}\|{shiftId}\|{workerCode,workerName} → Alert](monitoring/alerts.md#put-apiv1storesstoreidalertsalertidon-duty-worker) | new (Block 2, US23) |
 | GET | `/api/v1/stores/{storeId}/alerts/{alertId}/deliveries` | Bearer, store owner | Web | [– → AlertDeliveries](monitoring/alerts.md#get-apiv1storesstoreidalertsalertiddeliveries) | new (Block 2, US17) |
@@ -153,10 +153,12 @@ Auth meanings and enforcement: [RBAC](../security/rbac-and-machine-auth.md). The
 | POST | `/api/v1/alerts/{alertId}/resolve` | Bearer, store owner | Web | [{notes} → Alert](monitoring/alerts.md) |  |
 | POST | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/anomalies` | Bearer, store owner | Web | [AnomalyReport → ManualReportResult](monitoring/alerts.md) |  |
 | GET | `/api/v1/workers/me/alerts` | Bearer, Worker | Mobile | [– → Page&lt;Alert>](monitoring/alerts.md#get-apiv1workersmealerts) | new (Block 3, US15/history) |
-| GET | `/api/v1/workers/me/alerts/active` | Bearer, Worker | Mobile | [– → ActiveAlerts](monitoring/alerts.md) | includes `ACKNOWLEDGED` (KL-06) |
+| GET | `/api/v1/workers/me/alerts/active` | Bearer, Worker | Mobile | [– → ActiveAlerts](monitoring/alerts.md) | includes `ACKNOWLEDGED` (KL-06); `limit`, `cursor` |
 | GET | `/api/v1/workers/me/areas` | Bearer, Worker | Mobile | [– → WorkerStoreLayout](monitoring/alerts.md#get-apiv1workersmeareas) | new (KL-05) |
 | GET | `/api/v1/workers/me/equipment` | Bearer, Worker | Mobile | [– → WorkerEquipmentList](monitoring/alerts.md#get-apiv1workersmeequipment) | new (KL-05); items carry `riskLevel`, `operationalState`, `isSupervised`, `doNotOperate` (US08) |
-| POST | `/api/v1/workers/me/anomaly-reports` | Bearer, Worker | Mobile | [WorkerReport → ManualReportResult](monitoring/alerts.md) |  |
+| POST | `/api/v1/workers/me/anomaly-reports` | Bearer, Worker | Mobile | [WorkerReport → ManualReportResult](monitoring/alerts.md) | honours `Idempotency-Key` |
+| POST | `/api/v1/workers/me/anomaly-reports/{reportId}/photos/upload-url` | Bearer, Worker (report author) | Mobile | [→ ReportPhotoUpload](monitoring/alerts.md#photos-of-an-anomaly-report) |  |
+| POST | `/api/v1/workers/me/anomaly-reports/{reportId}/photos` | Bearer, Worker (report author) | Mobile | [{providerId} → ReportPhoto](monitoring/alerts.md#photos-of-an-anomaly-report) | idempotent per `providerId` |
 | POST | `/api/v1/workers/me/alerts/{alertId}/acknowledge` | Bearer, Worker | Mobile | [– → Alert](monitoring/alerts.md#post-apiv1workersmealertsalertidacknowledge) | new (Block 1) |
 | GET | `/api/v1/workers/me/equipment/{equipmentId}/risk-level` | Bearer, Worker | Mobile | [– → WorkerEquipmentRisk](store-management/shifts-panel-safety.md#worker-mobile-safety-endpoints) | new (US08) |
 | GET | `/api/v1/workers/me/areas/{areaId}/environment` | Bearer, Worker | Mobile | [– → AreaEnvironment](store-management/shifts-panel-safety.md#get-apiv1workersmeareasareaidenvironment-us15) | new (Block 3, US15) |

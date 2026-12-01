@@ -10,7 +10,7 @@ Source: `docs/product-backlog.md` (git-ignored, local). Backend scope only.
 | US06 Plans and evidence | Web | ✅ | `GET /subscriptions/plans` | |
 | US07 Demo request | Web | ✅ | `/contact-requests` | |
 | US08 Equipment risk | Both | ✅ | `…/risk-level`, `workers/me/equipment` (risk fields), `workers/me/equipment/{id}/risk-level` | `doNotOperate` (S1), `isSupervised`/`UNKNOWN` (S2); S3 offline is client-side |
-| US09 Report anomaly | Both | ✅ / 🧩 | web `…/anomalies`, mobile `workers/me/anomaly-reports` | worker ids from `workers/me/areas`; S3 discards new text |
+| US09 Report anomaly | Both | ✅ / 🧩 | web `…/anomalies`, mobile `workers/me/anomaly-reports` (+ `…/{reportId}/photos`) | worker ids from `workers/me/areas`; retry-safe with `Idempotency-Key`; up to 3 photos per mobile report (extension of US09, no story yet) |
 | US10 Audible leakage alarm | Mobile | 🟡 | `/hubs/alerts` `ReceiveAlert`, `workers/me/alerts/active`, `isCriticalLeakage` | real-time while the app is open; no push in the background; alarm is client or device work (KL-03) |
 | US11 Safe to clean | Both | ✅ | web `…/safety-status` (equipment), mobile `workers/me/areas/{areaId}/safety-status` | area aggregate `SAFE|UNSAFE|UNVERIFIED` with reasons |
 | US12 Shutdown protocol | Both | ✅ / 🧩 | `…/shutdown-protocol` (web, `isDefault`), `workers/me/equipment/{id}/shutdown-protocol` | worker gets "do not manipulate, notify the Manager" when `isDefault` (S2); S3 cache is client-side |

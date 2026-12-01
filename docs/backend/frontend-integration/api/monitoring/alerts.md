@@ -15,11 +15,27 @@
   resolvedByUserId, resolvedAtUtc, resolutionNotes, sequence,
   repeatCount,                                      // later detections folded into this alert (0 = none)
   lastDetectedAtUtc,                                // capture time of the latest folded detection, or null
-  attachedReports: [ { category, description,       // further staff reports attached to a manual incident
-                       reportedBy: {workerCode, workerName} | null, reportedAtUtc } ],
+  attachedReports: [ { reportId,                    // further staff reports attached to a manual incident
+                       category, description,
+                       reportedBy: {workerCode, workerName} | null, reportedAtUtc,
+                       photos: ReportPhoto[] } ],   // photos of that attached report
   usesDefaultThresholds,                            // true: the equipment still used the system default thresholds
-  onDutyShiftId, onDutyAssignedByUserId, onDutyAssignedAtUtc }  // set when a manager completed onDutyWorker
+  onDutyShiftId, onDutyAssignedByUserId, onDutyAssignedAtUtc,  // set when a manager completed onDutyWorker
+  reportId,                                         // report that opened a manual incident; null for telemetry alerts
+  photos: ReportPhoto[] }                           // photos of the opening report ([] when there are none)
+
+ReportPhoto = {
+  photoId,                                          // "rph-…"
+  url, urlExpiresAtUtc,                             // temporary link to the full image; null when storage is not configured
+  thumbnailUrl,                                     // signed link to a 400×300 rendition
+  format, sizeBytes, width, height,                 // as stored by the provider ("jpg" | "png" | "webp")
+  uploadedAtUtc }
 ```
+
+**Photos.** `photos` (on the alert and on each attached report) is always present, `[]` when empty. Photo links are signed and
+temporary: **every read of the alert returns fresh ones** (REST, `ReceiveAlert`/`ReceiveAlertUpdated`, `/alerts/changes`). When
+`urlExpiresAtUtc` is near, read the alert again instead of storing the URL. Within a 15-minute bucket, repeated reads return the same
+URLs, so image caches keep working. Workers add photos from the mobile app ([below](#photos-of-an-anomaly-report)).
 
 New anomaly types: `HIGH_TEMPERATURE` (temperature limits), and `CONNECTION_LOST` / `UNUSUAL_CONSUMPTION`, now raised by
 [scheduled rules](../processing/anomaly-rules.md#scheduled-rules) (with `bindingId`/`readingId` = `null`).
@@ -97,7 +113,34 @@ The backlog's "Under Attention" state does not exist on the wire. Map `ASSIGNED`
 ```
 
 ### `GET /api/v1/stores/{storeId}/alerts/active`
-Optional `equipmentId`. Critical first, at most **100** items. `latestSequence` is your delta cursor.
+Query: optional `equipmentId`, `limit` (1–100, default **100**), `cursor` (the `nextCursor` of the previous page).
+Active alerts, critical first, newest first, then by `id`; at most `limit` items per page.
+
+**Pages and snapshot.** A request without `cursor` returns the first page and fixes a snapshot: `latestSequence`. While `hasMore` is
+`true`, request the next page with `cursor=nextCursor` (keep `equipmentId` and the same filter). Every page of one walk belongs to the
+same snapshot, so no alert is repeated or skipped. An alert that changes after the snapshot (resolved, acknowledged, a photo, a repeat
+detection) **leaves** the remaining pages and arrives through `GET …/alerts/changes?afterSequence=latestSequence`, as do alerts
+created after it. The last page has `hasMore: false` and `nextCursor: null`.
+
+**Live aggregates.** `openCritical`, `openNonCritical` and `hasCriticalLeakage` are the **current** totals of the whole scope (store,
+or the equipment when filtered), on every page. They may be larger than the items you have, and may disagree with an older snapshot.
+Drive the alarm from `hasCriticalLeakage`, not from the items of one page.
+
+The cursor is opaque (do not parse or build it), does not expire and is tied to the store and `equipmentId` it was issued for.
+`400 VALIDATION_FAILED` for `limit` outside 1–100, a malformed cursor, or a cursor of another store or equipment filter: start again
+without a cursor. Clients that send neither `limit` nor `cursor` get the first 100, as before.
+
+```ts
+async function loadActive(storeId: string) {
+  let page = await api.active(storeId);                   // no cursor: first page + snapshot
+  const items = [...page.items], snapshot = page.latestSequence;
+  while (page.hasMore) {
+    page = await api.active(storeId, { cursor: page.nextCursor! });
+    items.push(...page.items);
+  }
+  return { items, cursor: snapshot, totals: page };       // then GET alerts/changes?afterSequence=snapshot
+}
+```
 
 ```json
 {
@@ -106,6 +149,8 @@ Optional `equipmentId`. Critical first, at most **100** items. `latestSequence` 
   "openCritical": 4,
   "openNonCritical": 0,
   "hasCriticalLeakage": true,
+  "hasMore": false,
+  "nextCursor": null,
   "items": [
     {
       "id": "alert-86cd08ac7acc0187f97a98fdcc512f9551917961074586ff896cf4325b5ca483",
@@ -390,6 +435,10 @@ Manual report. Supports `Idempotency-Key`. `category` (required: `ABNORMAL_NOISE
 `{ category, description, reportedBy, reportedAtUtc }` for every attached report, and each report raises `alert.manual.reported`.
 A high-hazard report attached to a `NON_CRITICAL` incident **escalates** it to `CRITICAL` (pushed as `ReceiveAlertUpdated`).
 
+`ManualReportResult` = `{ alert, attachedToExistingIncident, confirmation, reportId }`. `reportId` identifies **this** submission:
+it equals `alert.reportId` when the report opened the incident, or the `reportId` of the new `attachedReports[]` entry when it was
+attached. Photos are only added from the mobile app, by the worker who submitted the report.
+
 `201 ManualReportResult`
 
 ```json
@@ -505,8 +554,11 @@ Alert **history** of the worker's store (resolved ones included), newest first. 
 (items abridged; the full `Alert` shape). For the current emergencies keep using `alerts/active` below.
 
 ### `GET /api/v1/workers/me/alerts/active`
-`200`, the same shape as the web `active` response (acknowledged alerts included, with `status: "ACKNOWLEDGED"`). Call it on start,
-on every hub reconnect, and as a slow safety-net poll (for example every 30 s). History: `GET /workers/me/alerts`
+`200`, the same shape and the same `limit` / `cursor` pagination as the web `active` response (acknowledged alerts included, with
+`status: "ACKNOWLEDGED"`). Walk every page (`while hasMore`) and only then replace the local list: replacing it with the first page
+alone would drop the alerts on later pages. `hasCriticalLeakage` and the counters are live on every page. Workers have no `/changes`
+endpoint: alerts that changed during a walk are picked up by the next refresh. Call it on start, on every hub reconnect, and as a slow
+safety-net poll (for example every 30 s). History: `GET /workers/me/alerts`
 (above); acknowledge: `POST /workers/me/alerts/{alertId}/acknowledge`. There is no detail or delta endpoint for workers.
 
 ```json
@@ -630,15 +682,25 @@ No body. The worker confirms having seen an active alert of their store. Same tr
 `areaId` (required, ≤ 64), `equipmentId` (required, ≤ 64), `category` (as above), `description` (required, ≤ 1000).
 Take both ids from `GET /workers/me/areas` or `/workers/me/equipment`.
 Same severity and attachment rules as the web report above (smoke, sparks, burning smell → `CRITICAL`; attached reports are kept).
-The reporter is taken from the token (`workerCode` = DNI). `201`, or `200` when attached. `Idempotency-Key` is **ignored**;
-duplicates attach to the open incident.
+The reporter is taken from the token (`workerCode` = DNI). `201` when the report opens a manual incident, `200` when it is
+attached to the equipment's open one. Either way `reportId` identifies this report; photos are registered against it.
+
+**Retries: send an `Idempotency-Key`** (one UUID per report, generated when the report is queued and kept with it until a 200/201).
+A retry with the same key returns **200** with the same `reportId`, the incident's current state, `attachedToExistingIncident` as it
+was the first time and the header `Idempotent-Replayed: true`. Nothing is recorded, notified or sent to n8n again, also after a server
+restart. The same key with a different `areaId`, `equipmentId`, `category` or `description` returns
+`422 IDEMPOTENCY_KEY_REUSED`. Keys are per worker: two workers may use the same value. Without the header, every request is a new
+report (a resend is attached to the open incident as a second report).
+
+**The report never waits for photos.** Send the report first (it alerts the manager), then upload photos in the background. A failed
+photo never affects the report or its alert.
 
 ```json
 {
   "areaId": "area-154473f775144d83a1d1b6982188a171",
   "equipmentId": "equipment-f462251a35b041a892168cd15a217532",
-  "category": "BURNING_SMELL",
-  "description": "Olor a quemado"
+  "category": "OVERHEATING",
+  "description": "La carcasa está muy caliente"
 }
 ```
 
@@ -659,8 +721,8 @@ duplicates attach to the open incident.
     "acknowledgedAtUtc": null,
     "isCriticalLeakage": false,
     "source": "MANUAL_REPORT",
-    "reportCategory": "BURNING_SMELL",
-    "description": "Olor a quemado",
+    "reportCategory": "OVERHEATING",
+    "description": "La carcasa está muy caliente",
     "reportedBy": {
       "workerCode": "45678912",
       "workerName": "Jose Perez"
@@ -673,14 +735,124 @@ duplicates attach to the open incident.
     "resolvedByUserId": null,
     "resolvedAtUtc": null,
     "resolutionNotes": null,
-    "sequence": 10
+    "sequence": 10,
+    "repeatCount": 0,
+    "lastDetectedAtUtc": null,
+    "attachedReports": [],
+    "usesDefaultThresholds": false,
+    "onDutyShiftId": null,
+    "onDutyAssignedByUserId": null,
+    "onDutyAssignedAtUtc": null,
+    "reportId": "rep-5b0f6a1c2d3e4f5a6b7c8d9e0f1a2b3c",
+    "photos": []
   },
   "attachedToExistingIncident": false,
-  "confirmation": "Report received. The store manager has been alerted."
+  "confirmation": "Report received. The store manager has been alerted.",
+  "reportId": "rep-5b0f6a1c2d3e4f5a6b7c8d9e0f1a2b3c"
 }
 ```
 
-Errors: `400 VALIDATION_FAILED`, `404`.
+| Status | `errorCode` | When |
+|---|---|---|
+| 400 | `VALIDATION_FAILED` | missing or invalid field, unknown category, `Idempotency-Key` longer than 128 characters |
+| 404 | `RESOURCE_NOT_FOUND` | the area or equipment is not in the worker's store |
+| 422 | `IDEMPOTENCY_KEY_REUSED` | the key was already used by this worker for a report with different content |
+
+### Photos of an anomaly report
+
+Up to **3 photos per report**, JPEG, PNG or WebP, **5 MB** each. Only the worker who submitted the report can add them, and only
+workers and the manager of that store can see them (photos are private: they are only reachable through the signed links in the
+alert). The phone uploads the file **straight to the storage provider** (Cloudinary); the API never receives the bytes.
+
+1. `POST …/anomaly-reports/{reportId}/photos/upload-url` → a signature bound to **one** `publicId`.
+2. `POST` the file to `url` as `multipart/form-data`: a `file` part plus **every entry of `fields`** as form fields, unchanged.
+   Do not add or rename fields (no `folder`): the provider checks the signature over exactly these values.
+3. `POST …/anomaly-reports/{reportId}/photos` with `{ "providerId": publicId }`.
+
+Repeat 1–3 per photo. A signature lasts 1 hour (`expiresAtUtc`) and is good for one file; on any failure ask for a new one. If the
+upload or the registration fails, the report and its alert stay as they are; the upload can be retried later from the offline queue.
+The provider re-encodes the image on arrival (at most 2560 px on the longer side) and **removes all metadata, including EXIF and GPS
+location**.
+
+Photos are accepted while the incident is active and for **24 hours after it is resolved**, so photos queued offline are not lost.
+
+#### `POST /api/v1/workers/me/anomaly-reports/{reportId}/photos/upload-url`
+No body. `200`:
+
+```json
+{
+  "url": "https://api.cloudinary.com/v1_1/<cloud>/image/upload",
+  "fields": {
+    "allowed_formats": "jpg,jpeg,png,webp",
+    "overwrite": "false",
+    "public_id": "electrolink/stores/store-…/reports/rep-…/ph-3f2a…",
+    "timestamp": "1796083200",
+    "transformation": "c_limit,fl_force_strip,h_2560,w_2560",
+    "type": "authenticated",
+    "api_key": "123456789012345",
+    "signature": "a1b2c3…"
+  },
+  "signature": "a1b2c3…",
+  "timestamp": 1796083200,
+  "apiKey": "123456789012345",
+  "folder": "electrolink/stores/store-…/reports/rep-…",
+  "publicId": "electrolink/stores/store-…/reports/rep-…/ph-3f2a…",
+  "allowedFormats": "jpg,jpeg,png,webp",
+  "maxBytes": 5242880,
+  "maxPhotos": 3,
+  "remainingPhotos": 3,
+  "expiresAtUtc": "2026-11-30T21:00:00Z"
+}
+```
+
+`signature`, `timestamp`, `apiKey` and `folder` repeat what `fields` already carries (same names as the profile photo signature);
+`fields` is what you send. Check the file's size against `maxBytes` before uploading.
+
+| Status | `errorCode` | When |
+|---|---|---|
+| 403 | `FORBIDDEN` | not a worker token |
+| 404 | `RESOURCE_NOT_FOUND` | unknown report, a report of another store, or a report submitted by another worker |
+| 409 | `PHOTO_LIMIT_REACHED` | the report already has 3 photos |
+| 409 | `PHOTO_WINDOW_CLOSED` | the incident was resolved more than 24 hours ago |
+| 429 | `RATE_LIMITED` | more than 10 signatures for the report in the last hour (`Retry-After` header) |
+| 503 | `SERVICE_UNAVAILABLE` | photo storage is not configured on the server |
+
+#### `POST /api/v1/workers/me/anomaly-reports/{reportId}/photos`
+Body `{ "providerId": string ≤ 255 }`, the `publicId` from step 1. The server asks the provider for the file and checks that it exists
+under the id issued for **this** report and that it is a JPEG, PNG or WebP image of at most 5 MB. Format, size and dimensions come
+from the provider, never from the client.
+
+`201 ReportPhoto`. Registering the same `providerId` again returns `200` with the photo already registered (safe to retry).
+Registering pushes `ReceiveAlertUpdated` with the alert in its new state (new `sequence`), so the manager sees the photo without
+reloading and it also reaches `/alerts/changes`.
+
+```json
+{
+  "photoId": "rph-9d8c7b6a5f4e3d2c1b0a9f8e7d6c5b4a",
+  "url": "https://api.cloudinary.com/v1_1/<cloud>/image/download?…&expires_at=1796088600&…",
+  "urlExpiresAtUtc": "2026-11-30T22:30:00Z",
+  "thumbnailUrl": "https://res.cloudinary.com/<cloud>/image/authenticated/s--…--/c_fill,h_300,q_auto,w_400/electrolink/stores/…/ph-3f2a….jpg",
+  "format": "jpg",
+  "sizeBytes": 412880,
+  "width": 1920,
+  "height": 1440,
+  "uploadedAtUtc": "2026-11-30T20:12:44.123456Z"
+}
+```
+
+| Status | `errorCode` | When |
+|---|---|---|
+| 400 | `VALIDATION_FAILED` | `providerId` missing, not issued for this report (or outside its folder), nothing uploaded under it, or not a JPEG/PNG/WebP image |
+| 403 | `FORBIDDEN` | not a worker token |
+| 404 | `RESOURCE_NOT_FOUND` | unknown report, a report of another store, or a report submitted by another worker |
+| 409 | `PHOTO_LIMIT_REACHED` | the report already has 3 photos |
+| 409 | `PHOTO_WINDOW_CLOSED` | the incident was resolved more than 24 hours ago |
+| 413 | `PAYLOAD_TOO_LARGE` | the stored file is larger than 5 MB |
+| 502 | `UPSTREAM_FAILURE` | the storage provider failed; retry later with the same `providerId` |
+| 503 | `SERVICE_UNAVAILABLE` | photo storage is not configured on the server |
+
+Files whose signature was never registered are deleted after about 2 hours. Photos are kept for **365 days after the incident is
+resolved**, then deleted (that removal is not pushed). Neither the worker nor the manager can delete a photo from the app.
 
 ## Internal
 

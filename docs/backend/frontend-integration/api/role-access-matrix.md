@@ -179,6 +179,8 @@ Anonymous routes accept any caller; with `X-Internal-Key` or `Stripe-Signature` 
 | `GET /api/v1/workers/me/areas` | ❌ | ❌ | ✅ own store | ❌ | ❌ |
 | `GET /api/v1/workers/me/equipment` | ❌ | ❌ | ✅ own store | ❌ | ❌ |
 | `POST /api/v1/workers/me/anomaly-reports` | ❌ | ❌ | ✅ | ❌ | ❌ |
+| `POST /api/v1/workers/me/anomaly-reports/{reportId}/photos/upload-url` | ❌ | ❌ | ✅ (author only) | ❌ | ❌ |
+| `POST /api/v1/workers/me/anomaly-reports/{reportId}/photos` | ❌ | ❌ | ✅ (author only) | ❌ | ❌ |
 | `POST /api/v1/workers/me/alerts/{alertId}/acknowledge` | ❌ | ❌ | ✅ own store (404 otherwise) | ❌ | ❌ |
 | `GET /api/v1/workers/me/equipment/{equipmentId}/risk-level` | ❌ | ❌ | ✅ own store (404 otherwise) | ❌ | ❌ |
 | `GET /api/v1/workers/me/areas/{areaId}/safety-status` | ❌ | ❌ | ✅ own store (404 otherwise) | ❌ | ❌ |

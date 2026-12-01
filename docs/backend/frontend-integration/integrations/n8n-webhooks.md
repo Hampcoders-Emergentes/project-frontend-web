@@ -55,7 +55,7 @@ const expected = 'sha256=' + require('crypto').createHmac('sha256', secret).upda
 | Event | Trigger | `data` |
 |---|---|---|
 | `alert.critical.created` | live critical telemetry alert | `alertId, storeId, equipmentId, anomalyType, severity, source, isCriticalLeakage, createdAtUtc` |
-| `alert.manual.reported` | new manual report (not attached ones) | `alert{…as above}, category, description, reportedByWorkerCode, reportedByWorkerName` |
+| `alert.manual.reported` | every manual report, including ones attached to an open incident | `alert{…as above}, reportId, category, description, reportedByWorkerCode, reportedByWorkerName, attachedToExistingIncident, attachedReportCount` |
 | `maintenance.requested` | alert assigned | `alertId, storeId, storeName, equipment{equipmentId,name,areaId,areaName}, anomalyType, severity, urgency, isCriticalLeakage, description, detectedAtUtc, targetResolutionByUtc, technician{technicianId,fullName,specialty,phone,email,company}, requestedByUserId, requestedAtUtc` |
 | `alert.resolved` | alert resolved | `alertId, storeId, equipmentId, severity, notes, resolvedByUserId, resolvedAtUtc` |
 | `device.offline` | device silent > 30 s | `deviceId, storeId, lastSeenAtUtc, detectedAtUtc` |

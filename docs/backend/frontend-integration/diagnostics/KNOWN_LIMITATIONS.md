@@ -36,6 +36,7 @@ firmware updated to the new contracts).
 | [KL-18](#kl-18) | ✅ Resolved (was 🟡 Medium) | ✅ | ~~Worker handover not retry-safe~~ |
 | [KL-19](#kl-19) | ✅ Resolved (was 🟡 Medium) | ✅ | ~~Stripe webhook parsing gaps~~ |
 | [KL-20](#kl-20) | ✅ Resolved (was ⚪ Low) | ✅ | ~~Contract traps~~: one pagination envelope, one anomaly vocabulary, aligned threshold names |
+| [KL-21](#kl-21) | ⚪ Low | 🔵 | Report photos: thumbnail links do not expire; retention removal is not pushed; production Cloudinary unverified |
 
 ---
 
@@ -352,7 +353,7 @@ path after reconnects.
 **Now:** with an `Idempotency-Key`, the first request returns 201; a retry with the same key returns **200** with the same handover and
 `Idempotent-Replayed: true`, also after a server restart (the key is stored with the handover, unique per worker). The same key with
 different notes or shift date → **422** `IDEMPOTENCY_KEY_REUSED`. Without the header every request records a handover. Worker anomaly
-reports still ignore the header but attach to the open incident.
+reports honour the header the same way since the report photos change (the response carries the same `reportId`).
 **Verification:** `StoreAssets/HandoverIdempotencyHttpTests.cs`.
 
 ## KL-19
@@ -400,6 +401,22 @@ code in measurements, telemetry, grid status and alerts, device threshold names)
 and `Alerts/ManagerMonitoringHttpTests.cs` (one `CONNECTION_LOST` per silence across repeated sweeps; one `UNUSUAL_CONSUMPTION`
 across repeated evaluations).
 
+
+## KL-21
+⚪ **Open, by design for now.** Anomaly report photos (migration `AnomalyReportPhotos`) work end to end against an in-memory provider
+in the HTTP tests; they were **not** exercised against a real Cloudinary account.
+- `thumbnailUrl` is a signed delivery URL: it cannot be altered, but it does not expire. Only `url` is time-limited
+  (`urlExpiresAtUtc`). Expiring thumbnails need Cloudinary token-based authentication.
+- Whether Cloudinary is configured on Railway is unknown. Without credentials the photo endpoints answer `503` and reports work as
+  before. Check `DEPLOYMENT.md`.
+- Photos deleted by the retention sweep (365 days after resolution) disappear from the alert without a `ReceiveAlertUpdated` or a new
+  `sequence`. Clients holding an old copy keep showing them until the alert is read again.
+- Photos cannot be deleted from the apps (worker or manager). Alerts are never deleted by the API, so photos only go away by
+  retention.
+- Photos from web (manager) reports are not supported.
+
+**Verification:** `Alerts/AnomalyReportPhotosHttpTests.cs` (identification, idempotent retries, attached-report photos, author and
+store isolation, provider checks, limits, live update, window after resolution, sweep), unit tests `ReportPhotoRulesTests`.
 
 ## Block 3 notes (contracts, audit log, P2 stories)
 Behaviours to know after `ade4187` (migration `DomainAuditLogReportJobsAndAnomalyCodes`):

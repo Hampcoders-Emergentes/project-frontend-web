@@ -282,6 +282,10 @@
       "items": {
         "type": "object",
         "properties": {
+          "reportId": {
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "description": "Identifier of this report (photos are registered against it); null for reports attached before it existed."
+          },
           "category": { "type": "string" },
           "description": { "type": "string" },
           "reportedBy": {
@@ -294,9 +298,10 @@
               { "type": "null" }
             ]
           },
-          "reportedAtUtc": { "type": "string", "format": "date-time" }
+          "reportedAtUtc": { "type": "string", "format": "date-time" },
+          "photos": { "type": "array", "items": { "$ref": "#/$defs/reportPhoto" } }
         },
-        "required": ["category", "description", "reportedBy", "reportedAtUtc"]
+        "required": ["reportId", "category", "description", "reportedBy", "reportedAtUtc", "photos"]
       }
     },
     "usesDefaultThresholds": {
@@ -313,6 +318,38 @@
     },
     "onDutyAssignedAtUtc": {
       "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+    },
+    "reportId": {
+      "anyOf": [{ "type": "string" }, { "type": "null" }],
+      "description": "Report that opened a manual incident; null for telemetry alerts."
+    },
+    "photos": {
+      "type": "array",
+      "description": "Photos of the opening report, oldest first (empty when there are none).",
+      "items": { "$ref": "#/$defs/reportPhoto" }
+    }
+  },
+  "$defs": {
+    "reportPhoto": {
+      "type": "object",
+      "properties": {
+        "photoId": { "type": "string" },
+        "url": {
+          "anyOf": [{ "type": "string", "format": "uri" }, { "type": "null" }],
+          "description": "Temporary link to the image (renewed on every read); null when photo storage is not configured."
+        },
+        "urlExpiresAtUtc": { "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }] },
+        "thumbnailUrl": {
+          "anyOf": [{ "type": "string", "format": "uri" }, { "type": "null" }],
+          "description": "Signed link to a 400x300 rendition."
+        },
+        "format": { "type": "string", "enum": ["jpg", "jpeg", "png", "webp"] },
+        "sizeBytes": { "type": "integer" },
+        "width": { "anyOf": [{ "type": "integer" }, { "type": "null" }] },
+        "height": { "anyOf": [{ "type": "integer" }, { "type": "null" }] },
+        "uploadedAtUtc": { "type": "string", "format": "date-time" }
+      },
+      "required": ["photoId", "url", "urlExpiresAtUtc", "thumbnailUrl", "format", "sizeBytes", "width", "height", "uploadedAtUtc"]
     }
   },
   "required": [
@@ -348,6 +385,8 @@
     "usesDefaultThresholds",
     "onDutyShiftId",
     "onDutyAssignedByUserId",
-    "onDutyAssignedAtUtc"
+    "onDutyAssignedAtUtc",
+    "reportId",
+    "photos"
   ]
 }

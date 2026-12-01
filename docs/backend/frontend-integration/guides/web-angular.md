@@ -74,7 +74,7 @@ async function sync(storeId: string) {
 }
 async function join(storeId: string) { await hub.invoke('JoinStore', storeId); await sync(storeId); }
 
-cursor = await reloadActive(storeId);          // GET alerts/active → latestSequence
+cursor = await reloadActive(storeId);          // GET alerts/active, every page while hasMore → latestSequence of page 1
 hub.onreconnected(() => join(storeId));
 await hub.start(); await join(storeId);
 hub.on('ReceiveAlertUpdated', upsert);        // acknowledge, assign, resolve, attached reports, repeats

@@ -24,8 +24,8 @@ Not sent for replayed (batch) readings. The payload carries no `storeId`.
 
 ### `ReceiveAlertUpdated`
 The full [`Alert`](alerts.md) object in its **new state**, sent when an existing alert changes: acknowledged, assigned, resolved, a
-staff report attached (`attachedReports`), escalated to `CRITICAL`, or a live repeat detection folded in (`repeatCount`,
-`lastDetectedAtUtc`). Upsert by `id`, keeping the copy with the highest `sequence`. Replayed (batch) changes are not pushed.
+staff report attached (`attachedReports`), escalated to `CRITICAL`, a photo registered on one of its reports (`photos`), or a live
+repeat detection folded in (`repeatCount`, `lastDetectedAtUtc`). Upsert by `id`, keeping the copy with the highest `sequence`. Replayed (batch) changes are not pushed.
 
 ### `PanelPauseChanged`
 [`PanelPause`](../store-management/shifts-panel-safety.md#touchscreen-sanitation-pause-us42).

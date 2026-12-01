@@ -36,7 +36,9 @@ class Alert {
         lastDetectedAtUtc = j['lastDetectedAtUtc'] == null ? null : DateTime.parse(j['lastDetectedAtUtc'] as String),
         attachedReports = ((j['attachedReports'] as List?) ?? const [])
             .map((r) => AttachedReport.fromJson(r as Map<String, dynamic>))
-            .toList();
+            .toList(),
+        reportId = j['reportId'] as String?,
+        photos = ReportPhoto.listFrom(j['photos']);
   final String id, equipmentId, anomalyType, severity, status, source;
   final bool isCriticalLeakage;
   final DateTime capturedAtUtc, createdAtUtc;
@@ -49,17 +51,67 @@ class Alert {
   final DateTime? lastDetectedAtUtc;
   /// Further staff reports attached to a manual incident, oldest first.
   final List<AttachedReport> attachedReports;
+  /// Report that opened a manual incident; null for telemetry alerts.
+  final String? reportId;
+  /// Photos of the opening report, oldest first.
+  final List<ReportPhoto> photos;
 }
 
 class AttachedReport {
   AttachedReport.fromJson(Map<String, dynamic> j)
-      : category = j['category'] as String,
+      : reportId = j['reportId'] as String?,
+        category = j['category'] as String,
         description = j['description'] as String,
         reportedBy = j['reportedBy'] == null ? null : WorkerRef.fromJson(j['reportedBy'] as Map<String, dynamic>),
-        reportedAtUtc = DateTime.parse(j['reportedAtUtc'] as String);
+        reportedAtUtc = DateTime.parse(j['reportedAtUtc'] as String),
+        photos = ReportPhoto.listFrom(j['photos']);
+  /// Identifier of this report; photos are registered against it.
+  final String? reportId;
   final String category, description;
   final WorkerRef? reportedBy;
   final DateTime reportedAtUtc;
+  final List<ReportPhoto> photos;
+}
+
+/// Photo of an anomaly report. [url] is temporary: read the alert again when [urlExpiresAtUtc] is near.
+class ReportPhoto {
+  ReportPhoto.fromJson(Map<String, dynamic> j)
+      : photoId = j['photoId'] as String,
+        url = j['url'] as String?,
+        urlExpiresAtUtc = j['urlExpiresAtUtc'] == null ? null : DateTime.parse(j['urlExpiresAtUtc'] as String),
+        thumbnailUrl = j['thumbnailUrl'] as String?,
+        format = j['format'] as String,
+        sizeBytes = (j['sizeBytes'] as num).toInt(),
+        width = (j['width'] as num?)?.toInt(),
+        height = (j['height'] as num?)?.toInt(),
+        uploadedAtUtc = DateTime.parse(j['uploadedAtUtc'] as String);
+  static List<ReportPhoto> listFrom(Object? json) =>
+      ((json as List?) ?? const []).map((p) => ReportPhoto.fromJson(p as Map<String, dynamic>)).toList();
+  final String photoId, format;
+  final String? url, thumbnailUrl;
+  final DateTime? urlExpiresAtUtc;
+  final int sizeBytes;
+  final int? width, height;
+  final DateTime uploadedAtUtc;
+}
+
+/// POST /api/v1/workers/me/anomaly-reports/{reportId}/photos/upload-url.
+/// POST the file to [url] as multipart/form-data: a `file` part plus every entry of [fields], unchanged.
+class ReportPhotoUpload {
+  ReportPhotoUpload.fromJson(Map<String, dynamic> j)
+      : url = j['url'] as String,
+        fields = (j['fields'] as Map<String, dynamic>).map((k, v) => MapEntry(k, v as String)),
+        publicId = j['publicId'] as String,
+        maxBytes = (j['maxBytes'] as num).toInt(),
+        maxPhotos = (j['maxPhotos'] as num).toInt(),
+        remainingPhotos = (j['remainingPhotos'] as num).toInt(),
+        expiresAtUtc = DateTime.parse(j['expiresAtUtc'] as String);
+  final String url;
+  final Map<String, String> fields;
+  /// Register it with POST .../photos {"providerId": publicId} once the upload succeeded.
+  final String publicId;
+  final int maxBytes, maxPhotos, remainingPhotos;
+  final DateTime expiresAtUtc;
 }
 
 /// GET /api/v1/workers/me/equipment item, with its live risk.
@@ -102,21 +154,30 @@ class ActiveAlerts {
         openNonCritical = (j['openNonCritical'] as num).toInt(),
         hasCriticalLeakage = j['hasCriticalLeakage'] as bool,
         items = (j['items'] as List).map((e) => Alert.fromJson(e as Map<String, dynamic>)).toList(),
-        latestSequence = (j['latestSequence'] as num).toInt();
+        latestSequence = (j['latestSequence'] as num).toInt(),
+        hasMore = j['hasMore'] as bool? ?? false,
+        nextCursor = j['nextCursor'] as String?;
   final String storeId;
   final int openCritical, openNonCritical, latestSequence;
+  /// Live for the whole store, on every page.
   final bool hasCriticalLeakage;
   final List<Alert> items;
+  /// More pages of the same snapshot follow: request ?cursor=[nextCursor].
+  final bool hasMore;
+  final String? nextCursor;
 }
 
 class ManualReportResult {
   ManualReportResult.fromJson(Map<String, dynamic> j)
       : alert = Alert.fromJson(j['alert'] as Map<String, dynamic>),
         attachedToExistingIncident = j['attachedToExistingIncident'] as bool,
-        confirmation = j['confirmation'] as String;
+        confirmation = j['confirmation'] as String,
+        reportId = j['reportId'] as String;
   final Alert alert;
   final bool attachedToExistingIncident;
   final String confirmation;
+  /// This report (opening or attached); photos are registered against it.
+  final String reportId;
 }
 
 /// The single envelope of every paginated list: { items, page, pageSize, totalItems, totalPages }.

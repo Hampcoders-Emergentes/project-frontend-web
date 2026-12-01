@@ -90,10 +90,17 @@ await hub.start();
 ```dart
 Future<void> refreshActive() async {
   try {
-    final r = await api.dio.get('/api/v1/workers/me/alerts/active');
-    final list = ActiveAlerts.fromJson(r.data);
-    store.replaceAll(list.items);
-    if (list.hasCriticalLeakage) showLockout(list.items.where((a) => a.isCriticalLeakage).toList());
+    // Walk every page before replacing the list (at most 100 alerts per page).
+    var list = ActiveAlerts.fromJson((await api.dio.get('/api/v1/workers/me/alerts/active')).data);
+    final items = [...list.items];
+    while (list.hasMore) {
+      list = ActiveAlerts.fromJson((await api.dio.get('/api/v1/workers/me/alerts/active',
+          queryParameters: {'cursor': list.nextCursor})).data);
+      items.addAll(list.items);
+    }
+    store.replaceAll(items);
+    // hasCriticalLeakage is live for the whole store, whatever page the leakage alert is on.
+    if (list.hasCriticalLeakage) showLockout(items.where((a) => a.isCriticalLeakage).toList());
     ui.update(list, verifiedAt: DateTime.now());
   } on DioException {
     ui.markUnverified(); // never keep showing "safe"
@@ -160,7 +167,8 @@ keep the last state with its age and the "unverified" label.
 | Action | Offline behaviour |
 |---|---|
 | Alerts | show last data + age + "unverified" |
-| Anomaly report | queue; a resend attaches to the open incident and its text is kept in `attachedReports` |
+| Anomaly report | queue with a UUID `Idempotency-Key` per report; resend with the same key until a 200/201 (a replay answers 200 with the same `reportId`) |
+| Report photos | queue each photo **after** its report succeeded (it needs the `reportId`); per photo: upload-url → upload → register. On failure, ask for a new signature; registering the same `providerId` again is safe. Give up after `PHOTO_WINDOW_CLOSED` or `PHOTO_LIMIT_REACHED` |
 | Shift handover | queue with a UUID `Idempotency-Key` per item; resend with the same key until a 200/201 (a replay answers 200) |
 | Sign-in | needs network |
 | Protocol / guide | serve the cached copy (US12 S3, US14 S2) |

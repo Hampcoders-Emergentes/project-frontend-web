@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
 /**
@@ -7,7 +7,7 @@ import { TranslatePipe } from '@ngx-translate/core';
  * its own section, such as the owner profile, without the view depending on that context.
  */
 @Component({
-  imports: [RouterLink, RouterOutlet, TranslatePipe],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe],
   selector: 'app-settings',
   styleUrl: './settings.css',
   templateUrl: './settings.html',

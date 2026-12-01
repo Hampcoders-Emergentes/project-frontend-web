@@ -7,10 +7,12 @@
   </header>
 
   <div class="settings__sections">
-    <nav class="ui-actions" aria-label="Settings">
-      <a class="ui-button ui-button--secondary" routerLink="profile">{{ 'iam.profile.title' | translate }}</a>
-      <a class="ui-button ui-button--secondary" routerLink="subscription">{{ 'subscriptions.title' | translate }}</a>
-      <a class="ui-button ui-button--secondary" routerLink="password">{{ 'iam.changePassword.title' | translate }}</a>
+    <nav [attr.aria-label]="'shared.settings.sections' | translate">
+      <ul class="ui-tabs">
+        <li><a routerLink="profile" routerLinkActive ariaCurrentWhenActive="page">{{ 'iam.profile.title' | translate }}</a></li>
+        <li><a routerLink="subscription" routerLinkActive ariaCurrentWhenActive="page">{{ 'subscriptions.title' | translate }}</a></li>
+        <li><a routerLink="password" routerLinkActive ariaCurrentWhenActive="page">{{ 'iam.changePassword.title' | translate }}</a></li>
+      </ul>
     </nav>
     <router-outlet />
   </div>

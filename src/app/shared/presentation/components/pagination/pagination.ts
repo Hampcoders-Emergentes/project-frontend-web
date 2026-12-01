@@ -25,6 +25,17 @@ export function pageCountOf(total: number, pageSize: number): number {
 }
 
 /**
+ * The page numbers to offer: always the first and last, plus one page on each side of the current one.
+ * `null` stands for a run of hidden pages.
+ */
+export function pageWindow(page: number, pageCount: number): (number | null)[] {
+  const shown = [...new Set([1, page - 1, page, page + 1, pageCount])]
+    .filter((item) => item >= 1 && item <= pageCount)
+    .sort((a, b) => a - b);
+  return shown.flatMap((item, index) => (index > 0 && item - (shown[index - 1] ?? 0) > 1 ? [null, item] : [item]));
+}
+
+/**
  * Page navigation of a paginated list. It renders nothing when the list fits in one page and emits the
  * page the user selects; the parent owns the current page.
  */
@@ -40,9 +51,8 @@ export class Pagination {
   readonly pageCount = input.required<number>();
   readonly pageChange = output<number>();
 
-  protected readonly pages = computed(() =>
-    Array.from({ length: this.pageCount() }, (_, index) => index + 1),
-  );
+  /** The first, the last and the pages around the current one; `null` marks a gap. */
+  protected readonly pages = computed(() => pageWindow(this.page(), this.pageCount()));
 
   protected select(page: number): void {
     if (page >= 1 && page <= this.pageCount() && page !== this.page()) {

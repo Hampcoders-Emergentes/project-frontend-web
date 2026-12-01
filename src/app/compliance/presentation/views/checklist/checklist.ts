@@ -12,6 +12,7 @@ import {
 } from '@compliance/domain/model/compliance';
 import { Dialog } from '@shared/presentation/components/dialog/dialog';
 import { ErrorNotice } from '@shared/presentation/components/error-notice/error-notice';
+import { Pagination } from '@shared/presentation/components/pagination/pagination';
 import { StatePanel } from '@shared/presentation/components/state-panel/state-panel';
 import { toDateInputValue } from '@shared/presentation/forms/date-input';
 import { LocalizedDatePipe } from '@shared/presentation/pipes/localized-date.pipe';
@@ -25,14 +26,20 @@ type ItemGroup = FormGroup<{ code: FormControl<string>; label: FormControl<strin
  * Every save carries an `Idempotency-Key`, reused only when the same submission is retried.
  */
 @Component({
-  imports: [ReactiveFormsModule, TranslatePipe, Dialog, ErrorNotice, StatePanel, LocalizedDatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe, Dialog, ErrorNotice, StatePanel, LocalizedDatePipe, Pagination],
   selector: 'app-compliance-checklist-view',
+  styles: '.checklist__items { gap: var(--space-2); }',
   templateUrl: './checklist.html',
 })
 export class ComplianceChecklistView {
   readonly storeId = input.required<string>();
   protected readonly store = inject(ComplianceStore);
   protected readonly results = CHECKLIST_RESULTS;
+
+  /** Items with a result, so the inspector sees what is left before submitting. */
+  protected answeredCount(): number {
+    return this.form.controls.items.controls.filter((item) => item.controls.result.value !== '').length;
+  }
   protected readonly limits = CHECKLIST_LIMITS;
   protected readonly draftId = signal<string | null>(null);
   protected readonly confirmingSubmit = signal(false);
@@ -133,8 +140,8 @@ export class ComplianceChecklistView {
     );
   }
 
-  protected changePage(offset: -1 | 1): void {
-    this.page.update((page) => Math.max(1, page + offset));
+  protected goToPage(page: number): void {
+    this.page.set(page);
     this.store.loadChecklists(this.storeId(), this.page());
   }
 }

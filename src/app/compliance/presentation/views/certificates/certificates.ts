@@ -37,6 +37,9 @@ export class CertificatesView {
   protected readonly windowDays = EXPIRATION_WINDOW_DAYS;
   protected readonly selectedEquipmentId = signal<string>('');
   protected readonly datesProblem = signal<string | null>(null);
+  /** The document is either an uploaded file or a link, never both. */
+  protected readonly documentSource = signal<'file' | 'url'>('file');
+  private readonly certSection = viewChild<ElementRef<HTMLElement>>('certSection');
   protected readonly selectedFile = signal<File | null>(null);
   protected readonly fileProblem = signal<string | null>(null);
   private readonly fileInput = viewChild<ElementRef<HTMLInputElement>>('fileInput');
@@ -59,7 +62,25 @@ export class CertificatesView {
   }
 
   protected selectEquipment(event: Event): void {
-    const id = (event.target as HTMLSelectElement).value;
+    this.showEquipment((event.target as HTMLSelectElement).value);
+  }
+
+  /** Opens the certificates of an equipment from the expirations list and moves the focus there. */
+  protected chooseEquipment(id: string): void {
+    this.showEquipment(id);
+    const section = this.certSection()?.nativeElement;
+    section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    section?.querySelector<HTMLElement>('#cert-title')?.focus({ preventScroll: true });
+  }
+
+  protected setDocumentSource(source: 'file' | 'url'): void {
+    this.documentSource.set(source);
+    this.form.controls.documentFileUrl.setValue('');
+    this.selectedFile.set(null);
+    this.fileProblem.set(null);
+  }
+
+  private showEquipment(id: string): void {
     this.selectedEquipmentId.set(id);
     this.store.certificateState.clear();
     if (id !== '') {
@@ -100,7 +121,7 @@ export class CertificatesView {
         documentFileUrl: raw.documentFileUrl.trim() === '' ? null : raw.documentFileUrl.trim(),
         file: this.selectedFile(),
       },
-      () => { this.form.reset(); this.selectedFile.set(null); this.fileProblem.set(null); if (this.fileInput()) this.fileInput()!.nativeElement.value = ''; },
+      () => { this.form.reset(); this.selectedFile.set(null); this.fileProblem.set(null); const input = this.fileInput(); if (input) input.nativeElement.value = ''; },
     );
   }
 }

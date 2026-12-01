@@ -38,7 +38,7 @@
         </div>
       </div>
 
-      <ol class="ui-stack" style="gap: var(--space-2); margin: 0; padding: 0; list-style: none" formArrayName="items">
+      <ol class="ui-stack ui-list checklist__items" formArrayName="items">
         @for (group of form.controls.items.controls; track group.controls.code.value; let i = $index) {
           <li [formGroupName]="i">
             <fieldset class="ui-fieldset ui-stack ui-stack--tight" [attr.aria-describedby]="showItemProblem(group) ? 'cl-item-error-' + i : null">
@@ -70,6 +70,7 @@
       </div>
 
       <div class="ui-actions">
+        <span class="text-meta" aria-live="polite">{{ 'compliance.checklist.progress' | translate: { answered: answeredCount(), total: form.controls.items.length } }}</span>
         <button class="ui-button ui-button--secondary" type="submit" [disabled]="store.checklistState.submitting()">
           {{ (store.checklistState.submitting() ? 'shared.actions.saving' : 'compliance.checklist.saveDraft') | translate }}
         </button>
@@ -118,10 +119,7 @@
           </tbody>
         </table>
       </div>
-      <div class="ui-actions ui-actions--end">
-        <button class="ui-button ui-button--secondary ui-button--small" type="button" [disabled]="page() === 1" (click)="changePage(-1)">{{ 'shared.pagination.previous' | translate }}</button>
-        <button class="ui-button ui-button--secondary ui-button--small" type="button" [disabled]="!result.hasMore" (click)="changePage(1)">{{ 'shared.pagination.next' | translate }}</button>
-      </div>
+<app-pagination [page]="page()" [pageCount]="result.totalPages ?? (result.hasMore ? result.page + 1 : result.page)" (pageChange)="goToPage($event)" />
     }
   }
 </section>

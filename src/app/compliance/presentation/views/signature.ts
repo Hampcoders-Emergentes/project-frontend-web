@@ -28,7 +28,7 @@ import { whenChanged } from '@shared/presentation/routing/when-changed';
             <dt>{{ 'compliance.signature.signedAt' | translate }}</dt><dd>{{ sig.signedAt | localizedDate: 'dateTime' }}</dd>
           </dl>
           @if (previewUrl(); as url) {
-            <img [src]="url" [alt]="'compliance.signature.previewAlt' | translate: { name: sig.signerName }" style="max-width: 18rem; border: 1px solid var(--border-subtle)" />
+            <img [src]="url" [alt]="'compliance.signature.previewAlt' | translate: { name: sig.signerName }" class="signature-preview" />
           } @else {
             <div><button class="ui-button ui-button--secondary ui-button--small" type="button" (click)="preview()">{{ 'compliance.signature.showPreview' | translate }}</button></div>
           }
@@ -57,7 +57,7 @@ import { whenChanged } from '@shared/presentation/routing/when-changed';
       </form>
     </section>
   `,
-  styles: ':host { display: grid; gap: var(--space-3); }',
+  styles: ':host { display: grid; gap: var(--space-3); } .signature-preview { max-width: min(100%, 18rem); border: 1px solid var(--border-subtle); border-radius: var(--radius-control); }',
 })
 export class SignatureView {
   readonly storeId = input.required<string>();

@@ -7,9 +7,18 @@
   } @else if (store.expirations.data(); as exp) {
     @if (exp.equipmentWithoutCertificate.length > 0) {
       <div class="ui-notice ui-notice--warning">
-        <p class="ui-notice__body">{{ 'compliance.certificates.uncertified' | translate: { count: exp.equipmentWithoutCertificate.length } }}
-          @for (e of exp.equipmentWithoutCertificate; track e.equipmentId; let last = $last) { {{ e.name }} ({{ e.areaName }}){{ last ? '' : ',' }} }
-        </p>
+        <div class="ui-notice__body">
+          <p class="ui-notice__text">{{ 'compliance.certificates.uncertified' | translate: { count: exp.equipmentWithoutCertificate.length } }}</p>
+          <ul class="ui-actions ui-list">
+            @for (e of exp.equipmentWithoutCertificate; track e.equipmentId) {
+              <li>
+                <button class="ui-button ui-button--secondary ui-button--small" type="button" (click)="chooseEquipment(e.equipmentId)">
+                  {{ 'compliance.certificates.registerFor' | translate: { name: e.name } }}
+                </button>
+              </li>
+            }
+          </ul>
+        </div>
       </div>
     }
     @if (exp.items.length === 0) {
@@ -18,12 +27,15 @@
       <div class="ui-table-wrap" role="region" tabindex="0" [attr.aria-label]="'compliance.certificates.expirationsShort' | translate">
         <table class="ui-table">
           <thead><tr><th scope="col">{{ 'compliance.certificates.equipment' | translate }}</th><th scope="col">{{ 'compliance.certificates.urgency' | translate }}</th>
-            <th scope="col">{{ 'compliance.certificates.expiresAt' | translate }}</th><th scope="col" class="num">{{ 'compliance.certificates.daysLeft' | translate }}</th></tr></thead>
+            <th scope="col">{{ 'compliance.certificates.expiresAt' | translate }}</th><th scope="col" class="num">{{ 'compliance.certificates.daysLeft' | translate }}</th><th scope="col"><span class="sr-only">{{ 'shared.labels.actions' | translate }}</span></th></tr></thead>
           <tbody>
             @for (c of exp.items; track c.id) {
               <tr><th scope="row">{{ c.equipmentName }}<br /><span class="text-meta">{{ c.areaName }}</span></th>
                 <td><app-status-tag [label]="'compliance.certificates.urgencies.' + c.urgency | translate" [appearance]="urgency[c.urgency]" /></td>
-                <td>{{ c.expiresAt | localizedDate: 'date' }}</td><td class="num">{{ c.daysUntilExpiry }}</td></tr>
+                <td>{{ c.expiresAt | localizedDate: 'date' }}</td>
+                <td class="num">{{ c.daysUntilExpiry < 0 ? ('compliance.certificates.expiredAgo' | translate: { days: -c.daysUntilExpiry }) : c.daysUntilExpiry }}</td>
+                <td><button class="ui-button ui-button--secondary ui-button--small" type="button" (click)="chooseEquipment(c.equipmentId)">
+                  {{ 'compliance.certificates.renew' | translate }}<span class="sr-only"> {{ c.equipmentName }}</span></button></td></tr>
             }
           </tbody>
         </table>
@@ -32,8 +44,8 @@
   }
 </section>
 
-<section class="ui-stack" aria-labelledby="cert-title">
-  <h2 id="cert-title">{{ 'compliance.certificates.title' | translate }}</h2>
+<section #certSection class="ui-stack" aria-labelledby="cert-title">
+  <h2 id="cert-title" tabindex="-1">{{ 'compliance.certificates.title' | translate }}</h2>
   <div class="ui-field ui-field--narrow">
     <label class="ui-field__label" for="cert-equipment">{{ 'compliance.certificates.equipment' | translate }}</label>
     <select class="ui-input" id="cert-equipment" [value]="selectedEquipmentId()" (change)="selectEquipment($event)">
@@ -97,20 +109,30 @@
             [attr.aria-describedby]="datesProblem() ? 'cert-dates-error' : null" />
           @if (datesProblem(); as key) { <p class="ui-field__error" id="cert-dates-error">{{ key | translate }}</p> }
         </div>
-        <div class="ui-field ui-field--full">
-          <label class="ui-field__label" for="cert-url">{{ 'compliance.certificates.fields.documentFileUrl' | translate }}</label>
-          <input class="ui-input" id="cert-url" type="url" inputmode="url" formControlName="documentFileUrl" placeholder="https://"
-            aria-describedby="cert-url-hint" [attr.aria-invalid]="urlInvalid() || null" />
-          <p class="ui-field__hint" id="cert-url-hint">{{ 'compliance.certificates.urlHint' | translate }}</p>
-          @if (urlInvalid()) { <p class="ui-field__error">{{ 'compliance.certificates.urlInvalid' | translate }}</p> }
-        </div>
-        <div class="ui-field ui-field--full">
-          <label class="ui-field__label" for="cert-file">{{ 'compliance.certificates.fileLabel' | translate }}</label>
-          <input #fileInput class="ui-input" id="cert-file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" (change)="selectFile($event)" [attr.aria-invalid]="fileProblem() !== null || null" />
-          <p class="ui-field__hint">{{ 'compliance.certificates.fileHint' | translate }}</p>
-          @if (fileProblem(); as problem) { <p class="ui-field__error" role="alert">{{ problem | translate }}</p> }
-          @if (selectedFile() && form.controls.documentFileUrl.value.trim()) { <p class="ui-field__error" role="alert">{{ 'compliance.certificates.fileOrUrl' | translate }}</p> }
-        </div>
+        <fieldset class="ui-fieldset ui-field--full">
+          <legend>{{ 'compliance.certificates.document' | translate }}</legend>
+          <div class="ui-actions">
+            <label class="ui-check"><input type="radio" name="cert-source" [checked]="documentSource() === 'file'" (change)="setDocumentSource('file')" />{{ 'compliance.certificates.sourceFile' | translate }}</label>
+            <label class="ui-check"><input type="radio" name="cert-source" [checked]="documentSource() === 'url'" (change)="setDocumentSource('url')" />{{ 'compliance.certificates.sourceUrl' | translate }}</label>
+          </div>
+          @if (documentSource() === 'file') {
+            <div class="ui-field">
+              <label class="ui-field__label" for="cert-file">{{ 'compliance.certificates.fileLabel' | translate }}</label>
+              <input #fileInput class="ui-input" id="cert-file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" (change)="selectFile($event)"
+                aria-describedby="cert-file-hint" [attr.aria-invalid]="fileProblem() !== null || null" />
+              <p class="ui-field__hint" id="cert-file-hint">{{ 'compliance.certificates.fileHintOnly' | translate }}</p>
+              @if (fileProblem(); as problem) { <p class="ui-field__error" role="alert">{{ problem | translate }}</p> }
+            </div>
+          } @else {
+            <div class="ui-field">
+              <label class="ui-field__label" for="cert-url">{{ 'compliance.certificates.fields.documentFileUrl' | translate }}</label>
+              <input class="ui-input" id="cert-url" type="url" inputmode="url" formControlName="documentFileUrl" placeholder="https://"
+                [attr.aria-invalid]="urlInvalid() || null" />
+              @if (urlInvalid()) { <p class="ui-field__error">{{ 'compliance.certificates.urlInvalid' | translate }}</p> }
+            </div>
+          }
+          <p class="ui-field__hint">{{ 'shared.validation.optional' | translate }}</p>
+        </fieldset>
         <div class="ui-field ui-field--full">
           <label class="ui-field__label" for="cert-desc">{{ 'compliance.certificates.fields.workDescription' | translate }}</label>
           <textarea class="ui-input" id="cert-desc" formControlName="workDescription"></textarea>

@@ -13,7 +13,7 @@
     <dt>{{ 'alerts.fields.source' | translate }}</dt>
     <dd>{{ 'alerts.source.' + alert().source | translate }}{{ alert().reportCategory ? ' · ' + ('alerts.category.' + alert().reportCategory | translate) : '' }}</dd>
     <dt>{{ 'alerts.fields.detectionSeverity' | translate }}</dt>
-    <dd>{{ alert().detectionSeverity }}</dd>
+    <dd>{{ 'alerts.detectionSeverity.' + alert().detectionSeverity | translate }}</dd>
     <dt>{{ 'alerts.fields.capturedAt' | translate }}</dt>
     <dd>{{ alert().capturedAt | localizedDate: 'dateTime' }}</dd>
     <dt>{{ 'alerts.fields.onDuty' | translate }}</dt>
@@ -73,7 +73,7 @@
       @if (deliveries.noExternalRoute) { <p class="ui-notice ui-notice--warning">{{ 'alerts.deliveries.noExternalRoute' | translate }}</p> }
       <ul class="ui-list">
         @for (delivery of deliveries.channels; track $index) {
-          <li>{{ delivery.channel }}: {{ 'alerts.deliveries.status.' + delivery.status | translate }}</li>
+          <li>{{ 'alerts.deliveries.channel.' + delivery.channel | translate }}: {{ 'alerts.deliveries.status.' + delivery.status | translate }}</li>
         }
       </ul>
     </section>
@@ -92,8 +92,9 @@
     }
   }
 
+  <details class="ui-disclosure" [open]="!alert().onDutyWorker">
+    <summary>{{ (alert().onDutyWorker ? 'alerts.onDuty.correct' : 'alerts.onDuty.title') | translate }}</summary>
   <form class="ui-form" [formGroup]="onDutyForm" (ngSubmit)="submitOnDuty()" novalidate>
-    <h3>{{ 'alerts.onDuty.title' | translate }}</h3>
     <p class="ui-field__hint">{{ 'alerts.onDuty.hint' | translate }}</p>
     <div class="ui-form-grid">
       <div class="ui-field"><label class="ui-field__label" for="on-duty-code">{{ 'alerts.onDuty.code' | translate }}</label>
@@ -104,6 +105,7 @@
     @if (onDutyForm.invalid && onDutyForm.touched) { <p class="ui-field__error">{{ 'shared.validation.required' | translate }}</p> }
     <button class="ui-button ui-button--secondary" type="submit" [disabled]="submitting()">{{ 'alerts.onDuty.save' | translate }}</button>
   </form>
+  </details>
 
   @if (alert().status === 'OPEN') {
       <button class="ui-button" type="button" [disabled]="submitting() || !equipment()" (click)="acknowledge.emit()">

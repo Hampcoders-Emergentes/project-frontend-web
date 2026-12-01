@@ -21,6 +21,7 @@ import {
 import { AlertTable } from '@alerts/presentation/components/alert-table/alert-table';
 import { ErrorNotice } from '@shared/presentation/components/error-notice/error-notice';
 import { Freshness } from '@shared/presentation/components/freshness/freshness';
+import { Pagination } from '@shared/presentation/components/pagination/pagination';
 import { StatePanel } from '@shared/presentation/components/state-panel/state-panel';
 import { fromLocalInputValue } from '@shared/presentation/forms/date-input';
 import { redirectOnStoreNotFound } from '@shared/presentation/routing/store-not-found';
@@ -30,7 +31,7 @@ const EMPTY_FILTER: AlertHistoryFilter = { status: null, severity: null, equipme
 
 /** Alert center: active alerts (polled, realtime when available) and filtered history. */
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, AlertDetailDialog, AlertTable, ErrorNotice, Freshness, StatePanel],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, AlertDetailDialog, AlertTable, ErrorNotice, Freshness, StatePanel, Pagination],
   selector: 'app-alert-center-view',
   templateUrl: './alert-center.html',
 })
@@ -102,8 +103,8 @@ export class AlertCenterView {
     this.applyFilter();
   }
 
-  protected changePage(offset: -1 | 1): void {
-    this.page.update((page) => Math.max(1, page + offset));
+  protected goToPage(page: number): void {
+    this.page.set(page);
     this.loadHistory();
   }
 

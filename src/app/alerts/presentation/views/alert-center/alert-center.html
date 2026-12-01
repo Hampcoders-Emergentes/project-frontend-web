@@ -92,11 +92,7 @@
         <app-state-panel kind="empty" [heading]="'alerts.noHistory' | translate" [message]="'alerts.noHistoryMessage' | translate" />
       } @else {
         <app-alert-table [alerts]="result.items" [equipment]="alerts.equipmentById()" [caption]="'alerts.history' | translate" (selected)="open($event)" />
-        <div class="ui-actions ui-actions--end">
-          <button class="ui-button ui-button--secondary ui-button--small" type="button" [disabled]="page() === 1" (click)="changePage(-1)">{{ 'shared.pagination.previous' | translate }}</button>
-          <span class="text-meta">{{ 'shared.pagination.page' | translate: { page: page() } }}</span>
-          <button class="ui-button ui-button--secondary ui-button--small" type="button" [disabled]="!result.hasMore" (click)="changePage(1)">{{ 'shared.pagination.next' | translate }}</button>
-        </div>
+<app-pagination [page]="page()" [pageCount]="result.totalPages ?? (result.hasMore ? result.page + 1 : result.page)" (pageChange)="goToPage($event)" />
       }
     }
   </section>

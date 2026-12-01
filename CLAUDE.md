@@ -36,18 +36,10 @@ src/app/<context>/{domain,application,infrastructure,presentation}
 
 ## Web bounded contexts
 
-Web contexts group store-manager capabilities; they are not required to match backend contexts one-to-one. The backend `Monitoring` context (service executions) is marketplace-only and out of scope.
-
 | Folder | Bounded context | Web responsibility |
 |---|---|---|
 | `iam` | Identity and session | Sign-in, token refresh, session restoration, password recovery/reset, change password, sign-out |
-| `stores` | Store management | Store selection/onboarding, areas, equipment, sensor binding, floor-plan layout, electrical thresholds, shutdown protocols, shift roster and on-duty staff |
-| `monitoring` | Kitchen monitoring | Dashboard summary, grid status, equipment risk level, latest telemetry, measurement history, sensor connectivity |
-| `alerts` | Alert management | Active alerts, alert history and filters, alert detail, acknowledge/assign/resolve workflow, on-duty attribution |
-| `analytics` | Energy analytics | Opening hours, consumption, period comparison, off-hours consumption, cost projection, budget, maintenance predictions, energy reports |
-| `compliance` | OHS compliance | Weekly checklist, maintenance certificates, expirations, compliance score, digital signature, OHS report generation/download |
-| `notifications` | Notifications | Notification-channel preferences (email, SMS, dashboard push, webhook) |
-| `audit` | Audit | Store activity audit log |
+
 
 `shared` contains only reusable, context-agnostic code. Business logic never moves to `shared` because a single screen or context reuses it.
 
@@ -59,50 +51,6 @@ Web contexts group store-manager capabilities; they are not required to match ba
 4. Do not invent API contracts, domain states, permissions, or business rules. Do not infer endpoints, fields, or enums from story text; verify them in `docs/backend/frontend-integration/`.
 
 Ask for clarification when ambiguity changes context ownership, authorization, API contracts, domain state transitions, data ownership, or the web/panel/mobile/Edge/backend split.
-
-## Session and store access
-
-- Public routes are limited to sign-in, forgot-password, and reset-password.
-- Every other route requires an authenticated session with an `Active` account; a valid token alone is not enough (inactive accounts receive `403`).
-- Enforce the session check in route guards and only after session restoration resolves. No store data may load before that.
-- Bootstrap after sign-in with `GET /stores?page=1&pageSize=100`: no stores -> onboarding; one store -> select it; several -> store switcher.
-- All store-scoped routes are `/stores/:storeId/...` and take `storeId` from the route. Never take it from a request body, local storage, or another context's store.
-- A `404` on a store route means the store does not exist **or is not owned by the caller**; redirect to the store list without revealing which. Never render another user's data.
-- The backend is authoritative for authorization and ownership; guards protect UX and routes, not the API.
-- Do not decode or parse opaque ids (`store-...`, `equipment-...`, `alert-...`, `us-...`); treat them as strings.
-
-## API integration
-
-- Read the API base URL from environment configuration; it is `{API_ORIGIN}/api/v1`. Never hardcode origins in components, stores, use cases, or templates.
-- Normalise every error through one infrastructure helper into the RFC 7807 shape `{ status, title, detail, traceId, fields?, raw }`. Do not render raw payloads and do not parse `detail` for logic.
-- Handle statuses explicitly: `400` field errors, `401` one single-flight refresh then retry once, `403` access denied (no retry), `404` not found/not owned, `409` stale state -> reload, `422` business rule, `429` back off, `5xx`/network exponential back-off for GETs only.
-- Requests and responses are camelCase; enums are strings; absent values are `null`; strict bodies reject unknown fields.
-- Dates: responses are ISO 8601; requests need an explicit offset; ranges are half-open `[from, to)` and at most 31 days. Display in the store/user time zone, compare in UTC.
-- Lists use `PagedResponse` (`items, page, pageSize, totalCount, totalPages, hasMore`) or `HasMorePageResponse` (`items, page, pageSize, hasMore`); never assume a bare array.
-- Store a new access token from the `X-Refreshed-Token` response header when present.
-- Send an `Idempotency-Key` on the supported web mutations (compliance checklist save/submit and maintenance certificate create; `POST /stores` does not support it, so just disable the submit control while in flight); reuse the same key when retrying that user action.
-- Do not retry non-idempotent mutations automatically; disable submit controls while a request is in flight.
-
-## Realtime
-
-- SignalR is an infrastructure concern. A generic connection manager may live in `shared/infrastructure`; event names and payload mapping stay in the owning context. Presentation never builds a connection.
-- Connect to `/hubs/alerts` with the access token through `accessTokenFactory`; call `JoinStore` after the initial connection and after every reconnect, and `LeaveStore` when the active store changes.
-- Web consumes `ReceiveAlert` (alerts), `ShiftHandover` (stores), and `ComplianceNotice` (compliance). `PanelPauseChanged` belongs to the kitchen panel and is out of web scope.
-- Events are best-effort and are not replayed: after reconnect, re-fetch `alerts/active` and the affected resource.
-- Keep polling as a reconnect/fallback path: active alerts ~30 s, dashboard/grid ~15-30 s, risk/connectivity ~30 s. Stop polling when the tab is hidden or on `401`/`403`.
-- Adding `@microsoft/signalr` requires approval.
-
-## Backend constraints that affect UI
-
-| Constraint | UI consequence |
-|---|---|
-| US18 mentions temperature, but the API has **no temperature threshold** | Model only the eight electrical fields: `nominalVoltage`, `maxConsumptionWatts`, `maxCurrentAmps`, `minPowerFactor`, `nominalFrequency`, `disconnectionThresholdMin`, `normalLimitAmps`, `alertLimitAmps` |
-| US35 "worker accounts" are shift-roster entries (`workerCode`, `workerName`, `role`), not IAM login accounts | Label them as roster/worker entries; do not build account provisioning |
-| US17/US34/US38 delivery depends on SMTP/SMS configuration; otherwise log-only | Never promise delivery; show configuration/pending states where relevant |
-| TS04 reports are generated synchronously inside the monolith | No progress API; allow several seconds and show a submitting state |
-| US32 certificates accept a `documentFileUrl` string; there is no certificate upload endpoint | Do not build an upload flow; collect/validate the URL |
-| Equipment <-> sensor binding is permanent in this version | Warn before binding; do not offer unbind |
-| Risk states are `SAFE`, `WARNING`, `CRITICAL_RISK`, `DISCONNECTED`, `UNKNOWN` | Never render `STALE`/`DISCONNECTED` as zero or healthy |
 
 ## Global rules
 

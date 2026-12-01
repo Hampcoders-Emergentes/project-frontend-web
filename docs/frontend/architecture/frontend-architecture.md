@@ -11,17 +11,6 @@ Layering and dependency rules are normative in `.claude/rules/architecture.md`. 
 | `infrastructure/` | HTTP and SignalR adapters, resource DTOs, assemblers, storage, interceptors, provider wiring | maps transport data into domain/application models and backend errors into safe application errors |
 | `presentation/` | Routes, views, components, forms, view models, interaction logic | reads stores and application contracts only |
 
-## Contexts
-
-`iam`, `stores`, `monitoring`, `alerts`, `analytics`, `compliance`, `notifications`, `audit` (see `CLAUDE.md`). `shared` holds only context-agnostic code (HTTP base, error normalisation, paging, date serialisation, realtime connection manager, UI primitives, shell).
-
-Cross-context needs go through narrow ports and facades (`.claude/rules/bounded-contexts.md`). Typical cases:
-
-| Consumer | Needs | Provided by |
-|---|---|---|
-| `monitoring`, `alerts`, `analytics`, `compliance`, `notifications`, `audit` | Active store id, equipment names for display | `stores` facade behind a consumer-owned port; `storeId` still comes from the route |
-| `alerts` | On-duty worker display | `stores` facade (shift roster) |
-| every context | Is the session authenticated and active | IAM `SessionAccessPort` |
 
 ## Session bootstrap
 
@@ -65,29 +54,7 @@ User interaction -> Typed reactive form or component event -> Store action
 
 Stores expose UI-ready readonly signals and delegate asynchronous work to use cases.
 
-Recommended shape: `data`, `selectedItem`, `loading`, `submitting`, `error`, `lastUpdatedAt`, plus `stale` where data can age. Derived values use `computed()`; writes use `set()`/`update()`. Store-scoped state is keyed by `storeId`.
-
-## Error handling
-
-| Layer | Responsibility |
-|---|---|
-| Infrastructure | Map `HttpErrorResponse`, SignalR and SDK errors into `{ status, title, detail, traceId, fields?, raw }` (RFC 7807; `fields` comes from `errors`) |
-| Application | Coordinate operation results and state transitions |
-| Store | Expose structured failure/loading/success state |
-| Presentation | Render translated, safe, accessible feedback; show `traceId` in support-oriented error states |
-
-Branch on `status` only; never parse `detail` (English free text). Do not render raw backend payloads. A status-`0` error is a network/CORS failure with no body.
-
-| Status | Behaviour |
-|---|---|
-| 400 | Map `fields` onto form controls, otherwise show a translated generic message. Date-range errors: ask the user to fix the range |
-| 401 | One single-flight refresh, retry once; on failure sign out |
-| 403 | Access denied, no retry |
-| 404 on a store route | Redirect to the store list without saying whether it exists or belongs to someone else |
-| 409 | State changed (alert already moved on, binding exists, checklist locked): reload the resource and tell the user |
-| 422 | Business rule: translated message |
-| 429 | Back off; ask the user to try later |
-| 5xx / network | Exponential back-off, GETs only (max 3) |
+Recommended shape: `data`, `selectedItem`, `loading`, `submitting`, `error`, `lastUpdatedAt`, plus `stale` where data can age. Derived values use `computed()`; writes use `set()`/`update()`. Store-scoped state is keyed by `storeId`. |
 
 ## Data freshness and polling
 

@@ -25,6 +25,7 @@ Fecha: 2026-11-30. Frontend en `develop` (último commit `81635b0`); backend `pr
 | D3 | ¿Cuentas de trabajador (DNI + PIN) (US35)? | Sí; el backlog del backend las marca como Web | Fase 5 |
 | D4 | ¿Completar y editar perfil, y preferencia de canal (US36)? | Sí para el alta y US36; foto y desactivación pueden esperar | Fase 5 |
 | D5 | ¿Pantallas de suscripción y pago? | No por ahora; solo mostrar un mensaje claro ante `PLAN_LIMIT_REACHED` | Fase 2 |
+| D6 | Revisión de D5 (2026-11-30) | Se añaden la pantalla de suscripción (`/settings/subscription`, pago solo en páginas de Stripe), la foto de perfil y las fotos de reportes en el detalle de alerta | Hecho |
 
 Aprobaciones: no preveo dependencias nuevas.
 

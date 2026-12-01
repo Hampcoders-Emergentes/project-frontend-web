@@ -46,7 +46,7 @@ Do not create UI for:
 - Homeowner, company, or technician marketplace flows.
 - The back-office/admin console or staff-member management.
 - Edge gateway diagnostics, ESP32 installation/configuration, or local-network-only device tools.
-- Subscription checkout, billing, or payment screens.
+- Card or payment-data forms. Subscription screens redirect to Stripe-hosted checkout and billing portal pages.
 
 The floor-plan layout editor (US39) is web scope. The kitchen-panel read-only layout view is not.
 

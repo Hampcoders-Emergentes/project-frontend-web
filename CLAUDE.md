@@ -2,16 +2,16 @@
 
 ## Scope
 
-This repository is the Angular web application for ElectroLink's store-manager persona. It serves authenticated IAM users who own one or more stores and manage kitchen electrical-safety monitoring: the store -> area -> equipment hierarchy, device registration and sensor binding, worker accounts, profile, electrical thresholds, shutdown protocols, dashboard and grid status, telemetry, alerts, energy analytics, OHS compliance, shift roster, floor-plan layout, notification preferences, and the store audit log.
+This repository is the Angular web application for ElectroLink's store-manager persona. It serves authenticated IAM users who own one or more stores and manage kitchen electrical-safety monitoring: the store -> area -> equipment hierarchy, device registration and sensor binding, worker accounts, profile, electrical thresholds, shutdown protocols, dashboard and grid status, telemetry, alerts, energy analytics, OHS compliance, shift roster, floor-plan layout, notification preferences, the store audit log, anomaly-report photos in alert detail, the manager's profile photo, and the manager's plan and billing (Stripe-hosted checkout and billing portal).
 
-Backlog coverage: US08, US12, US16-US41. Backend technical dependencies: TS02, TS04, TS05, TS06. The authoritative API behaviour is documented in `docs/backend/frontend-integration/`; `docs/backend/product-backlog.md` is the source for story intent.
+Backlog coverage: US08, US12, US16-US41. Report photos, the profile photo and the subscription screens were added by explicit request. Backend technical dependencies: TS02, TS04, TS05, TS06. The authoritative API behaviour is documented in `docs/backend/frontend-integration/`; `docs/backend/product-backlog.md` is the source for story intent.
 
 Out of scope - do not add code, routes, components, abstractions, or documentation for:
 
 - The public landing/marketing site (US01-US07) and the demo/contact form.
 - The kitchen touch panel (US09-US11, US13-US15, US42): anomaly reporting, audible alarms, safe-to-clean checks, handover logging, emergency guides, panel pause.
 - Homeowner, company, and technician marketplace clients; service requests, matching, execution, reviews, technician catalogues and inventory.
-- The back-office/admin console and subscription/billing screens.
+- The back-office/admin console, the public pricing page, and any card or payment-data form (payment happens only on Stripe-hosted pages).
 - ESP32 firmware, MQTT, telemetry ingestion, relay control, and local-network tools.
 - Backend implementation or changes to backend contracts.
 
@@ -48,6 +48,7 @@ Web contexts group store-manager capabilities; they are not required to match ba
 | `compliance` | OHS compliance | Weekly checklist, maintenance certificates, expirations, compliance score, digital signature, OHS report generation/download |
 | `notifications` | Notifications | Notification-channel preferences (email, SMS, dashboard push, webhook) |
 | `audit` | Audit | Store activity audit log |
+| `subscriptions` | Plan and billing | Current plan, plan catalogue, Stripe checkout and billing portal redirects, cancellation, payment history (account-level route `/settings/subscription`) |
 
 `shared` contains only reusable, context-agnostic code. Business logic never moves to `shared` because a single screen or context reuses it.
 

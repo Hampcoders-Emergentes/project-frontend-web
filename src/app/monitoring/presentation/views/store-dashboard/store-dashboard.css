@@ -1,0 +1,163 @@
+.dashboard__kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-2);
+}
+
+.dashboard__kpi-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.dashboard__kpi-link:hover {
+  border-color: var(--color-primary);
+}
+
+.dashboard__kpi-action {
+  color: var(--color-primary);
+  font-size: var(--text-meta-size);
+  font-weight: var(--font-weight-semibold);
+}
+
+.dashboard__critical-text {
+  color: var(--color-danger);
+}
+
+.dashboard__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.dashboard__filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-meta-size);
+  cursor: pointer;
+}
+
+.dashboard__filter[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+  font-weight: var(--font-weight-semibold);
+}
+
+.dashboard__count {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.dashboard__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.equipment-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2);
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-inline-start: 4px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+}
+
+.equipment-card--critical {
+  border-inline-start-color: var(--color-danger);
+}
+
+.equipment-card--warning {
+  border-inline-start-color: var(--color-warning);
+}
+
+/* Keeps the risk stripe on the start edge while the title link is hovered. */
+.equipment-card:has(.equipment-card__link:hover) {
+  border-block-color: var(--color-primary-tint);
+  border-inline-end-color: var(--color-primary-tint);
+}
+
+.equipment-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.equipment-card__title {
+  min-width: 0;
+}
+
+.equipment-card__title h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.equipment-card__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.equipment-card__link:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.equipment-card__readings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.equipment-card__readings dt {
+  color: var(--text-secondary);
+  font-size: var(--text-meta-size);
+}
+
+.equipment-card__readings dd {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.equipment-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  margin-block-start: auto;
+  padding-block-start: var(--space-1);
+  border-block-start: 1px solid var(--border-subtle);
+}
+
+.equipment-card__alerts {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--text-primary);
+  font-size: var(--text-meta-size);
+  font-weight: var(--font-weight-semibold);
+}
+
+.equipment-card__alerts--critical {
+  color: var(--color-danger);
+}

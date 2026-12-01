@@ -9,53 +9,44 @@
         [note]="'shared.freshness.every' | translate: { seconds: pollSeconds }"
       />
     </div>
-    <a class="ui-button ui-button--secondary" [routerLink]="['/stores', storeId(), 'alerts']">
-      <app-icon class="ui-button__icon" name="bell-ringing" />
-      {{ 'monitoring.dashboard.viewAlerts' | translate }}
-    </a>
   </header>
 
   @if (summary.initialLoading()) {
-    <app-skeleton [count]="4" [label]="'monitoring.dashboard.loading' | translate" />
+    <app-skeleton [count]="3" [label]="'monitoring.dashboard.loading' | translate" />
   } @else if (summary.error() && !summary.data()) {
     <app-error-notice [error]="summary.error()!" [retryable]="false" />
   } @else if (summary.data(); as data) {
     @if (summary.error(); as failure) {
       <app-error-notice [error]="failure" />
     }
+
+    @if (silentStore(); as lastSeen) {
+      <div class="ui-notice ui-notice--warning" role="status">
+        <app-icon class="ui-notice__icon" name="wifi-off" />
+        <div class="ui-notice__body">
+          <p class="ui-notice__text"><strong>{{ 'monitoring.dashboard.silent.title' | translate }}</strong></p>
+          <p class="ui-notice__text">
+            @if (lastSeen.time) {
+              {{ 'monitoring.dashboard.silent.since' | translate: { time: (lastSeen.time | localizedDate: 'dateTime') } }}
+            }
+            {{ 'monitoring.dashboard.silent.hint' | translate }}
+          </p>
+        </div>
+        <a class="ui-button ui-button--secondary ui-button--small" [routerLink]="['/stores', storeId(), 'monitoring', 'connectivity']">
+          {{ 'monitoring.dashboard.silent.action' | translate }}
+        </a>
+      </div>
+    }
+
     <section aria-labelledby="kpi-title">
       <h2 class="sr-only" id="kpi-title">{{ 'monitoring.dashboard.kpis' | translate }}</h2>
-      <div class="ui-grid">
+      <div class="dashboard__kpis">
         <div class="ui-kpi">
           <p class="ui-kpi__label">{{ 'monitoring.dashboard.gridStatus' | translate }}</p>
           @if (grid.data(); as g) {
-            <app-status-tag [label]="'monitoring.grid.' + g.status | translate" [appearance]="gridAppearance[g.status]" />
-            <p class="ui-kpi__meta">{{ 'monitoring.dashboard.reporting' | translate: { reporting: g.reportingEquipment, total: g.totalEquipment } }}</p>
-          } @else if (grid.error()) {
-            <p class="ui-kpi__meta">{{ 'monitoring.dashboard.gridUnavailable' | translate }}</p>
-          } @else {
-            <p class="ui-kpi__meta">{{ 'shared.states.loading' | translate }}</p>
-          }
-        </div>
-        <div class="ui-kpi">
-          <p class="ui-kpi__label">{{ 'monitoring.dashboard.monitored' | translate }}</p>
-          <p class="ui-kpi__value">{{ data.monitoredEquipment }}/{{ data.totalEquipment }}</p>
-          <p class="ui-kpi__meta">
-            {{ 'monitoring.dashboard.offlineUnmonitored' | translate: { offline: data.offlineEquipment, unmonitored: data.unmonitoredEquipment } }}
-          </p>
-        </div>
-        <div class="ui-kpi">
-          <p class="ui-kpi__label">{{ 'monitoring.dashboard.activeAlerts' | translate }}</p>
-          <p class="ui-kpi__value">{{ data.activeCriticalAlerts + data.activeNonCriticalAlerts }}</p>
-          <p class="ui-kpi__meta">
-            {{ 'monitoring.dashboard.alertSplit' | translate: { critical: data.activeCriticalAlerts, nonCritical: data.activeNonCriticalAlerts } }}
-          </p>
-        </div>
-        <div class="ui-kpi">
-          <p class="ui-kpi__label">{{ 'monitoring.dashboard.power' | translate }}</p>
-          @if (grid.data(); as g) {
             @if (g.reportingEquipment > 0) {
               <p class="ui-kpi__value">{{ g.totalActivePowerKw | localizedNumber: 1 }} kW</p>
+              <app-status-tag [label]="'monitoring.grid.' + g.status | translate" [appearance]="gridAppearance[g.status]" />
               <p class="ui-kpi__meta">
                 {{ 'monitoring.dashboard.gridAverages' | translate: {
                   current: (g.totalCurrentAmps | localizedNumber: 1),
@@ -63,31 +54,39 @@
                   pf: g.averagePowerFactor === null ? '—' : (g.averagePowerFactor | localizedNumber: 2)
                 } }}
               </p>
-              @if (g.maxLeakageCurrentAmps !== null) {
-                <p class="ui-kpi__meta">{{ 'monitoring.dashboard.maxLeakage' | translate: { value: (g.maxLeakageCurrentAmps * 1000 | localizedNumber: 1) } }}</p>
-              }
             } @else {
-              <p class="ui-kpi__meta">{{ 'monitoring.reading.noFreshData' | translate }}</p>
+              <p class="ui-kpi__value ui-kpi__value--muted">—</p>
+              <p class="ui-kpi__meta">{{ 'monitoring.dashboard.noLiveReadings' | translate }}</p>
             }
+          } @else if (grid.error()) {
+            <p class="ui-kpi__meta">{{ 'monitoring.dashboard.gridUnavailable' | translate }}</p>
           } @else {
-            <p class="ui-kpi__meta">—</p>
+            <p class="ui-kpi__meta">{{ 'shared.states.loading' | translate }}</p>
           }
         </div>
+
+        <div class="ui-kpi">
+          <p class="ui-kpi__label">{{ 'monitoring.dashboard.reportingNow' | translate }}</p>
+          <p class="ui-kpi__value">{{ grid.data()?.reportingEquipment ?? '—' }}<span class="ui-kpi__unit">/{{ data.totalEquipment }}</span></p>
+          <p class="ui-kpi__meta">
+            {{ 'monitoring.dashboard.offlineUnmonitored' | translate: { offline: data.offlineEquipment, unmonitored: data.unmonitoredEquipment } }}
+          </p>
+        </div>
+
+        <a class="ui-kpi dashboard__kpi-link" [routerLink]="['/stores', storeId(), 'alerts']">
+          <p class="ui-kpi__label">{{ 'monitoring.dashboard.activeAlerts' | translate }}</p>
+          <p class="ui-kpi__value" [class.dashboard__critical-text]="data.activeCriticalAlerts > 0">
+            {{ data.activeCriticalAlerts + data.activeNonCriticalAlerts }}
+          </p>
+          <p class="ui-kpi__meta">
+            {{ 'monitoring.dashboard.alertSplit' | translate: { critical: data.activeCriticalAlerts, nonCritical: data.activeNonCriticalAlerts } }}
+          </p>
+          <span class="dashboard__kpi-action">{{ 'monitoring.dashboard.viewAlerts' | translate }} →</span>
+        </a>
       </div>
     </section>
 
-    @if (grid.data(); as g) {
-      <section aria-labelledby="risk-counts-title">
-        <h2 id="risk-counts-title" class="sr-only">{{ 'monitoring.dashboard.riskCounts' | translate }}</h2>
-        <ul class="ui-actions ui-list">
-          @for (level of riskLevels; track level) {
-            <li><app-status-tag [label]="('monitoring.risk.' + level | translate) + ': ' + g.riskLevelCounts[level]" [appearance]="riskAppearance[level]" /></li>
-          }
-        </ul>
-      </section>
-    }
-
-    <section aria-labelledby="equipment-title">
+    <section class="ui-stack ui-stack--tight" aria-labelledby="equipment-title">
       <div class="ui-section-header">
         <h2 id="equipment-title">{{ 'monitoring.dashboard.equipment' | translate }}</h2>
       </div>
@@ -96,27 +95,73 @@
           <a class="ui-button" [routerLink]="['/stores', storeId(), 'setup', 'areas']">{{ 'monitoring.dashboard.configure' | translate }}</a>
         </app-state-panel>
       } @else {
-        <ul class="ui-grid ui-list">
-          @for (card of cards(); track card.equipmentId) {
-            <li class="ui-card ui-card--interactive ui-stack ui-stack--tight ui-card--compact">
-              <p class="text-meta ui-flush">{{ card.areaName }}</p>
-              <h3>{{ card.name }}</h3>
-              <div class="ui-actions">
+        <div class="dashboard__filters" role="group" [attr.aria-label]="'monitoring.dashboard.riskCounts' | translate">
+          <button class="dashboard__filter" type="button" [attr.aria-pressed]="filter() === null" (click)="filter.set(null)">
+            {{ 'monitoring.dashboard.allEquipment' | translate }} <span class="dashboard__count">{{ cards().length }}</span>
+          </button>
+          @for (level of riskLevels; track level) {
+            @if (riskCounts()[level] > 0) {
+              <button class="dashboard__filter" type="button" [attr.aria-pressed]="filter() === level" (click)="filter.set(level)">
+                <app-icon [name]="riskAppearance[level].icon" />
+                {{ 'monitoring.risk.' + level | translate }} <span class="dashboard__count">{{ riskCounts()[level] }}</span>
+              </button>
+            }
+          }
+        </div>
+
+        <ul class="dashboard__cards">
+          @for (card of visibleCards(); track card.equipmentId) {
+            <li class="equipment-card" [class.equipment-card--critical]="card.riskLevel === 'CRITICAL_RISK'"
+              [class.equipment-card--warning]="card.riskLevel === 'WARNING'">
+              <div class="equipment-card__head">
+                <div class="equipment-card__title">
+                  <p class="text-meta ui-flush">{{ card.areaName }}</p>
+                  <h3>
+                    <a class="equipment-card__link" [routerLink]="['/stores', storeId(), 'monitoring', 'areas', card.areaId, 'equipment', card.equipmentId]">{{ card.name }}</a>
+                  </h3>
+                </div>
                 <app-status-tag [label]="'monitoring.risk.' + card.riskLevel | translate" [appearance]="riskAppearance[card.riskLevel]" />
-                <app-status-tag [label]="'monitoring.state.' + card.state | translate" [appearance]="stateAppearance[card.state]" />
               </div>
-              <app-reading-values [reading]="card.reading" [state]="card.state" />
-              @if (card.openCriticalAlerts + card.openNonCriticalAlerts > 0) {
-                <p class="ui-tag ui-tag--critical ui-flush ui-self-start">
-                  <app-icon class="ui-tag__icon" name="bell-ringing" />
-                  {{ 'monitoring.dashboard.openAlerts' | translate: { critical: card.openCriticalAlerts, nonCritical: card.openNonCriticalAlerts } }}
+
+              @if (card.reading && card.fresh) {
+                <dl class="equipment-card__readings tnum">
+                  <div>
+                    <dt>{{ 'monitoring.reading.power' | translate }}</dt>
+                    <dd>{{ card.reading.activePowerKw === null ? '—' : (card.reading.activePowerKw | localizedNumber: 2) + ' kW' }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ 'monitoring.reading.current' | translate }}</dt>
+                    <dd>{{ card.reading.current | localizedNumber: 1 }} A</dd>
+                  </div>
+                  <div>
+                    <dt>{{ 'monitoring.reading.temperature' | translate }}</dt>
+                    <dd>{{ card.reading.temperatureCelsius === null ? '—' : (card.reading.temperatureCelsius | localizedNumber: 0) + ' °C' }}</dd>
+                  </div>
+                </dl>
+                <p class="text-meta ui-flush">{{ 'monitoring.dashboard.readingAt' | translate: { time: (card.reading.capturedAt | relativeTime) } }}</p>
+              } @else if (card.reading) {
+                <p class="text-meta ui-flush">{{ 'monitoring.dashboard.lastReadingAgo' | translate: { time: (card.reading.capturedAt | relativeTime) } }}</p>
+              } @else if (card.state === 'UNMONITORED') {
+                <p class="text-meta ui-flush">
+                  {{ 'monitoring.dashboard.noSensor' | translate }}
+                  <a [routerLink]="['/stores', storeId(), 'setup', 'areas', card.areaId, 'equipment', card.equipmentId]">{{ 'monitoring.dashboard.linkSensor' | translate }}<span class="sr-only"> {{ card.name }}</span></a>
                 </p>
+              } @else {
+                <p class="text-meta ui-flush">{{ 'monitoring.reading.noData' | translate }}</p>
               }
-              <div class="ui-actions">
-                <a class="ui-button ui-button--secondary ui-button--small" [routerLink]="['/stores', storeId(), 'monitoring', 'areas', card.areaId, 'equipment', card.equipmentId]">
-                  {{ 'monitoring.dashboard.details' | translate }}<span class="sr-only"> {{ card.name }}</span>
-                </a>
-                <a class="ui-button ui-button--ghost ui-button--small" [routerLink]="['/stores', storeId(), 'setup', 'areas', card.areaId, 'equipment', card.equipmentId]">
+
+              <div class="equipment-card__foot">
+                @if (card.openCriticalAlerts + card.openNonCriticalAlerts > 0) {
+                  <a class="equipment-card__alerts" [class.equipment-card__alerts--critical]="card.openCriticalAlerts > 0"
+                    [routerLink]="['/stores', storeId(), 'alerts']" [queryParams]="{ equipmentId: card.equipmentId }">
+                    <app-icon name="bell-ringing" />
+                    {{ 'monitoring.dashboard.cardAlerts' | translate: { critical: card.openCriticalAlerts, nonCritical: card.openNonCriticalAlerts } }}
+                    <span class="sr-only"> {{ card.name }}</span>
+                  </a>
+                } @else {
+                  <span class="text-meta">{{ 'monitoring.dashboard.noOpenAlerts' | translate }}</span>
+                }
+                <a class="text-meta" [routerLink]="['/stores', storeId(), 'setup', 'areas', card.areaId, 'equipment', card.equipmentId]">
                   {{ 'monitoring.dashboard.protocol' | translate }}<span class="sr-only"> {{ card.name }}</span>
                 </a>
               </div>

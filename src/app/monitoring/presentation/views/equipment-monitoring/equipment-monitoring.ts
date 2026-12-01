@@ -10,6 +10,7 @@ import { RISK_APPEARANCE, STATE_APPEARANCE } from '@monitoring/presentation/risk
 import { ErrorNotice } from '@shared/presentation/components/error-notice/error-notice';
 import { Freshness } from '@shared/presentation/components/freshness/freshness';
 import { Icon } from '@shared/presentation/components/icon/icon';
+import { Pagination } from '@shared/presentation/components/pagination/pagination';
 import { StatePanel } from '@shared/presentation/components/state-panel/state-panel';
 import { StatusTag } from '@shared/presentation/components/status-tag/status-tag';
 import { fromLocalInputValue, toDateTimeLocalValue } from '@shared/presentation/forms/date-input';
@@ -23,8 +24,7 @@ import { whenChanged } from '@shared/presentation/routing/when-changed';
 @Component({
   imports: [
     ReactiveFormsModule, RouterLink, TranslatePipe, ErrorNotice, Freshness, Icon, StatePanel, StatusTag,
-    ReadingValues, LocalizedDatePipe, LocalizedNumberPipe, AnomalyLabelPipe,
-  ],
+    ReadingValues, LocalizedDatePipe, LocalizedNumberPipe, AnomalyLabelPipe, Pagination],
   selector: 'app-equipment-monitoring-view',
   templateUrl: './equipment-monitoring.html',
 })
@@ -72,8 +72,8 @@ export class EquipmentMonitoringView {
     }
   }
 
-  protected changePage(offset: -1 | 1): void {
-    this.page.update((page) => Math.max(1, page + offset));
+  protected goToPage(page: number): void {
+    this.page.set(page);
     this.loadHistory();
   }
 

@@ -36,18 +36,21 @@ import { LocalizedNumberPipe } from '@shared/presentation/pipes/localized-number
         </dl>
         <p class="text-meta ui-flush">{{ 'monitoring.reading.capturedAt' | translate: { time: (value.capturedAt | localizedDate: 'dateTime') } }}</p>
       } @else {
-        <p class="ui-tag ui-tag--warning ui-flush ui-self-start">
-          <app-icon class="ui-tag__icon" name="clock" />{{ 'monitoring.reading.noFreshData' | translate }}
+        <p class="reading-values__stale ui-flush">
+          <app-icon name="clock" />
+          <span><strong>{{ 'monitoring.reading.noFreshData' | translate }}</strong> · {{ 'monitoring.reading.lastCaptured' | translate: { time: (value.capturedAt | localizedDate: 'dateTime') } }}</span>
         </p>
-        <p class="text-meta ui-flush">{{ 'monitoring.reading.lastCaptured' | translate: { time: (value.capturedAt | localizedDate: 'dateTime') } }}</p>
       }
     } @else {
-      <p class="ui-tag ui-flush ui-self-start">
-        <app-icon class="ui-tag__icon" name="wifi-off" />{{ 'monitoring.reading.noData' | translate }}
+      <p class="reading-values__stale ui-flush">
+        <app-icon name="wifi-off" />{{ 'monitoring.reading.noData' | translate }}
       </p>
     }
   `,
-  styles: ':host { display: grid; gap: 0.5rem; }',
+  styles: `
+    :host { display: grid; gap: 0.5rem; }
+    .reading-values__stale { display: flex; gap: 0.5rem; align-items: baseline; color: var(--text-secondary); }
+  `,
 })
 export class ReadingValues {
   readonly reading = input<ElectricalReading | null>(null);

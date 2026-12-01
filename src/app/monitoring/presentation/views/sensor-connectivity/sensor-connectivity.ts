@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, input } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import type { Subscription } from 'rxjs';
@@ -7,13 +7,14 @@ import { ErrorNotice } from '@shared/presentation/components/error-notice/error-
 import { Freshness } from '@shared/presentation/components/freshness/freshness';
 import { StatePanel } from '@shared/presentation/components/state-panel/state-panel';
 import { StatusTag, type StatusAppearance } from '@shared/presentation/components/status-tag/status-tag';
+import { RelativeTimePipe } from '@shared/presentation/pipes/relative-time.pipe';
 import { LocalizedDatePipe } from '@shared/presentation/pipes/localized-date.pipe';
 import { redirectOnStoreNotFound } from '@shared/presentation/routing/store-not-found';
 import { whenChanged } from '@shared/presentation/routing/when-changed';
 
 /** Sensor connectivity of the store (US21), polled about every 30 s. */
 @Component({
-  imports: [RouterLink, TranslatePipe, ErrorNotice, Freshness, StatePanel, StatusTag, LocalizedDatePipe],
+  imports: [RouterLink, TranslatePipe, ErrorNotice, Freshness, StatePanel, StatusTag, LocalizedDatePipe, RelativeTimePipe],
   selector: 'app-sensor-connectivity-view',
   template: `
     <div class="ui-stack">
@@ -30,8 +31,13 @@ import { whenChanged } from '@shared/presentation/routing/when-changed';
         <app-error-notice [error]="connectivity.error()!" />
       } @else if (connectivity.data(); as data) {
         <div class="ui-grid">
-          <div class="ui-kpi"><p class="ui-kpi__label">{{ 'monitoring.connectivity.connected' | translate }}</p><p class="ui-kpi__value">{{ data.connected }}/{{ data.totalSensors }}</p></div>
-          <div class="ui-kpi"><p class="ui-kpi__label">{{ 'monitoring.connectivity.disconnected' | translate }}</p><p class="ui-kpi__value">{{ data.disconnected }}</p></div>
+          <div class="ui-kpi">
+            <p class="ui-kpi__label">{{ 'monitoring.connectivity.connected' | translate }}</p>
+            <p class="ui-kpi__value">{{ data.connected }}<span class="ui-kpi__unit">/{{ data.totalSensors }}</span></p>
+            @if (data.disconnected > 0) {
+              <p class="ui-kpi__meta">{{ 'monitoring.connectivity.disconnectedCount' | translate: { count: data.disconnected } }}</p>
+            }
+          </div>
           <div class="ui-kpi">
             <p class="ui-kpi__label">{{ 'monitoring.connectivity.lastEdgeSync' | translate }}</p>
             <p class="ui-flush">{{ data.lastEdgeSyncAt ? (data.lastEdgeSyncAt | localizedDate: 'dateTime') : ('monitoring.connectivity.never' | translate) }}</p>
@@ -52,12 +58,18 @@ import { whenChanged } from '@shared/presentation/routing/when-changed';
                 <th scope="col" class="num">{{ 'monitoring.connectivity.threshold' | translate }}</th>
               </tr></thead>
               <tbody>
-                @for (s of data.sensors; track s.sensorId) {
+                @for (s of sortedSensors(); track s.sensorId) {
                   <tr>
                     <th scope="row"><a [routerLink]="['/stores', storeId(), 'monitoring', 'areas', s.areaId, 'equipment', s.equipmentId]">{{ s.equipmentName }}</a><br /><span class="text-meta">{{ s.areaName }}</span></th>
                     <td><app-status-tag [label]="'monitoring.connectivity.' + (s.status === 'CONNECTED' ? 'connected' : 'disconnected') | translate" [appearance]="s.status === 'CONNECTED' ? online : offline" /></td>
                     <td>{{ s.serialNumber }}</td>
-                    <td>{{ s.lastTelemetryAt ? (s.lastTelemetryAt | localizedDate: 'dateTime') : ('monitoring.connectivity.never' | translate) }}</td>
+                    <td>
+                      @if (s.lastTelemetryAt; as at) {
+                        <time [attr.datetime]="at.toISOString()" [title]="at | localizedDate: 'dateTime'">{{ at | relativeTime }}</time>
+                      } @else {
+                        {{ 'monitoring.connectivity.never' | translate }}
+                      }
+                    </td>
                     <td class="num">{{ s.disconnectionThresholdMin }} min</td>
                   </tr>
                 }
@@ -73,6 +85,12 @@ export class SensorConnectivityView {
   readonly storeId = input.required<string>();
   private readonly monitoring = inject(MonitoringStore);
   protected readonly connectivity = this.monitoring.connectivity;
+  /** Disconnected sensors first, so the ones that need attention are at the top. */
+  protected readonly sortedSensors = computed(() =>
+    [...(this.connectivity.data()?.sensors ?? [])].sort(
+      (a, b) => Number(a.status === 'CONNECTED') - Number(b.status === 'CONNECTED') || a.equipmentName.localeCompare(b.equipmentName),
+    ),
+  );
   protected readonly pollSeconds = MONITORING_POLL_MS.connectivity / 1000;
   protected readonly online: StatusAppearance = { tone: 'info', icon: 'wifi' };
   protected readonly offline: StatusAppearance = { tone: 'neutral', icon: 'wifi-off' };

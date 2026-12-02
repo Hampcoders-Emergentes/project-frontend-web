@@ -108,6 +108,7 @@ Auth meanings and enforcement: [RBAC](../security/rbac-and-machine-auth.md). The
 | GET | `/api/v1/notification-channels` | Bearer, non-worker | Web | [– → ChannelReadiness](store-management/notifications.md) |  |
 | GET | `/api/v1/stores/{storeId}/notification-preferences` | Bearer, store owner | Web | [– → Preferences](store-management/notifications.md) |  |
 | PUT | `/api/v1/stores/{storeId}/notification-preferences` | Bearer, store owner | Web | [{routes} → Preferences](store-management/notifications.md) |  |
+| POST | `/api/v1/stores/{storeId}/notification-routes/test` | Bearer, Manager/Admin/SuperAdmin, store owner | Web | [{channel, recipientEmail?, recipientPhone?} → TestNotificationResult](store-management/notifications.md) |  |
 
 ## Assets
 

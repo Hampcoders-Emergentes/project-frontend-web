@@ -68,6 +68,7 @@ const expected = 'sha256=' + require('crypto').createHmac('sha256', secret).upda
 | `shift.handover.logged` | handover recorded | `handoverId, storeId, workerId, workerName, shiftDate, gridStatus, activeCriticalAlerts, activeNonCriticalAlerts, notes, recordedAtUtc, equipmentAtRisk[]` |
 | `sales.demo.requested` | demo form (`storeId: null`, contains personal data) | `requestId, name, company, email, phone, message, receivedAtUtc` |
 | `subscription.suspended` | **only** the grace-period expiry job (`storeId: null`) | `subscriptionId, userId, reason, planAfter, suspendedAtUtc` |
+| `notification.dispatch.requested` | a store `EMAIL` / `SMS` notification (real alert or manager test) when no direct SMTP / SMS gateway is configured | `dispatchId, storeId, alertId \| null, channel, recipient{userId, name, role, email, phone}, alert{…}, subject, text, test` |
 
 `anomalyType` uses the platform-wide UPPER_SNAKE_CASE codes (`CURRENT_LEAKAGE`, `VOLTAGE_SWELL`, …), the same as readings and alerts. Non-critical sensor alerts raise **no** n8n event. A persistent fault raises `alert.critical.created` **once**: repeat detections folded into the active alert during the cooldown (`Alerts:DuplicateCooldownMinutes`, default 5) raise nothing; a new event follows only after the alert is resolved or the fault stops for longer than the cooldown.
 
@@ -164,6 +165,45 @@ const expected = 'sha256=' + require('crypto').createHmac('sha256', secret).upda
   "occurredAtUtc": "2026-11-27T20:54:33.2839448Z"
 }
 ```
+
+## `notification.dispatch.requested`: EMAIL and SMS through n8n
+
+When `Email:Smtp:Host` / `Notifications:Sms:GatewayUrl` are **not** set and n8n is configured, `EMAIL` and `SMS` store routes (and the
+manager test endpoint) are not logged: the backend queues this event in the n8n outbox (same signed headers, retries and
+`X-Electrolink-Delivery` id as every event) and marks the dispatch `SENT`. n8n must send the message (Email / SMS node) and use
+`data.dispatchId` for idempotency. With direct SMTP / SMS gateway configured those take precedence and no event is raised.
+
+```json
+{
+  "id": "evt-3f1c...",
+  "event": "notification.dispatch.requested",
+  "occurredAtUtc": "2026-12-01T10:15:00Z",
+  "storeId": "store-ec1e31c3e4704ba6bee65434936a4236",
+  "data": {
+    "dispatchId": "dispatch-8a7e...",
+    "storeId": "store-ec1e31c3e4704ba6bee65434936a4236",
+    "alertId": "alert-1c9d...",
+    "channel": "EMAIL",
+    "recipient": { "userId": null, "name": "Ana", "role": "STORE_MANAGER", "email": "ops@example.com", "phone": null },
+    "alert": {
+      "alertId": "alert-1c9d...", "storeId": "store-ec1e...", "storeName": "Store 1", "areaName": "Kitchen",
+      "equipmentId": "equip-...", "equipmentName": "Fridge", "anomalyType": "CURRENT_LEAKAGE", "severity": "CRITICAL",
+      "isCriticalLeakage": true, "occurredAtUtc": "2026-12-01T10:14:58Z"
+    },
+    "subject": "[Electrolink] CRITICAL CURRENT LEAKAGE - Fridge (Store 1)",
+    "text": "…plain-text body…",
+    "test": false
+  }
+}
+```
+
+- `channel` `EMAIL` → use `recipient.email`; `SMS` → `recipient.phone` (E.164). The other one is `null`.
+- `recipient.name` / `role` come from the store route; `userId` is only set for manager tests (`test: true`, `alertId: null`,
+  `alert` has `anomalyType: "TEST"`).
+- Routing: `N8n:Routes["notification.dispatch.requested"]` (or `notification_dispatch_requested`), else the default path
+  `/webhook/electrolink/events` switching on `X-Electrolink-Event`.
+- A failed outbox delivery is retried like any event; the dispatch itself stays `SENT` (it left the platform). Check the `N8N` rows
+  of `GET .../alerts/{alertId}/deliveries` for the outbox state.
 
 ## Store `WEBHOOK` route and critical escalation (separate from n8n)
 

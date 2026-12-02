@@ -75,6 +75,21 @@ export interface ReportPhoto {
 }
 /** PUT /api/v1/stores/{storeId}/alerts/{alertId}/on-duty-worker: exactly one source. */
 export type AssignOnDutyWorker = { workerId: string } | { shiftId: string } | { workerCode: string; workerName: string };
+export type NotificationChannel = 'EMAIL' | 'SMS' | 'DASHBOARD_PUSH' | 'WEBHOOK';
+export type ChannelProvider = 'SMTP' | 'SMS_GATEWAY' | 'N8N' | 'SIGNALR' | 'HTTPS_WEBHOOK' | 'NONE';
+/** GET /api/v1/notification-channels → { items }. EMAIL/SMS are DELIVERED through n8n when no direct provider exists. */
+export interface ChannelReadiness { channel: NotificationChannel; deliveryMode: 'DELIVERED' | 'LOG_ONLY'; configured: boolean; provider: ChannelProvider; legacy: boolean; }
+/** POST /api/v1/stores/{storeId}/notification-routes/test (Manager/Admin/SuperAdmin). Recipient defaults to the caller's email / profile phone. */
+export interface TestNotificationRequest { channel: 'EMAIL' | 'SMS'; recipientEmail?: string; recipientPhone?: string; }
+/** 202. QUEUED = handed to n8n; SENT = delivered directly (SMTP / SMS gateway). `recipient` is masked. */
+export interface TestNotificationResult { dispatchId: string; storeId: string; channel: 'EMAIL' | 'SMS'; provider: 'SMTP' | 'SMS_GATEWAY' | 'N8N'; status: 'QUEUED' | 'SENT'; recipient: string; }
+/** n8n event `notification.dispatch.requested`, the `data` object. */
+export interface NotificationDispatchRequestedData {
+  dispatchId: string; storeId: string; alertId: string | null; channel: 'EMAIL' | 'SMS';
+  recipient: { userId: string | null; name: string | null; role: string | null; email: string | null; phone: string | null };
+  alert: { alertId: string; storeId: string; storeName: string; areaName: string; equipmentId: string; equipmentName: string; anomalyType: string; severity: AlertSeverity; isCriticalLeakage: boolean; occurredAtUtc: string } | null;
+  subject: string; text: string; test: boolean;
+}
 export type DeliveryChannel = 'DASHBOARD_PUSH' | 'EMAIL' | 'SMS' | 'WEBHOOK' | 'N8N';
 export type DeliveryStatus = 'SENT' | 'PENDING' | 'STANDBY' | 'FAILED' | 'SKIPPED_UNCONFIGURED';
 export interface AlertChannelDelivery {

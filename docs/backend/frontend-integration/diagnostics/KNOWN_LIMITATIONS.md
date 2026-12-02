@@ -238,7 +238,9 @@ seconds ahead of the server clock.". The same tolerance applies to batch reading
 **Now:**
 - `ReceiveAlert` (and `ReceiveAlertUpdated`, KL-16) is **always** pushed. `DASHBOARD_PUSH` in the routes is accepted for
   compatibility but no longer gates the in-app feed.
-- A dispatch to a channel with no provider (no `Email:Smtp:Host`, no `Notifications:Sms:GatewayUrl`) ends as
+- `EMAIL` / `SMS` dispatches without a direct provider are relayed through n8n when it is configured (`notification.dispatch.requested`,
+  dispatch ends `SENT`; `GET /api/v1/notification-channels` reports `DELIVERED`, `provider: "N8N"`).
+- A dispatch to a channel with no provider (no `Email:Smtp:Host`, no `Notifications:Sms:GatewayUrl`, no n8n) ends as
   **`SKIPPED_UNCONFIGURED`** (never `SENT`), with `lastError` "No EMAIL provider is configured; the message was only written to the
   server log.", and **activates the next fallback tier** right away.
 - n8n outbox events are independent of these routes and unchanged (`alert.critical.created`, `maintenance.requested`,
@@ -246,9 +248,9 @@ seconds ahead of the server clock.". The same tolerance applies to batch reading
 - Store `WEBHOOK` routes and n8n deliveries now also carry `X-Electrolink-Timestamp` and `X-Electrolink-Signature-V2` (KL-20).
 
 **Still true:** default routes are in-app only, so no external message goes out until the manager configures routes; with the default
-order EMAIL → SMS → WEBHOOK, SMS is a fallback. `GET /api/v1/notification-channels` still reports `LOG_ONLY` channels: warn on them.
+order EMAIL → SMS → WEBHOOK, SMS is a fallback. `GET /api/v1/notification-channels` reports `LOG_ONLY` for channels without any provider (including n8n): warn on them.
 **Verification:** `Alerts/TelemetryAndNotificationHttpTests.cs` (routes with only EMAIL: `ReceiveAlert` still arrives, the EMAIL
-dispatch ends `SKIPPED_UNCONFIGURED`, one n8n event).
+dispatch is relayed through n8n and ends `SENT`, one `alert.critical.created` event); `Alerts/N8nNotificationChannelsHttpTests.cs` (readiness, relay payload, test endpoint).
 
 ## KL-12
 ✅ **Resolved in `0e39586`.**

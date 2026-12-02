@@ -130,6 +130,7 @@ Anonymous routes accept any caller; with `X-Internal-Key` or `Stripe-Signature` 
 | `GET /api/v1/notification-channels` | ✅ | ✅ | ❌ | ❌ | ❌ |
 | `GET /api/v1/stores/{storeId}/notification-preferences` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `PUT /api/v1/stores/{storeId}/notification-preferences` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/stores/{storeId}/notification-routes/test` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 
 ### Assets
 

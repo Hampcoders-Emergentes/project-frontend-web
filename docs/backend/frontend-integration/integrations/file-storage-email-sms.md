@@ -33,14 +33,15 @@ Mobile only; contract in [alerts.md](../api/monitoring/alerts.md#photos-of-an-an
   `503 SERVICE_UNAVAILABLE` and reports keep working without photos.
 
 ## Email
-SMTP when `Email:Smtp:Host` is set; otherwise **LOG_ONLY** (nothing is sent). Affects password reset, alert email, manager
-notices and demo-request mail.
+SMTP when `Email:Smtp:Host` is set. Store alert emails (`EMAIL` routes) are otherwise relayed through **n8n**
+(`notification.dispatch.requested`) when n8n is configured; with neither they are **LOG_ONLY** (nothing is sent). Password reset,
+manager notices and demo-request mail still need SMTP.
 
 ## SMS
 HTTP gateway when `Notifications:Sms:GatewayUrl` is set: `POST {"to","message","sender"}` with `Authorization: Bearer <ApiKey>`,
-message = subject truncated to 320 characters. Otherwise **LOG_ONLY**.
+message = subject truncated to 320 characters. Otherwise store `SMS` routes go through **n8n** when it is configured, else **LOG_ONLY**.
 
-A dispatch to a LOG_ONLY channel ends as **`SKIPPED_UNCONFIGURED`** (never `SENT`) and immediately activates the next fallback
+A dispatch to a LOG_ONLY channel (no SMTP / SMS gateway and no n8n) ends as **`SKIPPED_UNCONFIGURED`** (never `SENT`) and immediately activates the next fallback
 tier. Check `GET /api/v1/notification-channels` on the deployment you target.
 
 ## Push notifications

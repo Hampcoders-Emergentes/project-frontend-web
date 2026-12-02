@@ -79,6 +79,7 @@ Readings stored before migration `DomainAuditLogReportJobsAndAnomalyCodes` were 
 | recipientRole | `STORE_MANAGER`, `OPERATIONAL_STAFF` |
 | urgency | `CRITICAL`, `NON_CRITICAL` |
 | deliveryMode | `DELIVERED`, `LOG_ONLY` |
+| channel provider | `SMTP`, `SMS_GATEWAY`, `N8N`, `SIGNALR`, `HTTPS_WEBHOOK`, `NONE` |
 | worker account status | `ACTIVE`, `SUSPENDED` |
 
 ## Planning, analytics, compliance, audit

@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -11,6 +11,9 @@ import { ErrorNotice } from '@shared/presentation/components/error-notice/error-
 import { StatePanel } from '@shared/presentation/components/state-panel/state-panel';
 import { Dialog } from '@shared/presentation/components/dialog/dialog';
 import { whenChanged } from '@shared/presentation/routing/when-changed';
+
+/** A freshly issued deviceKey is wiped from memory after this long. */
+const KEY_VISIBLE_MS = 5 * 60 * 1000;
 
 @Component({
   selector: 'app-device-registry-view',
@@ -36,6 +39,7 @@ export class DeviceRegistryView {
     return [...devices].sort((a, b) => rank(a) - rank(b) || a.serialNumber.localeCompare(b.serialNumber));
   }
   protected readonly copied = signal(false);
+  private copiedKey: string | null = null;
   protected readonly form = inject(NonNullableFormBuilder).group({
     serialNumber: ['', [Validators.required, Validators.pattern(/^[A-Za-z0-9._:-]{1,100}$/)]],
     firmwareVersion: ['', Validators.maxLength(40)],
@@ -43,7 +47,15 @@ export class DeviceRegistryView {
 
   constructor() {
     whenChanged(this.storeId, (storeId) => this.registry.load(storeId));
-    effect(() => { this.registry.credential(); this.copied.set(false); });
+    effect((onCleanup) => {
+      this.copied.set(false);
+      if (this.registry.credential() === null) { return; }
+      const timer = setTimeout(() => this.registry.dismissKey(), KEY_VISIBLE_MS);
+      // Runs on dismiss, expiry, rotation and view destruction.
+      onCleanup(() => { clearTimeout(timer); this.wipeClipboard(); });
+    });
+    // The secret must not outlive this screen: the store is root-scoped.
+    inject(DestroyRef).onDestroy(() => this.registry.dismissKey());
   }
 
   protected register(): void {
@@ -53,6 +65,22 @@ export class DeviceRegistryView {
   }
 
   protected copyKey(key: string): void {
-    void navigator.clipboard.writeText(key).then(() => this.copied.set(true)).catch(() => this.copied.set(false));
+    void navigator.clipboard.writeText(key)
+      .then(() => { this.copiedKey = key; this.copied.set(true); })
+      .catch(() => this.copied.set(false));
+  }
+
+  /**
+   * Clears the clipboard only when it still holds the key we copied, so unrelated
+   * user content is never overwritten. Best effort: if the browser denies
+   * clipboard reads or the document lacks focus, nothing is touched.
+   */
+  private wipeClipboard(): void {
+    const key = this.copiedKey;
+    this.copiedKey = null;
+    if (key === null) { return; }
+    void navigator.clipboard.readText()
+      .then((current) => (current === key ? navigator.clipboard.writeText('') : undefined))
+      .catch(() => undefined);
   }
 }

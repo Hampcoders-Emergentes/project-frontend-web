@@ -137,6 +137,7 @@ Auth meanings and enforcement: [RBAC](../security/rbac-and-machine-auth.md). The
 | POST | `/api/v1/devices/me/readings/batch` | X-Device-Key | IoT | [{readings[]} → BatchResult](monitoring/telemetry.md) |  |
 | GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/telemetry` | Bearer, store owner | Web | [– → TelemetryState](monitoring/telemetry.md) |  |
 | GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/measurements` | Bearer, store owner | Web | [– → Page&lt;Measurement>](monitoring/telemetry.md) |  |
+| GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/measurements/series` | Bearer, store owner | Web | [– → MeasurementSeries](monitoring/telemetry.md) |  |
 | GET | `/api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/risk-level` | Bearer, store owner | Web | [– → EquipmentRisk](monitoring/telemetry.md) |  |
 | GET | `/api/v1/stores/{storeId}/grid-status` | Bearer, store owner | Web | [– → GridStatus](monitoring/telemetry.md) | `temperatureCelsius` per equipment (Block 2) |
 | GET | `/api/v1/stores/{storeId}/sensors/connectivity` | Bearer, store owner | Web | [– → Connectivity](monitoring/telemetry.md) |  |

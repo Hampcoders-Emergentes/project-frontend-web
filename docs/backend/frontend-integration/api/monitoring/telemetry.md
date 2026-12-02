@@ -234,8 +234,55 @@ Ordered by capture time.
 }
 ```
 
+### `GET /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/measurements/series`
+Chart-ready history. Query: `from`, `to` **required** (same format, `[from, to)`, **up to 366 days**), `buckets` (1–500, default 120).
+The backend splits the range into equal buckets of `bucketSeconds` and aggregates in one query, so a chart never needs to page raw
+readings. Only buckets that contain readings are returned: **missing buckets are real gaps, never interpolate across them**.
+`startUtc` is the inclusive start of each bucket (`from + index × bucketSeconds`). `temperatureCelsius` is `null` when the bucket has
+no temperature readings; `anomalyType` is one anomaly seen in the bucket (`null` when `anomalyCount` is 0).
+
+```json
+{
+  "fromUtc": "2026-11-26T00:00:00Z",
+  "toUtc": "2026-11-27T00:00:00Z",
+  "bucketSeconds": 720,
+  "totalReadings": 8640,
+  "buckets": [
+    {
+      "startUtc": "2026-11-26T00:00:00Z",
+      "lastCapturedAtUtc": "2026-11-26T00:11:59Z",
+      "count": 720,
+      "anomalyCount": 0,
+      "anomalyType": null,
+      "voltage": { "avg": 220.4, "min": 218.9, "max": 222.1 },
+      "current": { "avg": 8.2, "min": 7.9, "max": 8.6 },
+      "powerFactor": { "avg": 0.95, "min": 0.93, "max": 0.97 },
+      "frequency": { "avg": 60, "min": 59.9, "max": 60.1 },
+      "temperatureCelsius": null
+    }
+  ]
+}
+```
+
+`400 VALIDATION_FAILED` for an invalid range (including more than 366 days) or `buckets` out of range. Prefer this endpoint for charts
+and keep `measurements` (≤ 31 days, paged) for the raw table, loaded only when the user opens it.
+
 ### `GET /api/v1/stores/{storeId}/areas/{areaId}/equipment/{equipmentId}/risk-level`
 `riskLevel`: `SAFE`, `WARNING`, `CRITICAL_RISK`, `DISCONNECTED`, `UNKNOWN`.
+
+`reasonDetails` carries the same reasons as `reasons`, **in the same order**, as stable codes with their interpolation values, so
+clients can translate them. `reasons` stays as the English fallback (and for clients that do not translate). Numbers in `values` are
+strings formatted with a dot, whatever the server culture. A client must tolerate a code it does not know by showing the matching
+`reasons[i]` text.
+
+| `code` | `values` |
+|---|---|
+| `NO_SENSOR`, `NO_TELEMETRY_YET`, `OVERCURRENT_LOW_POWER_FACTOR`, `PANEL_MOISTURE`, `WITHIN_LIMITS` | none |
+| `TELEMETRY_SILENT` | `minutes` |
+| `OPEN_CRITICAL_ALERTS`, `OPEN_NON_CRITICAL_ALERTS` | `count` |
+| `CRITICAL_ANOMALY`, `ANOMALY_FLAGGED` | `anomalyType` |
+| `LEAKAGE_AT_ALERT_LIMIT`, `LEAKAGE_ABOVE_NORMAL`, `CURRENT_ABOVE_MAX`, `POWER_FACTOR_LOW`, `HUMIDITY_HIGH`, `TEMPERATURE_AT_MAX`, `TEMPERATURE_ABOVE_WARNING` | `value`, `limit` |
+| `VOLTAGE_OUT_OF_RANGE` | `value`, `nominal` |
 
 ```json
 {
@@ -249,6 +296,11 @@ Ordered by capture time.
     "4 open critical alert(s).",
     "Last reading flagged CURRENT_LEAKAGE as critical.",
     "Leakage current 0.85 A reaches the alert limit of 0.6 A."
+  ],
+  "reasonDetails": [
+    { "code": "OPEN_CRITICAL_ALERTS", "values": { "count": "4" } },
+    { "code": "CRITICAL_ANOMALY", "values": { "anomalyType": "CURRENT_LEAKAGE" } },
+    { "code": "LEAKAGE_AT_ALERT_LIMIT", "values": { "value": "0.85", "limit": "0.6" } }
   ],
   "openCriticalAlerts": 4,
   "openNonCriticalAlerts": 0,

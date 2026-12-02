@@ -118,6 +118,8 @@ store change  -> LeaveStore(old) -> JoinStore(new)
 | Event | Owner | Handling |
 |---|---|---|
 | `ReceiveAlert`, `ReceiveAlertUpdated` | `alerts` | Upsert by `id` and highest sequence; remove resolved alerts from active list; do not advance the polling cursor from a push |
+| `ReceiveAlert`, `ReceiveAlertUpdated` (for the history chart) | `monitoring` via `EquipmentAlertsPort`, served by an `alerts` facade | The chart overlays the equipment's alerts (last 31 days of the window) and merges live ones by `id`; `monitoring` never injects the alerts store; also refetch `risk-level` for the open-alert counts |
+| `ReceiveTelemetry` | `monitoring` | Fast path for the equipment view: show the reading if newer than the one displayed, refetch `risk-level` when the anomaly state flips, and refresh dashboard/grid at most every 5 s; keep the polls and re-fetch after reconnect |
 | `ShiftHandover` | `stores` | Payload shape is informational: notify and reload the on-duty/handover data |
 | `ComplianceNotice` | `compliance` | Notify and reload `compliance/expirations` |
 

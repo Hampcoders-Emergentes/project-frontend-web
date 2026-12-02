@@ -27,6 +27,15 @@ The full [`Alert`](alerts.md) object in its **new state**, sent when an existing
 staff report attached (`attachedReports`), escalated to `CRITICAL`, a photo registered on one of its reports (`photos`), or a live
 repeat detection folded in (`repeatCount`, `lastDetectedAtUtc`). Upsert by `id`, keeping the copy with the highest `sequence`. Replayed (batch) changes are not pushed.
 
+### `ReceiveTelemetry`
+A live reading was stored: `{ "equipmentId": "equipment-…", "reading": EquipmentMeasurement }` (the same reading shape as
+`GET …/telemetry` → `lastMeasurement`, so it carries `readingId`, `capturedAtUtc`, the electrical values, `activePowerKw`,
+`detectedAnomalyType` / `detectedSeverity` and the optional sensors). **Throttled**: at most one event per equipment per second, except
+a reading with an anomaly, which is always sent. Not sent for replayed (batch) or late readings, and **never replayed after a
+reconnect**: re-fetch `telemetry` and `risk-level` when `reconnected$` fires. The payload carries no `areaId`; match on `equipmentId`.
+Treat it as a fast path, not as the source of truth: the risk level comes from `risk-level`, so refetch it when the anomaly state
+changes. Keep the periodic polls as the safety net.
+
 ### `PanelPauseChanged`
 [`PanelPause`](../store-management/shifts-panel-safety.md#touchscreen-sanitation-pause-us42).
 

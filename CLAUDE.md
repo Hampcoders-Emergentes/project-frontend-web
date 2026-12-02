@@ -89,7 +89,7 @@ Ask for clarification when ambiguity changes context ownership, authorization, A
 
 - SignalR is an infrastructure concern. A generic connection manager may live in `shared/infrastructure`; event names and payload mapping stay in the owning context. Presentation never builds a connection.
 - Connect to `/hubs/alerts` with the access token through `accessTokenFactory`; call `JoinStore` after the initial connection and after every reconnect, and `LeaveStore` when the active store changes.
-- Web consumes `ReceiveAlert`, `ReceiveAlertUpdated`, `ShiftHandover`, and `ComplianceNotice`. `PanelPauseChanged` belongs to the kitchen panel.
+- Web consumes `ReceiveAlert`, `ReceiveAlertUpdated`, `ReceiveTelemetry`, `ShiftHandover`, and `ComplianceNotice`. `PanelPauseChanged` belongs to the kitchen panel.
 - Events are best-effort and are not replayed: after reconnect, re-fetch `alerts/active` and the affected resource.
 - Poll `alerts/changes` about every 30 s even while SignalR is connected; dashboard/grid about 15-30 s and risk/connectivity about 30 s. Stop polling when the tab is hidden or on `401`/`403`.
 - Adding `@microsoft/signalr` requires approval.
@@ -105,6 +105,7 @@ Ask for clarification when ambiguity changes context ownership, authorization, A
 | US32 certificates accept an HTTPS URL or a multipart file upload | Validate PDF/JPEG/PNG/WebP up to 10 MB and send `FormData` without setting its content type |
 | Device keys are recoverable via `GET /stores/{storeId}/devices/{deviceId}/key` (audited; `409` when not recoverable) | Reveal only on explicit user action; keep the key in memory only, never in storage, logs or URLs; clear it on dismiss, expiry and view destroy; on `409` offer key rotation |
 | Equipment <-> sensor binding can be removed | Confirm before unlinking; a replacement can then be bound |
+| History charts use `GET .../measurements/series` (up to 366 days, server-side buckets); raw `GET .../measurements` is paged, at most 31 days, max 100 per page | Never page raw readings to draw a chart; load the raw table only when the user opens it; show missing buckets as gaps, never interpolate |
 | Risk states are `SAFE`, `WARNING`, `CRITICAL_RISK`, `DISCONNECTED`, `UNKNOWN` | Never render `STALE`/`DISCONNECTED` as zero or healthy |
 
 ## Global rules

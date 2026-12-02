@@ -143,7 +143,7 @@ Treat passwords, access and refresh tokens, reset tokens, signature images, and 
 
 - Never log sensitive values, render tokens, put tokens in route parameters (except the reset token the emailed link carries, which is removed from the URL after reading), or send them to analytics.
 - The only place a token appears in a URL is the SignalR `access_token` query string, handled by the connection manager's `accessTokenFactory`.
-- IoT device `X-Device-Key` is never used in the browser. A newly registered or rotated `deviceKey` is displayed once in memory and cleared when dismissed.
+- IoT device `X-Device-Key` is never used in the browser. A `deviceKey` (from register, rotate, or the explicit "View key" action `GET .../devices/{deviceId}/key`) lives only in a root-store signal: never in storage, logs or URLs. It is cleared on dismiss, after 5 minutes, and when the view is destroyed; the clipboard is wiped only if it still holds that key. Reveal is user-initiated only (never prefetched or polled) because the backend audits every call; `409` means the key is not recoverable, so offer rotation.
 - Signature images are base64 PNG (at most 360 000 characters); keep them in memory only for the current submit/preview.
 
 Screen states, responsiveness, keyboard support, WCAG 2.1 AA, and copy rules are normative in `.claude/rules/angular-web-ui.md` and `CLAUDE.md`.

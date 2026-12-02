@@ -29,7 +29,7 @@ sequenceDiagram
 | 2 | complete profile | swap in `X-Refreshed-Token`; 409 DNI in use |
 | 3 | `GET /subscriptions/me` | creates the BASIC subscription if it is missing; 502 if Stripe is down (retry later) |
 | 4 | store → area → equipment | 409 `PLAN_LIMIT_REACHED` → upgrade prompt |
-| 5 | register device, then bind | show `deviceKey` once |
+| 5 | register device, then bind | show `deviceKey` (view again with `GET .../devices/{deviceId}/key`) |
 | 6 | thresholds, notification routes, channel order | warn about `LOG_ONLY` channels (their dispatches end `SKIPPED_UNCONFIGURED`) |
 | 7 | technicians, workers, shifts | use the DNI as `workerCode` |
 | 8 | checkout | only for BASIC + ACTIVE |

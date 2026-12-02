@@ -178,7 +178,7 @@ Query `page`, `pageSize`. `200`:
 ### `POST /api/v1/stores/{storeId}/devices`
 `serialNumber` (required, 1–100, `^[A-Za-z0-9._:-]+$`), `firmwareVersion` (optional, ≤ 40).
 
-`201`. ⚠️ **`deviceKey` is shown only now** (and after rotation). Show it once with a copy button and never persist it in the web app.
+`201`. ⚠️ `deviceKey` is returned here and after rotation. It can be shown again with `GET .../devices/{deviceId}/key` (below). Show it with a copy button and never persist it in the web app.
 
 ```json
 {
@@ -232,6 +232,12 @@ Errors: `400`, `404`, `409 CONFLICT` (serial already registered), `409 PLAN_LIMI
 
 ### `GET /api/v1/stores/{storeId}/devices/{deviceId}`
 `200 Device`; `404`.
+
+### `GET /api/v1/stores/{storeId}/devices/{deviceId}/key`
+Shows the **current** key again: `200 { device, deviceKey }`, same shape as registration. Manager of the store only (workers `403`,
+foreign store or device `404`), audited as `DEVICE_KEY_REVEALED`, sent with `Cache-Control: no-store`. Call it only on an explicit
+user action and never persist the result. `409 BUSINESS_RULE_VIOLATED` when the key cannot be recovered (issued before this endpoint
+existed, or the server has no `IoT__KeyEncryptionKey`) or the device is decommissioned: offer key rotation instead.
 
 ### `POST /api/v1/stores/{storeId}/devices/{deviceId}/key-rotation`
 `200 { device, deviceKey }`. The old key stops working immediately. `409 BUSINESS_RULE_VIOLATED` if decommissioned:

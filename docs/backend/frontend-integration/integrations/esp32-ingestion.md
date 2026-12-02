@@ -2,7 +2,7 @@
 
 Direct HTTPS to the API. No MQTT and no edge gateway.
 
-1. The manager registers the device, copies `deviceKey` (shown once) and binds it to equipment ([stores-devices](../api/store-management/stores-devices.md)).
+1. The manager registers the device, copies `deviceKey` (can be viewed again while key recovery is configured) and binds it to equipment ([stores-devices](../api/store-management/stores-devices.md)).
 2. Firmware sends `X-Device-Key: <deviceId>.<secret>` on every request.
 3. `GET /api/v1/devices/me/thresholds` for local evaluation. **The local alarm must not depend on the network**: ingestion returns 204 with no verdict.
 4. `POST /api/v1/devices/me/readings` live; `POST …/readings/batch` (≤ 1000) after an outage.

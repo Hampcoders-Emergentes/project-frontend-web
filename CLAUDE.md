@@ -103,6 +103,7 @@ Ask for clarification when ambiguity changes context ownership, authorization, A
 | US17/US34/US38 delivery depends on SMTP/SMS configuration; otherwise log-only | Never promise delivery; show configuration/pending states where relevant |
 | TS04 reports support synchronous generation and queued report jobs | Prefer job status polling for long generation; retain the synchronous path when needed |
 | US32 certificates accept an HTTPS URL or a multipart file upload | Validate PDF/JPEG/PNG/WebP up to 10 MB and send `FormData` without setting its content type |
+| Device keys are recoverable via `GET /stores/{storeId}/devices/{deviceId}/key` (audited; `409` when not recoverable) | Reveal only on explicit user action; keep the key in memory only, never in storage, logs or URLs; clear it on dismiss, expiry and view destroy; on `409` offer key rotation |
 | Equipment <-> sensor binding can be removed | Confirm before unlinking; a replacement can then be bound |
 | Risk states are `SAFE`, `WARNING`, `CRITICAL_RISK`, `DISCONNECTED`, `UNKNOWN` | Never render `STALE`/`DISCONNECTED` as zero or healthy |
 

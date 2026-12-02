@@ -74,7 +74,7 @@ Orden: roto → seguridad → flujos bloqueados → funciones nuevas. Tamaños r
 
 **2.2 Dispositivos (D2)**
 - Registrar, listar, dar de baja y rotar la clave (`/stores/{storeId}/devices`).
-- Mostrar `deviceKey` una sola vez; no guardarla ni registrarla en logs.
+- Mostrar `deviceKey` al registrar/rotar y bajo demanda con "Ver clave" (`GET .../devices/{deviceId}/key`, auditado); solo en memoria, nunca en storage ni logs. `409` = no recuperable: ofrecer rotar.
 - Reemplazar el campo libre `deviceId` por un selector de dispositivos activos.
 
 **2.3 Técnicos y asignación (D1)**

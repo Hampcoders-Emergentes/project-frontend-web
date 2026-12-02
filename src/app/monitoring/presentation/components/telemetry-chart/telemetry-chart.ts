@@ -311,11 +311,16 @@ export class TelemetryChart {
 
   private formatAxisTime(date: Date): string {
     const locale = this.translate.getCurrentLang() || 'es';
-    const preset = this.preset();
-    if (preset === '24h') {
+    // The label follows the length of the window actually drawn (a zoomed window is minutes, not the preset's day).
+    const { from, to } = this.series();
+    const spanMs = to.getTime() - from.getTime();
+    if (spanMs <= 3_600_000) {
+      return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(date);
+    }
+    if (spanMs <= 2 * 86_400_000) {
       return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(date);
     }
-    if (preset === '1y') {
+    if (spanMs > 200 * 86_400_000) {
       return new Intl.DateTimeFormat(locale, { month: 'short', year: '2-digit' }).format(date);
     }
     return new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(date);

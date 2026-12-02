@@ -619,6 +619,7 @@
     },
     "equipment": {
       "alerts": "Alertas",
+      "chartZoomed": "Ampliado al período con datos ({{from}} – {{to}}): hay muy pocas lecturas en la ventana elegida para dibujar una línea.",
       "alertsOpen": "Alertas abiertas",
       "alertsOpenNone": "Ninguna",
       "alertsCriticalCount": "{{count}} críticas",
@@ -647,6 +648,8 @@
       "noSensor": "Sin sensor vinculado",
       "preset1m": "1M",
       "preset1y": "1A",
+      "preset15m": "15 min",
+      "preset1h": "1 h",
       "preset24h": "24H",
       "preset7d": "7D",
       "presetCustom": "Personalizado",

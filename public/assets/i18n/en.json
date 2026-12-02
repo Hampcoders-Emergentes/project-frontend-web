@@ -619,6 +619,7 @@
     },
     "equipment": {
       "alerts": "Alerts",
+      "chartZoomed": "Zoomed to the period with data ({{from}} – {{to}}): there are too few readings in the selected window to draw a line.",
       "alertsOpen": "Open alerts",
       "alertsOpenNone": "None",
       "alertsCriticalCount": "{{count}} critical",
@@ -647,6 +648,8 @@
       "noSensor": "No sensor linked",
       "preset1m": "1M",
       "preset1y": "1Y",
+      "preset15m": "15 min",
+      "preset1h": "1 h",
       "preset24h": "24H",
       "preset7d": "7D",
       "presetCustom": "Custom",

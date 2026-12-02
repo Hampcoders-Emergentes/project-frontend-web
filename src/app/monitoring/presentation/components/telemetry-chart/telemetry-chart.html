@@ -164,6 +164,15 @@
     </p>
   }
 
+  @if (series().zoomed) {
+    <p class="tc-alerts text-meta ui-flush">
+      {{
+        'monitoring.equipment.chartZoomed'
+          | translate: { from: (series().from | localizedDate: 'time'), to: (series().to | localizedDate: 'time') }
+      }}
+    </p>
+  }
+
   <p class="tc-footnote text-meta ui-flush">
     {{ 'monitoring.equipment.chartSamples' | translate: { count: summary()?.count ?? 0 } }}
   </p>

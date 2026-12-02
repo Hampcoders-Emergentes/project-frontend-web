@@ -26,6 +26,8 @@ interface PresetOption {
 }
 
 const PRESET_OPTIONS: readonly PresetOption[] = [
+  { id: '15m', labelKey: 'monitoring.equipment.preset15m' },
+  { id: '1h', labelKey: 'monitoring.equipment.preset1h' },
   { id: '24h', labelKey: 'monitoring.equipment.preset24h' },
   { id: '7d', labelKey: 'monitoring.equipment.preset7d' },
   { id: '1m', labelKey: 'monitoring.equipment.preset1m' },
@@ -56,8 +58,9 @@ export class EquipmentMonitoringView {
   protected readonly live = this.monitoring.live;
   protected readonly presets = PRESET_OPTIONS;
 
-  private readonly initialRange = lastDays(1);
-  protected readonly activePreset = signal<HistoryPreset>('24h');
+  /** Opens on the last hour: with live readings it is the window where a line visibly moves. */
+  private readonly initialRange = presetRange('1h', new Date());
+  protected readonly activePreset = signal<HistoryPreset>('1h');
   /** The raw table is only fetched while its section is open: the chart never needs raw rows. */
   private readonly tableOpen = signal(false);
   protected readonly rangeForm = inject(NonNullableFormBuilder).group({

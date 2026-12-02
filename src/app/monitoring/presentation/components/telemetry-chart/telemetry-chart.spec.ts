@@ -105,6 +105,15 @@ describe('TelemetryChart', () => {
     expect(el.querySelector('.tc-alerts')?.textContent).toContain('alertsInPeriod'); // counts are interpolated by the translation
   });
 
+  it('says when the window was zoomed onto the period with data', () => {
+    const fixture = TestBed.createComponent(TelemetryChart);
+    fixture.componentRef.setInput('preset', '24h');
+    fixture.componentRef.setInput('series', { ...seriesOf(bucket(1, 5), bucket(2, 6)), zoomed: true });
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('monitoring.equipment.chartZoomed');
+  });
+
   it('switches metrics when another electrical tab is clicked', () => {
     const fixture = TestBed.createComponent(TelemetryChart);
     fixture.componentRef.setInput('preset', '7d');
@@ -127,7 +136,7 @@ describe('MonitoringStore.loadHistorySeries', () => {
     const mockPort: Partial<MonitoringPort> = {
       getMeasurementSeries: (_storeId, _areaId, _eqId, range, buckets) => {
         requests.push({ range, buckets });
-        return of(seriesOf(bucket(1, 5)));
+        return of(seriesOf(bucket(1, 5), bucket(2, 5), bucket(3, 5), bucket(4, 5)));
       },
       getMeasurements: () => {
         rawPageCalls++;
@@ -151,6 +160,33 @@ describe('MonitoringStore.loadHistorySeries', () => {
     expect(requests.length).toBe(1);
     expect(requests[0].buckets).toBe(120);
     expect(rawPageCalls).toBe(0);
-    expect(store.historySeries.data()?.buckets.length).toBe(1);
+    expect(store.historySeries.data()?.buckets.length).toBe(4);
+  });
+
+  it('zooms onto the data when the readings are too few to draw a line', () => {
+    const requests: { from: Date; to: Date }[] = [];
+    const mockPort: Partial<MonitoringPort> = {
+      getMeasurementSeries: (_s, _a, _e, range) => {
+        requests.push(range);
+        // first call: a wide window with one filled bucket; second call: the zoomed window
+        return of(requests.length === 1 ? seriesOf(bucket(20, 5)) : { ...seriesOf(bucket(20, 5), bucket(21, 6)), from: range.from, to: range.to });
+      },
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: MonitoringPort, useValue: mockPort },
+        { provide: TelemetryStreamPort, useValue: { updates$: new Subject(), reconnected$: new Subject(), live$: of(true) } },
+        { provide: EquipmentAlertsPort, useValue: { live$: new Subject(), reconnected$: new Subject(), forEquipment: () => of([]) } },
+        { provide: PageVisibilityPort, useValue: { visible$: of(true), isVisible: () => true } },
+      ],
+    });
+
+    const store = TestBed.inject(MonitoringStore);
+    store.loadHistorySeries('s1', 'a1', 'e1', '24h', { from: FROM, to: new Date(FROM.getTime() + 86_400_000) });
+
+    expect(requests).toHaveLength(2);
+    expect(requests[1].from).toEqual(bucket(20, 5).startAt);
+    expect(requests[1].to.getTime() - requests[1].from.getTime()).toBeGreaterThanOrEqual(120_000);
+    expect(store.historySeries.data()?.zoomed).toBe(true);
   });
 });

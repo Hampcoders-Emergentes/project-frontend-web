@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { auditTime, catchError, EMPTY, filter, forkJoin, type Observable, Subscription, switchMap } from 'rxjs';
+import { auditTime, catchError, EMPTY, filter, forkJoin, map, type Observable, of, Subscription, switchMap } from 'rxjs';
 import { AsyncResource } from '@shared/application/async-resource';
 import type { Page } from '@shared/application/page';
 import { PageVisibilityPort, pollAdaptive, pollWhileVisible } from '@shared/application/polling';
@@ -17,7 +17,7 @@ import type {
   StoreConnectivity,
   TelemetryState,
 } from '@monitoring/domain/model/monitoring';
-import { alertWindow, type HistoryPreset, presetRange } from '@monitoring/domain/model/history-range';
+import { alertWindow, type HistoryPreset, presetRange, zoomRange } from '@monitoring/domain/model/history-range';
 import { EquipmentAlertsPort } from '@monitoring/application/ports/equipment-alerts.port';
 import { TelemetryStreamPort } from '@monitoring/application/ports/telemetry-stream.port';
 import {
@@ -37,6 +37,8 @@ const SERIES_BUCKETS = 120;
 
 /** How often a live reading may refresh a rolling history window: short windows move fast, long ones barely. */
 const SERIES_REFRESH_MS: Readonly<Record<Exclude<HistoryPreset, 'custom'>, number>> = {
+  '15m': 5_000,
+  '1h': 10_000,
   '24h': 15_000,
   '7d': 60_000,
   '1m': 120_000,
@@ -280,7 +282,21 @@ export class MonitoringStore {
       preset === 'custom'
         ? `${storeId}|${equipmentId}|custom|${range.from.toISOString()}|${range.to.toISOString()}`
         : `${storeId}|${equipmentId}|${preset}`;
-    this.historySeries.load(key, this.seriesUseCase.execute(storeId, areaId, equipmentId, range, SERIES_BUCKETS));
+    this.historySeries.load(
+      key,
+      this.seriesUseCase.execute(storeId, areaId, equipmentId, range, SERIES_BUCKETS).pipe(
+        // A burst of readings in a wide window fills one or two buckets and draws no line: frame the data instead.
+        switchMap((series) => {
+          const zoom = zoomRange(series);
+          return zoom === null
+            ? of(series)
+            : this.seriesUseCase.execute(storeId, areaId, equipmentId, zoom, SERIES_BUCKETS).pipe(
+                map((zoomed) => ({ ...zoomed, zoomed: true })),
+                catchError(() => of(series)),
+              );
+        }),
+      ),
+    );
   }
 
   watchConnectivity(storeId: string): Subscription {

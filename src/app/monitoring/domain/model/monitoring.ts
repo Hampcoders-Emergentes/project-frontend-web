@@ -210,6 +210,8 @@ export interface MeasurementSeries {
   readonly bucketSeconds: number;
   readonly totalReadings: number;
   readonly buckets: readonly SeriesBucket[];
+  /** True when the window was narrowed to the period that has data (sparse readings in a wide window). */
+  readonly zoomed?: boolean;
 }
 
 /** Connectivity of one sensor (US21). */

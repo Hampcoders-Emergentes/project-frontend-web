@@ -4,8 +4,9 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import type { Subscription } from 'rxjs';
 import { dateRangeProblem, type DateRange, lastDays } from '@shared/domain/date-range';
-import { MonitoringStore } from '@monitoring/application/monitoring.store';
+import { type HistoryPreset, MonitoringStore } from '@monitoring/application/monitoring.store';
 import { ReadingValues } from '@monitoring/presentation/components/reading-values/reading-values';
+import { TelemetryChart } from '@monitoring/presentation/components/telemetry-chart/telemetry-chart';
 import { RISK_APPEARANCE, STATE_APPEARANCE } from '@monitoring/presentation/risk-appearance';
 import { ErrorNotice } from '@shared/presentation/components/error-notice/error-notice';
 import { Freshness } from '@shared/presentation/components/freshness/freshness';
@@ -20,11 +21,26 @@ import { AnomalyLabelPipe } from '@shared/presentation/pipes/anomaly-label.pipe'
 import { redirectOnStoreNotFound } from '@shared/presentation/routing/store-not-found';
 import { whenChanged } from '@shared/presentation/routing/when-changed';
 
-/** Equipment monitoring: risk level, latest telemetry (polled) and measurement history (on demand). */
+const DAY_MS = 86_400_000;
+
+interface PresetOption {
+  readonly id: HistoryPreset;
+  readonly labelKey: string;
+}
+
+const PRESET_OPTIONS: readonly PresetOption[] = [
+  { id: '24h', labelKey: 'monitoring.equipment.preset24h' },
+  { id: '7d', labelKey: 'monitoring.equipment.preset7d' },
+  { id: '1m', labelKey: 'monitoring.equipment.preset1m' },
+  { id: '1y', labelKey: 'monitoring.equipment.preset1y' },
+  { id: 'custom', labelKey: 'monitoring.equipment.presetCustom' },
+];
+
+/** Equipment monitoring: risk level, latest telemetry (polled) and stock-style historical dashboard. */
 @Component({
   imports: [
     ReactiveFormsModule, RouterLink, TranslatePipe, ErrorNotice, Freshness, Icon, StatePanel, StatusTag,
-    ReadingValues, LocalizedDatePipe, LocalizedNumberPipe, AnomalyLabelPipe, Pagination],
+    ReadingValues, TelemetryChart, LocalizedDatePipe, LocalizedNumberPipe, AnomalyLabelPipe, Pagination],
   selector: 'app-equipment-monitoring-view',
   styleUrl: './equipment-monitoring.css',
   templateUrl: './equipment-monitoring.html',
@@ -37,10 +53,13 @@ export class EquipmentMonitoringView {
   protected readonly risk = this.monitoring.risk;
   protected readonly telemetry = this.monitoring.telemetry;
   protected readonly history = this.monitoring.history;
+  protected readonly historySeries = this.monitoring.historySeries;
   protected readonly riskAppearance = RISK_APPEARANCE;
   protected readonly stateAppearance = STATE_APPEARANCE;
+  protected readonly presets = PRESET_OPTIONS;
 
   private readonly initialRange = lastDays(1);
+  protected readonly activePreset = signal<HistoryPreset>('24h');
   protected readonly rangeForm = inject(NonNullableFormBuilder).group({
     from: [toDateTimeLocalValue(this.initialRange.from)],
     to: [toDateTimeLocalValue(this.initialRange.to)],
@@ -61,12 +80,41 @@ export class EquipmentMonitoringView {
     redirectOnStoreNotFound(this.risk.error);
   }
 
+  protected selectPreset(preset: HistoryPreset): void {
+    this.activePreset.set(preset);
+    this.rangeProblem.set(null);
+    if (preset === 'custom') {
+      return;
+    }
+
+    const now = new Date();
+    const nextRange: DateRange =
+      preset === '24h'
+        ? lastDays(1, now)
+        : preset === '7d'
+          ? lastDays(7, now)
+          : preset === '1m'
+            ? lastDays(30, now)
+            : { from: new Date(now.getTime() - 365 * DAY_MS), to: now };
+
+    this.range.set(nextRange);
+    this.page.set(1);
+    if (preset !== '1y') {
+      this.rangeForm.setValue({
+        from: toDateTimeLocalValue(nextRange.from),
+        to: toDateTimeLocalValue(nextRange.to),
+      });
+    }
+    this.loadHistory();
+  }
+
   protected applyRange(): void {
     const from = fromLocalInputValue(this.rangeForm.controls.from.value);
     const to = fromLocalInputValue(this.rangeForm.controls.to.value);
     const problem = from === null || to === null ? 'invalid' : dateRangeProblem({ from, to });
     this.rangeProblem.set(problem === null ? null : `shared.dateRange.${problem}`);
     if (problem === null && from !== null && to !== null) {
+      this.activePreset.set('custom');
       this.range.set({ from, to });
       this.page.set(1);
       this.loadHistory();
@@ -75,11 +123,19 @@ export class EquipmentMonitoringView {
 
   protected goToPage(page: number): void {
     this.page.set(page);
-    this.loadHistory();
+    const { storeId, areaId, equipmentId } = this.address();
+    this.monitoring.loadHistory(storeId, areaId, equipmentId, this.tableRange(), page);
   }
 
   protected loadHistory(): void {
     const { storeId, areaId, equipmentId } = this.address();
-    this.monitoring.loadHistory(storeId, areaId, equipmentId, this.range(), this.page());
+    const preset = this.activePreset();
+    this.monitoring.loadHistorySeries(storeId, areaId, equipmentId, preset, this.range());
+    this.monitoring.loadHistory(storeId, areaId, equipmentId, this.tableRange(), this.page());
+  }
+
+  private tableRange(): DateRange {
+    // The paginated table endpoint enforces <= 31 days; for 1Y chart mode, table shows the latest 30 days.
+    return this.activePreset() === '1y' ? lastDays(30, this.range().to) : this.range();
   }
 }

@@ -1,0 +1,146 @@
+<div class="tc-shell ui-card">
+  <div class="tc-toolbar">
+    <div class="tc-metrics" role="tablist" [attr.aria-label]="'monitoring.equipment.metricSelector' | translate">
+      @for (m of availableMetrics(); track m.key) {
+        <button
+          type="button"
+          role="tab"
+          class="tc-metric-tab"
+          [class.tc-metric-tab--active]="activeMetric().key === m.key"
+          [attr.aria-selected]="activeMetric().key === m.key"
+          (click)="selectMetric(m.key)"
+        >
+          {{ m.labelKey | translate }}
+          @if (m.unit) {
+            <span class="tc-metric-tab__unit">({{ m.unit }})</span>
+          }
+        </button>
+      }
+    </div>
+
+    @if (summary(); as stats) {
+      <div class="tc-kpis tnum">
+        <div class="tc-kpi">
+          <span class="tc-kpi__label">{{ 'monitoring.equipment.kpiLatest' | translate }}</span>
+          <span class="tc-kpi__value">
+            {{ stats.latest | localizedNumber: activeMetric().digits }} {{ activeMetric().unit }}
+            @if (stats.deltaPercent !== null) {
+              <span
+                class="tc-delta"
+                [class.tc-delta--up]="stats.delta > 0"
+                [class.tc-delta--down]="stats.delta < 0"
+              >
+                {{ stats.delta >= 0 ? '+' : '' }}{{ stats.deltaPercent | localizedNumber: 1 }}%
+              </span>
+            }
+          </span>
+        </div>
+        <div class="tc-kpi">
+          <span class="tc-kpi__label">{{ 'monitoring.equipment.kpiMin' | translate }}</span>
+          <span class="tc-kpi__value">{{ stats.min | localizedNumber: activeMetric().digits }} {{ activeMetric().unit }}</span>
+        </div>
+        <div class="tc-kpi">
+          <span class="tc-kpi__label">{{ 'monitoring.equipment.kpiAvg' | translate }}</span>
+          <span class="tc-kpi__value">{{ stats.avg | localizedNumber: activeMetric().digits }} {{ activeMetric().unit }}</span>
+        </div>
+        <div class="tc-kpi">
+          <span class="tc-kpi__label">{{ 'monitoring.equipment.kpiMax' | translate }}</span>
+          <span class="tc-kpi__value">{{ stats.max | localizedNumber: activeMetric().digits }} {{ activeMetric().unit }}</span>
+        </div>
+        <div class="tc-kpi">
+          <span class="tc-kpi__label">{{ 'monitoring.equipment.kpiAnomalies' | translate }}</span>
+          <span class="tc-kpi__value" [class.tc-kpi__value--alert]="stats.anomalyCount > 0">
+            {{ stats.anomalyCount }}
+          </span>
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (activePoint(); as point) {
+    <div class="tc-readout tnum" aria-live="polite">
+      <span class="tc-readout__time">
+        {{ hoveredIndex() !== null ? '' : ('monitoring.equipment.kpiLatest' | translate) + ' · ' }}
+        {{ point.capturedAt | localizedDate: 'dateTime' }}
+      </span>
+      <span class="tc-readout__primary">
+        {{ activeMetric().labelKey | translate }}:
+        <strong>{{ point.value | localizedNumber: activeMetric().digits }} {{ activeMetric().unit }}</strong>
+      </span>
+      <span class="tc-readout__meta">
+        {{ point.representative.voltage | localizedNumber: 1 }} V ·
+        {{ point.representative.current | localizedNumber: 2 }} A ·
+        {{ 'monitoring.reading.powerFactor' | translate }} {{ point.representative.powerFactor | localizedNumber: 2 }} ·
+        {{ point.representative.frequency | localizedNumber: 1 }} Hz
+      </span>
+      @if (point.anomalyType; as anomaly) {
+        <span class="ui-tag ui-tag--warning">{{ anomaly | anomalyLabel }}</span>
+      }
+    </div>
+  }
+
+  <div class="tc-canvas">
+    <svg
+      role="img"
+      [attr.aria-label]="(activeMetric().labelKey | translate) + ' (' + activeMetric().unit + ')'"
+      [attr.viewBox]="'0 0 ' + svgWidth + ' ' + svgHeight"
+      preserveAspectRatio="none"
+      (mousemove)="onPointerMove($event)"
+      (mouseleave)="onPointerLeave()"
+    >
+      <defs>
+        <linearGradient id="tc-area-grad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="var(--color-primary)" stop-opacity="0.22" />
+          <stop offset="100%" stop-color="var(--color-primary)" stop-opacity="0.01" />
+        </linearGradient>
+      </defs>
+
+      @for (tick of chartGeometry().yTicks; track $index) {
+        <line
+          class="tc-gridline"
+          [attr.x1]="padLeft"
+          [attr.y1]="tick.y"
+          [attr.x2]="svgWidth - padRight"
+          [attr.y2]="tick.y"
+        />
+        <text class="tc-axis-label tc-axis-label--y" [attr.x]="padLeft - 8" [attr.y]="tick.y + 4">
+          {{ tick.value | localizedNumber: activeMetric().digits }}
+        </text>
+      }
+
+      @for (tick of chartGeometry().xTicks; track $index) {
+        <text class="tc-axis-label tc-axis-label--x" [attr.x]="tick.x" [attr.y]="svgHeight - 8">
+          {{ tick.label }}
+        </text>
+      }
+
+      @if (chartGeometry().areaPath) {
+        <path class="tc-area" [attr.d]="chartGeometry().areaPath" />
+      }
+      @if (chartGeometry().linePath) {
+        <path class="tc-line" [attr.d]="chartGeometry().linePath" />
+      }
+
+      @for (pt of chartGeometry().points; track $index) {
+        @if (pt.hasAnomaly) {
+          <circle class="tc-anomaly-dot" [attr.cx]="pt.x" [attr.cy]="pt.y" r="4.5" />
+        }
+      }
+
+      @if (hoveredIndex() !== null && activePoint(); as hp) {
+        <line
+          class="tc-crosshair"
+          [attr.x1]="hp.x"
+          [attr.y1]="padTop"
+          [attr.x2]="hp.x"
+          [attr.y2]="svgHeight - padBottom"
+        />
+        <circle class="tc-hover-dot" [attr.cx]="hp.x" [attr.cy]="hp.y" r="5" />
+      }
+    </svg>
+  </div>
+
+  <p class="tc-footnote text-meta ui-flush">
+    {{ 'monitoring.equipment.chartSamples' | translate: { count: summary()?.count ?? 0 } }}
+  </p>
+</div>

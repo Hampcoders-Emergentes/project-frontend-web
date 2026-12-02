@@ -63,59 +63,103 @@
   </div>
 
   <section class="ui-stack" aria-labelledby="history-title">
-    <h2 id="history-title">{{ 'monitoring.equipment.history' | translate }}</h2>
-    <form class="ui-actions" [formGroup]="rangeForm" (ngSubmit)="applyRange()">
-      <div class="ui-field">
-        <label class="ui-field__label" for="hist-from">{{ 'shared.labels.from' | translate }}</label>
-        <input class="ui-input" id="hist-from" type="datetime-local" formControlName="from" />
+    <div class="em-history-header">
+      <div>
+        <h2 id="history-title" class="ui-flush">{{ 'monitoring.equipment.history' | translate }}</h2>
+        <p class="text-meta ui-flush">{{ 'monitoring.equipment.historySubtitle' | translate }}</p>
       </div>
-      <div class="ui-field">
-        <label class="ui-field__label" for="hist-to">{{ 'shared.labels.to' | translate }}</label>
-        <input class="ui-input" id="hist-to" type="datetime-local" formControlName="to" />
+
+      <div class="em-presets" role="group" [attr.aria-label]="'monitoring.equipment.timeframeSelector' | translate">
+        @for (preset of presets; track preset.id) {
+          <button
+            type="button"
+            class="em-preset-btn"
+            [class.em-preset-btn--active]="activePreset() === preset.id"
+            [attr.aria-pressed]="activePreset() === preset.id"
+            (click)="selectPreset(preset.id)"
+          >
+            {{ preset.labelKey | translate }}
+          </button>
+        }
       </div>
-      <button class="ui-button ui-button--secondary ui-align-end" type="submit">{{ 'shared.actions.apply' | translate }}</button>
-    </form>
-    <p class="ui-field__hint">{{ 'shared.dateRange.hint' | translate }}</p>
-    @if (rangeProblem(); as key) {
-      <p class="ui-field__error" role="alert">{{ key | translate }}</p>
+    </div>
+
+    @if (activePreset() === 'custom') {
+      <div class="ui-card ui-stack ui-stack--tight">
+        <form class="ui-actions" [formGroup]="rangeForm" (ngSubmit)="applyRange()">
+          <div class="ui-field">
+            <label class="ui-field__label" for="hist-from">{{ 'shared.labels.from' | translate }}</label>
+            <input class="ui-input" id="hist-from" type="datetime-local" formControlName="from" />
+          </div>
+          <div class="ui-field">
+            <label class="ui-field__label" for="hist-to">{{ 'shared.labels.to' | translate }}</label>
+            <input class="ui-input" id="hist-to" type="datetime-local" formControlName="to" />
+          </div>
+          <button class="ui-button ui-button--secondary ui-align-end" type="submit">{{ 'shared.actions.apply' | translate }}</button>
+        </form>
+        <p class="ui-field__hint">{{ 'shared.dateRange.hint' | translate }}</p>
+        @if (rangeProblem(); as key) {
+          <p class="ui-field__error" role="alert">{{ key | translate }}</p>
+        }
+      </div>
     }
 
-    @if (history.initialLoading()) {
+    @if (historySeries.initialLoading()) {
       <app-state-panel kind="loading" [heading]="'shared.states.loading' | translate" />
-    } @else if (history.error(); as failure) {
+    } @else if (historySeries.error(); as failure) {
       <app-error-notice [error]="failure" [retryable]="true" (retry)="loadHistory()" />
-    } @else if (history.data(); as result) {
-      @if (result.items.length === 0) {
+    } @else if (historySeries.data(); as series) {
+      @if (series.length === 0) {
         <app-state-panel kind="empty" [heading]="'monitoring.equipment.noHistory' | translate" [message]="'monitoring.equipment.noHistoryMessage' | translate" />
       } @else {
-        <div class="ui-table-wrap" role="region" tabindex="0" [attr.aria-label]="'monitoring.equipment.history' | translate">
-          <table class="ui-table">
-            <thead>
-              <tr>
-                <th scope="col">{{ 'monitoring.reading.capturedAtHeader' | translate }}</th>
-                <th scope="col" class="num">V</th>
-                <th scope="col" class="num">A</th>
-                <th scope="col" class="num">{{ 'monitoring.reading.powerFactor' | translate }}</th>
-                <th scope="col" class="num">Hz</th>
-                <th scope="col">{{ 'monitoring.reading.anomaly' | translate }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (m of result.items; track m.readingId) {
-                <tr>
-                  <th scope="row">{{ m.capturedAt | localizedDate: 'dateTime' }}</th>
-                  <td class="num">{{ m.voltage | localizedNumber: 1 }}</td>
-                  <td class="num">{{ m.current | localizedNumber: 2 }}</td>
-                  <td class="num">{{ m.powerFactor | localizedNumber: 2 }}</td>
-                  <td class="num">{{ m.frequency | localizedNumber: 1 }}</td>
-                  <td>{{ m.detectedAnomalyType ? (m.detectedAnomalyType | anomalyLabel) : '—' }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-<app-pagination [page]="page()" [pageCount]="result.totalPages ?? (result.hasMore ? result.page + 1 : result.page)" (pageChange)="goToPage($event)" />
+        <app-telemetry-chart [measurements]="series" [preset]="activePreset()" />
       }
     }
+
+    <details class="em-table-details">
+      <summary class="em-table-summary">{{ 'monitoring.equipment.showTable' | translate }}</summary>
+      <div class="em-table-body ui-stack ui-stack--tight">
+        @if (activePreset() === '1y') {
+          <p class="text-meta ui-flush">{{ 'monitoring.equipment.tableYearNote' | translate }}</p>
+        }
+        @if (history.initialLoading()) {
+          <app-state-panel kind="loading" [heading]="'shared.states.loading' | translate" />
+        } @else if (history.error(); as failure) {
+          <app-error-notice [error]="failure" [retryable]="true" (retry)="loadHistory()" />
+        } @else if (history.data(); as result) {
+          @if (result.items.length === 0) {
+            <app-state-panel kind="empty" [heading]="'monitoring.equipment.noHistory' | translate" [message]="'monitoring.equipment.noHistoryMessage' | translate" />
+          } @else {
+            <div class="ui-table-wrap" role="region" tabindex="0" [attr.aria-label]="'monitoring.equipment.history' | translate">
+              <table class="ui-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{{ 'monitoring.reading.capturedAtHeader' | translate }}</th>
+                    <th scope="col" class="num">V</th>
+                    <th scope="col" class="num">A</th>
+                    <th scope="col" class="num">{{ 'monitoring.reading.powerFactor' | translate }}</th>
+                    <th scope="col" class="num">Hz</th>
+                    <th scope="col">{{ 'monitoring.reading.anomaly' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (m of result.items; track m.readingId) {
+                    <tr>
+                      <th scope="row">{{ m.capturedAt | localizedDate: 'dateTime' }}</th>
+                      <td class="num">{{ m.voltage | localizedNumber: 1 }}</td>
+                      <td class="num">{{ m.current | localizedNumber: 2 }}</td>
+                      <td class="num">{{ m.powerFactor | localizedNumber: 2 }}</td>
+                      <td class="num">{{ m.frequency | localizedNumber: 1 }}</td>
+                      <td>{{ m.detectedAnomalyType ? (m.detectedAnomalyType | anomalyLabel) : '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <app-pagination [page]="page()" [pageCount]="result.totalPages ?? (result.hasMore ? result.page + 1 : result.page)" (pageChange)="goToPage($event)" />
+          }
+        }
+      </div>
+    </details>
   </section>
 </div>

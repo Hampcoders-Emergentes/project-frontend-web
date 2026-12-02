@@ -125,9 +125,10 @@
   overflow: hidden;
 }
 
+/* height follows the viewBox ratio: the drawing is 1:1 with the screen, never stretched. */
 .tc-canvas svg {
   width: 100%;
-  height: 17rem;
+  height: auto;
   display: block;
   cursor: crosshair;
 }

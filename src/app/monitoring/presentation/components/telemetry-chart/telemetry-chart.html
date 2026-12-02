@@ -83,8 +83,7 @@
     <svg
       role="img"
       [attr.aria-label]="(activeMetric().labelKey | translate) + ' (' + activeMetric().unit + ')'"
-      [attr.viewBox]="'0 0 ' + svgWidth + ' ' + svgHeight"
-      preserveAspectRatio="none"
+      [attr.viewBox]="'0 0 ' + svgWidth() + ' ' + svgHeight"
       (mousemove)="onPointerMove($event)"
       (mouseleave)="onPointerLeave()"
     >
@@ -100,7 +99,7 @@
           class="tc-gridline"
           [attr.x1]="padLeft"
           [attr.y1]="tick.y"
-          [attr.x2]="svgWidth - padRight"
+          [attr.x2]="svgWidth() - padRight"
           [attr.y2]="tick.y"
         />
         <text class="tc-axis-label tc-axis-label--y" [attr.x]="padLeft - 8" [attr.y]="tick.y + 4">
@@ -109,7 +108,7 @@
       }
 
       @for (tick of chartGeometry().xTicks; track $index) {
-        <text class="tc-axis-label tc-axis-label--x" [attr.x]="tick.x" [attr.y]="svgHeight - 8">
+        <text class="tc-axis-label tc-axis-label--x" [style.text-anchor]="tick.anchor" [attr.x]="tick.x" [attr.y]="svgHeight - 8">
           {{ tick.label }}
         </text>
       }

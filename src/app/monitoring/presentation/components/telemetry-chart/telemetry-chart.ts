@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, input, signal } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import type { HistoryPreset } from '@monitoring/application/monitoring.store';
 import type { ChartAlert, MeasurementSeries, SeriesBucket, SeriesStat } from '@monitoring/domain/model/monitoring';
@@ -26,6 +26,9 @@ const METRICS: readonly MetricConfig[] = [
 
 /** A gap wider than this many buckets is drawn as a break in the line, never interpolated. */
 const GAP_BUCKETS = 1.5;
+
+/** Narrowest chart drawn; below this the card scrolls instead of crushing the axes. */
+const MIN_WIDTH = 320;
 
 export interface ChartPoint {
   readonly x: number;
@@ -62,6 +65,24 @@ interface ChartSample {
 })
 export class TelemetryChart {
   private readonly translate = inject(TranslateService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  constructor() {
+    afterNextRender(() => {
+      const canvas = this.host.nativeElement.querySelector('.tc-canvas');
+      if (canvas === null || typeof ResizeObserver === 'undefined') {
+        return;
+      }
+      const observer = new ResizeObserver((entries) => {
+        const width = Math.round(entries[0]?.contentRect.width ?? 0);
+        if (width > 0) {
+          this.svgWidth.set(Math.max(MIN_WIDTH, width));
+        }
+      });
+      observer.observe(canvas);
+      inject(DestroyRef).onDestroy(() => observer.disconnect());
+    });
+  }
 
   readonly series = input.required<MeasurementSeries>();
   /** Alerts of the equipment; only those inside the series window are drawn. */
@@ -71,8 +92,12 @@ export class TelemetryChart {
   protected readonly selectedMetric = signal<TelemetryMetricKey>('current');
   protected readonly hoveredIndex = signal<number | null>(null);
 
-  protected readonly svgWidth = 800;
-  protected readonly svgHeight = 260;
+  /**
+   * The SVG is drawn in real pixels: its viewBox always equals the width of the card, so text, dots and
+   * diamonds are never stretched (a fixed viewBox squeezed into a wide card distorts everything).
+   */
+  protected readonly svgWidth = signal(MIN_WIDTH);
+  protected readonly svgHeight = 272;
   protected readonly padLeft = 56;
   protected readonly padRight = 16;
   protected readonly padTop = 18;
@@ -141,7 +166,7 @@ export class TelemetryChart {
   protected readonly chartGeometry = computed(() => {
     const samples = this.samples();
     const { from, to, bucketSeconds } = this.series();
-    const plotW = this.svgWidth - this.padLeft - this.padRight;
+    const plotW = this.svgWidth() - this.padLeft - this.padRight;
     const plotH = this.svgHeight - this.padTop - this.padBottom;
     const baseY = this.padTop + plotH;
     const t0 = from.getTime();
@@ -150,6 +175,7 @@ export class TelemetryChart {
 
     const xTicks = [0, 0.25, 0.5, 0.75, 1].map((ratio) => ({
       x: this.padLeft + ratio * plotW,
+      anchor: ratio === 0 ? 'start' : ratio === 1 ? 'end' : 'middle',
       label: this.formatAxisTime(new Date(t0 + ratio * span)),
     }));
 
@@ -222,7 +248,7 @@ export class TelemetryChart {
     const { from, to } = this.series();
     const t0 = from.getTime();
     const span = Math.max(1, to.getTime() - t0);
-    const plotW = this.svgWidth - this.padLeft - this.padRight;
+    const plotW = this.svgWidth() - this.padLeft - this.padRight;
     return this.alerts()
       .filter((alert) => alert.capturedAt.getTime() >= t0 && alert.capturedAt.getTime() < to.getTime())
       .map((alert) => ({
@@ -265,7 +291,7 @@ export class TelemetryChart {
     if (!target) return;
     const rect = target.getBoundingClientRect();
     if (rect.width <= 0) return;
-    const svgX = ((event.clientX - rect.left) / rect.width) * this.svgWidth;
+    const svgX = ((event.clientX - rect.left) / rect.width) * this.svgWidth();
 
     let nearestIdx = 0;
     let nearestDist = Math.abs(pts[0].x - svgX);

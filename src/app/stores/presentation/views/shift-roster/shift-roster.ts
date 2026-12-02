@@ -39,6 +39,12 @@ export class ShiftRosterView {
   protected readonly invites = inject(WorkerInviteStore);
   protected readonly accounts = inject(WorkerAccountsStore);
   protected readonly confirmRotate = signal(false);
+  /** Workers known when the scan dialog opened; null while it is closed. */
+  protected readonly scanBaseline = signal<number | null>(null);
+  protected readonly joinedWhileScanning = computed(() => {
+    const baseline = this.scanBaseline();
+    return baseline === null ? 0 : Math.max(0, (this.accounts.workers.data()?.length ?? 0) - baseline);
+  });
   private readonly toasts = inject(ToastCenter);
   private readonly fileSaver = inject(FileSaverPort);
 
@@ -92,6 +98,10 @@ export class ShiftRosterView {
     if (worker !== undefined) {
       this.shiftForm.patchValue({ workerCode: worker.dni, workerName: worker.fullName });
     }
+  }
+
+  protected openScan(): void {
+    this.scanBaseline.set(this.accounts.workers.data()?.length ?? 0);
   }
 
   protected copyInvite(text: string): void {

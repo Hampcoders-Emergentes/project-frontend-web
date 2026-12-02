@@ -74,6 +74,9 @@
         </dl>
       </div>
       <div class="ui-actions">
+        <button class="ui-button" type="button" [disabled]="!invites.qrImage()" (click)="openScan()">
+          {{ 'stores.shifts.invite.showScan' | translate }}
+        </button>
         <button class="ui-button ui-button--secondary" type="button" (click)="copyInvite(invite.inviteCode)">
           {{ 'stores.shifts.invite.copyCode' | translate }}
         </button>
@@ -233,6 +236,24 @@
     }
   </section>
 </div>
+
+@if (scanBaseline() !== null && invites.invite.data(); as invite) {
+  <app-dialog [heading]="'stores.shifts.invite.scanTitle' | translate"
+    [description]="'stores.shifts.invite.scanMessage' | translate" (closed)="scanBaseline.set(null)">
+    @if (invites.qrImage(); as qr) {
+      <div class="ui-stack" style="align-items: center; text-align: center">
+        <img [src]="qr.dataUrl" style="width: min(80vw, 60vh, 26rem); height: auto; image-rendering: pixelated"
+          [alt]="'stores.shifts.invite.qrAlt' | translate: { code: invite.inviteCode }" />
+        <p class="ui-flush"><strong>{{ invite.inviteCode }}</strong></p>
+        <p class="text-meta ui-flush">{{ 'stores.shifts.invite.expires' | translate }}: {{ invite.expiresAt | localizedDate: 'dateTime' }}</p>
+        <p class="ui-flush" role="status" aria-live="polite">
+          {{ 'stores.shifts.invite.joinedCount' | translate: { count: joinedWhileScanning() } }}
+        </p>
+      </div>
+    }
+    <button dialogActions class="ui-button" type="button" (click)="scanBaseline.set(null)">{{ 'shared.actions.close' | translate }}</button>
+  </app-dialog>
+}
 
 @if (confirmRotate()) {
   <app-dialog [heading]="'stores.shifts.invite.rotateTitle' | translate"

@@ -671,6 +671,30 @@
     "notConfigured": "sin configurar",
     "logOnlyTitle": "Sin configurar en este servidor:",
     "addRoute": "Agregar ruta",
+    "alwaysOn": {
+      "title": "Siempre activo (tiempo real vía SignalR)",
+      "description": "Las alertas siempre llegan a este panel en vivo, sin importar las rutas de abajo. No necesitas configurarlo."
+    },
+    "fallback": {
+      "title": "Orden de respaldo",
+      "none": "Aún no hay una ruta de Email o SMS habilitada: las alertas solo llegan al panel.",
+      "tier": "Tier {{n}} ({{channel}})",
+      "onFailure": "si falla el anterior",
+      "logOnlySkips": "no se entrega aquí, así que pasa al siguiente",
+      "hint": "Solo se envía el primer tier; el siguiente empieza cuando este falla. El orden sigue tu preferencia de canal del perfil y las rutas guardadas."
+    },
+    "readiness": {
+      "delivering": "Entrega activa",
+      "logOnly": "Solo registro: no se entrega",
+      "unknown": "Estado de entrega desconocido"
+    },
+    "disabledReason": "No disponible en este servidor: solo registra los mensajes de este canal, por lo que nadie los recibiría.",
+    "noDeliverable": "Ningún canal puede entregar en este servidor.",
+    "advanced": {
+      "title": "Avanzado / Integraciones (solo desarrolladores)",
+      "note": "Las automatizaciones de la plataforma ya funcionan mediante eventos n8n firmados. Las URL de webhook personalizadas no llevan id de entrega, así que el receptor no puede deduplicar reintentos. Estas rutas son de solo lectura; solo puedes eliminarlas.",
+      "disabled": "deshabilitada"
+    },
     "channels": {
       "DASHBOARD_PUSH": "Notificación en el panel",
       "EMAIL": "Correo",

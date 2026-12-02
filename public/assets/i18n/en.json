@@ -671,6 +671,30 @@
     "notConfigured": "not configured",
     "logOnlyTitle": "Not configured on this server:",
     "addRoute": "Add route",
+    "alwaysOn": {
+      "title": "Always on (real time via SignalR)",
+      "description": "Alerts always reach this dashboard live, whatever the routes below say. You do not need to configure it."
+    },
+    "fallback": {
+      "title": "Fallback order",
+      "none": "No enabled Email or SMS route yet: alerts only reach the dashboard.",
+      "tier": "Tier {{n}} ({{channel}})",
+      "onFailure": "if the previous one fails",
+      "logOnlySkips": "not delivered here, so it passes to the next",
+      "hint": "Only the first tier is sent; the next one starts when it fails. The order follows your channel preference in your profile and the saved routes."
+    },
+    "readiness": {
+      "delivering": "Delivery active",
+      "logOnly": "Log only: not delivered",
+      "unknown": "Delivery status unknown"
+    },
+    "disabledReason": "Not available on this server: it only logs messages for this channel, so nobody would receive them.",
+    "noDeliverable": "No channel can deliver on this server.",
+    "advanced": {
+      "title": "Advanced / Integrations (developers only)",
+      "note": "Platform automations already run through signed n8n events. Custom webhook URLs carry no delivery id, so receivers cannot de-duplicate retries. These routes are read-only; you can only remove them.",
+      "disabled": "disabled"
+    },
     "channels": {
       "DASHBOARD_PUSH": "Dashboard push",
       "EMAIL": "Email",

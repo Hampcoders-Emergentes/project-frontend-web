@@ -4,7 +4,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { NotificationPreferencesStore } from '@notifications/application/notification-preferences.store';
 import {
   deliveryDependsOnConfiguration,
-  NOTIFICATION_CHANNELS,
+  fallbackChain,
+  MANAGER_CHANNELS,
   NOTIFICATION_LIMITS,
   type NotificationChannel,
   type NotificationRoute,
@@ -15,6 +16,7 @@ import {
   URGENCY_LEVELS,
 } from '@notifications/domain/model/notification-route';
 import { ErrorNotice } from '@shared/presentation/components/error-notice/error-notice';
+import { StatusTag, type StatusAppearance } from '@shared/presentation/components/status-tag/status-tag';
 import { Icon } from '@shared/presentation/components/icon/icon';
 import { StatePanel } from '@shared/presentation/components/state-panel/state-panel';
 import { LocalizedDatePipe } from '@shared/presentation/pipes/localized-date.pipe';
@@ -32,19 +34,20 @@ type RouteGroup = FormGroup<{
 }>;
 
 /**
- * Notification channels of a store (US36): up to 20 routes. Email and SMS are only delivered when the
- * deployment configures SMTP / an SMS gateway (otherwise the API logs them), so delivery is never
- * promised for those channels.
+ * Notification routes of a store (US36): up to 20. The in-app feed is always on, so it is a fixed banner and
+ * not a route. Managers edit Email and SMS routes, which are only delivered when the deployment can send
+ * them (otherwise the API logs them), so delivery is never promised. Existing `WEBHOOK` routes are kept
+ * read-only in an advanced section; new ones cannot be created here.
  */
 @Component({
-  imports: [ReactiveFormsModule, TranslatePipe, ErrorNotice, StatePanel, LocalizedDatePipe, Icon],
+  imports: [ReactiveFormsModule, TranslatePipe, ErrorNotice, StatePanel, LocalizedDatePipe, Icon, StatusTag],
   selector: 'app-notification-preferences-view',
   templateUrl: './notification-preferences.html',
 })
 export class NotificationPreferencesView {
   readonly storeId = input.required<string>();
   protected readonly store = inject(NotificationPreferencesStore);
-  protected readonly channels = NOTIFICATION_CHANNELS;
+  protected readonly channels = MANAGER_CHANNELS;
   protected readonly roles = RECIPIENT_ROLES;
   protected readonly maxRoutes = NOTIFICATION_LIMITS.maxRoutes;
   protected readonly dependsOnConfiguration = deliveryDependsOnConfiguration;
@@ -54,8 +57,21 @@ export class NotificationPreferencesView {
   protected readonly logOnly = computed(() =>
     (this.store.channels.data() ?? []).filter((channel) => channel.deliveryMode === 'LOG_ONLY').map((channel) => channel.channel),
   );
+  /** The fallback chain of the saved routes, following the owner's channel order. */
+  protected readonly chain = computed(() => {
+    const order = this.store.order.data();
+    const routes = this.store.preferences.data()?.routes;
+    return order === null || routes === undefined ? [] : fallbackChain(order, routes);
+  });
   private readonly fb = inject(NonNullableFormBuilder);
+  /** Editable routes (Email and SMS). */
   protected readonly routes = this.fb.array<RouteGroup>([]);
+  /** Existing webhook routes: read-only, removable. */
+  protected readonly webhooks = signal<readonly NotificationRoute[]>([]);
+  /** The first manager channel this deployment can really deliver, if any. */
+  protected readonly deliverableChannel = computed(() => this.channels.find((channel) => !this.logOnly().includes(channel)) ?? null);
+  protected readonly routeCount = computed(() => this.routeTotal());
+  private readonly routeTotal = signal(0);
 
   constructor() {
     whenChanged(this.storeId, (storeId) => this.store.load(storeId));
@@ -63,7 +79,12 @@ export class NotificationPreferencesView {
       const preferences = this.store.preferences.data();
       if (preferences !== null) {
         this.routes.clear();
-        preferences.routes.forEach((route) => this.routes.push(this.group(route)));
+        // The in-app route is always on and not editable: it is neither shown nor sent back.
+        preferences.routes
+          .filter((route) => route.channel === 'EMAIL' || route.channel === 'SMS')
+          .forEach((route) => this.routes.push(this.group(route)));
+        this.webhooks.set(preferences.routes.filter((route) => route.channel === 'WEBHOOK'));
+        this.syncCount();
         this.routes.markAsPristine();
         this.submitted.set(false);
       }
@@ -71,17 +92,44 @@ export class NotificationPreferencesView {
     redirectOnStoreNotFound(this.store.preferences.error);
   }
 
+  protected get canAdd(): boolean {
+    const readinessUnknown = this.store.channels.data() === null;
+    return this.routeCount() < this.maxRoutes && (readinessUnknown || this.deliverableChannel() !== null);
+  }
+
+  /** Whether this deployment really delivers the channel; unknown readiness is not reported as a problem. */
+  protected isLogOnly(channel: NotificationChannel): boolean {
+    return this.logOnly().includes(channel);
+  }
+
+  protected readiness(channel: NotificationChannel): { readonly labelKey: string; readonly appearance: StatusAppearance } {
+    if (this.store.channels.data() === null) {
+      return { labelKey: 'notifications.readiness.unknown', appearance: { tone: 'neutral', icon: 'info-circle' } };
+    }
+    return this.isLogOnly(channel)
+      ? { labelKey: 'notifications.readiness.logOnly', appearance: { tone: 'warning', icon: 'alert-triangle' } }
+      : { labelKey: 'notifications.readiness.delivering', appearance: { tone: 'success', icon: 'circle-check' } };
+  }
+
+  protected removeWebhook(index: number): void {
+    this.webhooks.update((current) => current.filter((_, position) => position !== index));
+    this.routes.markAsDirty();
+    this.syncCount();
+  }
+
   protected add(): void {
-    if (this.routes.length < this.maxRoutes) {
+    if (this.canAdd) {
       this.routes.push(
-        this.group({ channel: 'DASHBOARD_PUSH', destination: null, recipientRole: 'STORE_MANAGER', recipientName: null, urgencyLevels: ['CRITICAL'], enabled: true }),
+        this.group({ channel: this.deliverableChannel() ?? 'EMAIL', destination: null, recipientRole: 'STORE_MANAGER', recipientName: null, urgencyLevels: ['CRITICAL'], enabled: true }),
       );
+      this.syncCount();
     }
   }
 
   protected remove(index: number): void {
     this.routes.removeAt(index);
     this.routes.markAsDirty();
+    this.syncCount();
   }
 
   protected problemKey(group: RouteGroup): string | null {
@@ -94,7 +142,11 @@ export class NotificationPreferencesView {
     if (this.routes.controls.some((group) => this.problemKey(group) !== null)) {
       return;
     }
-    this.store.save(this.storeId(), this.routes.controls.map((group) => this.toRoute(group)));
+    this.store.save(this.storeId(), [...this.routes.controls.map((group) => this.toRoute(group)), ...this.webhooks()]);
+  }
+
+  private syncCount(): void {
+    this.routeTotal.set(this.routes.length + this.webhooks().length);
   }
 
   private toRoute(group: RouteGroup): NotificationRoute {

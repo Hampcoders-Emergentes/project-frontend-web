@@ -19,6 +19,14 @@
     </div>
   }
 
+  <div class="ui-notice ui-notice--success" role="status">
+    <app-icon class="ui-notice__icon" name="broadcast" />
+    <div class="ui-notice__body">
+      <p class="ui-notice__text"><strong>{{ 'notifications.alwaysOn.title' | translate }}</strong></p>
+      <p class="ui-notice__text">{{ 'notifications.alwaysOn.description' | translate }}</p>
+    </div>
+  </div>
+
   @if (store.preferences.initialLoading()) {
     <app-state-panel kind="loading" [heading]="'shared.states.loading' | translate" />
   } @else if (store.preferences.error(); as failure) {
@@ -30,6 +38,25 @@
     </p>
     @if (store.saveState.error(); as failure) { <app-error-notice [error]="failure" /> }
     @if (store.saveState.succeededAt() && routes.pristine) { <p class="ui-notice ui-notice--success" role="status">{{ 'notifications.saved' | translate }}</p> }
+
+    <section class="ui-card ui-stack ui-stack--tight" aria-labelledby="fallback-title">
+      <h2 id="fallback-title" class="ui-flush">{{ 'notifications.fallback.title' | translate }}</h2>
+      @if (chain().length === 0) {
+        <p class="text-meta ui-flush">{{ 'notifications.fallback.none' | translate }}</p>
+      } @else {
+        <ol class="ui-actions" style="list-style: none; padding: 0; margin: 0">
+          @for (step of chain(); track step.channel; let last = $last) {
+            <li>
+              <strong>{{ 'notifications.fallback.tier' | translate: { n: step.tier, channel: ('notifications.channels.' + step.channel | translate) } }}</strong>
+              @if (step.tier > 0) { <span class="text-meta"> {{ 'notifications.fallback.onFailure' | translate }}</span> }
+              @if (isLogOnly(step.channel)) { <span class="text-meta"> · {{ 'notifications.fallback.logOnlySkips' | translate }}</span> }
+              @if (!last) { <span aria-hidden="true"> →</span> }
+            </li>
+          }
+        </ol>
+      }
+      <p class="ui-field__hint ui-flush">{{ 'notifications.fallback.hint' | translate }}</p>
+    </section>
 
     <form class="ui-stack" (ngSubmit)="save()" novalidate>
       @if (routes.length === 0) {
@@ -43,9 +70,11 @@
               <label class="ui-field__label" [for]="'nr-channel-' + i">{{ 'notifications.fields.channel' | translate }}</label>
               <select class="ui-input" [id]="'nr-channel-' + i" formControlName="channel">
                 @for (channel of channels; track channel) {
-                  <option [value]="channel">{{ 'notifications.channels.' + channel | translate }}{{ logOnly().includes(channel) ? ' — ' + ('notifications.notConfigured' | translate) : '' }}</option>
+                  <option [value]="channel" [disabled]="isLogOnly(channel)"
+                    [attr.title]="isLogOnly(channel) ? ('notifications.disabledReason' | translate) : null">{{ 'notifications.channels.' + channel | translate }}{{ isLogOnly(channel) ? ' — ' + ('notifications.notConfigured' | translate) : '' }}</option>
                 }
               </select>
+              @if (logOnly().length > 0) { <p class="ui-field__hint">{{ 'notifications.disabledReason' | translate }}</p> }
             </div>
             @if (needsDestination(group.controls.channel.value)) {
               <div class="ui-field">
@@ -70,6 +99,10 @@
             <label class="ui-check"><input type="checkbox" formControlName="nonCritical" /> {{ 'notifications.urgency.NON_CRITICAL' | translate }}</label>
             <label class="ui-check"><input type="checkbox" formControlName="enabled" /> {{ 'notifications.fields.enabled' | translate }}</label>
           </div>
+          <div>
+            @let state = readiness(group.controls.channel.value);
+            <app-status-tag [label]="state.labelKey | translate" [appearance]="state.appearance" />
+          </div>
           @if (dependsOnConfiguration(group.controls.channel.value)) {
             <p class="ui-field__hint">{{ 'notifications.configurationDependent.' + group.controls.channel.value | translate }}</p>
           }
@@ -83,11 +116,33 @@
           </div>
         </fieldset>
       }
+      @if (webhooks().length > 0) {
+        <details class="ui-card ui-stack ui-stack--tight">
+          <summary>{{ 'notifications.advanced.title' | translate }} ({{ webhooks().length }})</summary>
+          <p class="ui-field__hint">{{ 'notifications.advanced.note' | translate }}</p>
+          @for (hook of webhooks(); track $index; let i = $index) {
+            <div class="ui-actions">
+              <dl class="ui-dl ui-flush">
+                <dt>{{ 'notifications.destinations.WEBHOOK' | translate }}</dt>
+                <dd>{{ hook.destination }}</dd>
+                <dt>{{ 'notifications.fields.recipientRole' | translate }}</dt>
+                <dd>{{ 'notifications.roles.' + hook.recipientRole | translate }}{{ hook.recipientName ? ' · ' + hook.recipientName : '' }}</dd>
+                <dt>{{ 'notifications.fields.urgency' | translate }}</dt>
+                <dd>@for (level of hook.urgencyLevels; track level; let last = $last) { {{ 'notifications.urgency.' + level | translate }}{{ last ? '' : ', ' }} }{{ hook.enabled ? '' : ' · ' + ('notifications.advanced.disabled' | translate) }}</dd>
+              </dl>
+              <button class="ui-button ui-button--ghost ui-button--small" type="button" (click)="removeWebhook(i)">
+                {{ 'shared.actions.remove' | translate }}<span class="sr-only"> {{ hook.destination }}</span>
+              </button>
+            </div>
+          }
+        </details>
+      }
       <div class="ui-actions">
-        <button class="ui-button ui-button--secondary" type="button" [disabled]="routes.length >= maxRoutes" (click)="add()">
+        <button class="ui-button ui-button--secondary" type="button" [disabled]="!canAdd" (click)="add()">
           {{ 'notifications.addRoute' | translate }}
         </button>
-        <span class="text-meta">{{ 'notifications.count' | translate: { count: routes.length, max: maxRoutes } }}</span>
+        @if (!canAdd && routeCount() < maxRoutes) { <span class="text-meta">{{ 'notifications.noDeliverable' | translate }}</span> }
+        <span class="text-meta">{{ 'notifications.count' | translate: { count: routeCount(), max: maxRoutes } }}</span>
         @if (routes.dirty) { <span class="text-meta" role="status">{{ 'notifications.unsaved' | translate }}</span> }
         <button class="ui-button" type="submit" [disabled]="store.saveState.submitting()">
           {{ (store.saveState.submitting() ? 'shared.actions.saving' : 'shared.actions.save') | translate }}

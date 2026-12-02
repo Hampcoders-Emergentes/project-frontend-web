@@ -162,6 +162,7 @@ presentation/components/
 Rules:
 
 - Views interact with application stores.
+- Every Angular component and view must live in its own folder (`presentation/views/<name>/` or `presentation/components/<name>/`) with separate `<name>.ts`, `<name>.html`, and `<name>.css` files, referenced via `templateUrl` and `styleUrl` (or an established shared `styleUrl` when applicable). Never use inline `template` or `styles` in `@Component(...)`.
 - Components use inputs, outputs, and presentation-level state.
 - Components must not inject `HttpClient`.
 - Components must not inject concrete API adapters or endpoint classes.
@@ -239,3 +240,4 @@ GeneralStore
 - Do not share a single global store across bounded contexts.
 - Do not create a generic "dashboard" context that owns another context's business rules.
 - Do not infer missing endpoints, fields, enum values, or permissions from story text; verify them in `docs/backend/frontend-integration/`.
+- Do not create single-file `.ts` Angular components with inline `template` or `styles`; always separate `.ts`, `.html`, and `.css`.

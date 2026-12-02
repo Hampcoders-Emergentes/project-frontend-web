@@ -94,7 +94,7 @@
   </section>
 
   <section class="ui-card ui-stack" aria-labelledby="schedule-title">
-    <h2 id="schedule-title">{{ 'stores.shifts.scheduleTitle' | translate }}</h2>
+    <h2 id="schedule-title" tabindex="-1">{{ 'stores.shifts.scheduleTitle' | translate }}</h2>
     <p class="ui-field__hint">{{ 'stores.shifts.rosterNote' | translate }}</p>
     @if (roster.scheduleState.error(); as failure) {
       @if (failure.status !== 400) {
@@ -102,46 +102,113 @@
       }
     }
     <form class="ui-form" [formGroup]="shiftForm" (ngSubmit)="schedule()" novalidate>
-      <div class="ui-form-grid">
-        @if (activeWorkers().length > 0) {
-          <div class="ui-field">
-            <label class="ui-field__label" for="shift-worker-pick">{{ 'stores.shifts.pickWorker' | translate }}</label>
-            <select class="ui-input" id="shift-worker-pick" (change)="pickWorker($any($event.target).value)">
-              <option value="">{{ 'stores.shifts.manualEntry' | translate }}</option>
-              @for (worker of activeWorkers(); track worker.workerId) { <option [value]="worker.workerId">{{ worker.fullName }} ({{ worker.dni }})</option> }
-            </select>
-            <p class="ui-field__hint">{{ 'stores.shifts.pickWorkerHint' | translate }}</p>
-          </div>
-        }
-        @for (field of ['workerCode', 'workerName']; track field) {
-          <div class="ui-field">
-            <label class="ui-field__label" [for]="'shift-' + field">{{ 'stores.shifts.fields.' + field | translate }}</label>
-            <input class="ui-input" [id]="'shift-' + field" [formControlName]="field"
-              [attr.aria-invalid]="(shiftForm.get(field)?.invalid && shiftForm.get(field)?.touched) || null" />
-            @if (shiftForm.get(field)?.invalid && shiftForm.get(field)?.touched) {
-              <p class="ui-field__error">{{ (shiftForm.get(field)?.hasError('server') ? 'shared.validation.serverRejected' : 'shared.validation.required') | translate }}</p>
+      <fieldset class="sr-step">
+        <legend class="sr-step__title">{{ 'stores.shifts.stepWho' | translate }}</legend>
+        <div class="ui-form-grid">
+          @if (activeWorkers().length > 0) {
+            <div class="ui-field">
+              <label class="ui-field__label" for="shift-worker-pick">{{ 'stores.shifts.pickWorker' | translate }}</label>
+              <select
+                class="ui-input"
+                id="shift-worker-pick"
+                [value]="manualEntry() ? manualValue : pickedWorkerId()"
+                [attr.aria-invalid]="(!showManual() && shiftForm.controls.workerCode.invalid && shiftForm.controls.workerCode.touched) || null"
+                (change)="pickWorker($any($event.target).value)"
+              >
+                <option value="">{{ 'stores.shifts.chooseWorker' | translate }}</option>
+                @for (worker of activeWorkers(); track worker.workerId) {
+                  <option [value]="worker.workerId">{{ worker.fullName }} ({{ worker.dni }})</option>
+                }
+                <option [value]="manualValue">{{ 'stores.shifts.manualEntry' | translate }}</option>
+              </select>
+              @if (!showManual() && shiftForm.controls.workerCode.invalid && shiftForm.controls.workerCode.touched) {
+                <p class="ui-field__error">{{ 'stores.shifts.chooseWorkerError' | translate }}</p>
+              } @else {
+                <p class="ui-field__hint">{{ 'stores.shifts.pickWorkerHint' | translate }}</p>
+              }
+            </div>
+          } @else {
+            <p class="ui-notice sr-span" role="note">
+              <app-icon class="ui-notice__icon" name="info-circle" />
+              <span class="ui-notice__body">{{ 'stores.shifts.noWorkersHint' | translate }}</span>
+            </p>
+          }
+          @if (showManual()) {
+            @for (field of ['workerCode', 'workerName']; track field) {
+              <div class="ui-field">
+                <label class="ui-field__label" [for]="'shift-' + field">{{ 'stores.shifts.fields.' + field | translate }}</label>
+                <input class="ui-input" [id]="'shift-' + field" [formControlName]="field"
+                  [attr.aria-invalid]="(shiftForm.get(field)?.invalid && shiftForm.get(field)?.touched) || null" />
+                @if (shiftForm.get(field)?.invalid && shiftForm.get(field)?.touched) {
+                  <p class="ui-field__error">{{ (shiftForm.get(field)?.hasError('server') ? 'shared.validation.serverRejected' : 'shared.validation.required') | translate }}</p>
+                }
+              </div>
             }
+          } @else if (shiftForm.controls.workerCode.value !== '') {
+            <p class="sr-picked ui-flush">
+              <app-icon name="user" />
+              <span><strong>{{ shiftForm.controls.workerName.value }}</strong> · {{ shiftForm.controls.workerCode.value }}</span>
+            </p>
+          }
+          <div class="ui-field">
+            <label class="ui-field__label" for="shift-role">{{ 'stores.shifts.fields.role' | translate }}</label>
+            <select class="ui-input" id="shift-role" formControlName="role">
+              @for (role of roles; track role) { <option [value]="role">{{ 'stores.shifts.roles.' + role | translate }}</option> }
+            </select>
           </div>
-        }
-        <div class="ui-field">
-          <label class="ui-field__label" for="shift-role">{{ 'stores.shifts.fields.role' | translate }}</label>
-          <select class="ui-input" id="shift-role" formControlName="role">
-            @for (role of roles; track role) { <option [value]="role">{{ 'stores.shifts.roles.' + role | translate }}</option> }
-          </select>
         </div>
-        <div class="ui-field">
-          <label class="ui-field__label" for="shift-starts">{{ 'stores.shifts.fields.startsAt' | translate }}</label>
-          <input class="ui-input" id="shift-starts" type="datetime-local" formControlName="startsAt" />
+      </fieldset>
+
+      <fieldset class="sr-step">
+        <legend class="sr-step__title">{{ 'stores.shifts.stepWhen' | translate }}</legend>
+        <div class="sr-chips" role="group" [attr.aria-label]="'stores.shifts.stepWhen' | translate">
+          @for (preset of shiftPresets; track preset.id) {
+            <button type="button" class="sr-chip" [attr.aria-pressed]="shiftPreset() === preset.id" (click)="selectShiftPreset(preset.id)">
+              {{ 'stores.shifts.presets.' + preset.id | translate }} <span class="sr-chip__hours">{{ preset.hours }}</span>
+            </button>
+          }
+          <button type="button" class="sr-chip" [attr.aria-pressed]="shiftPreset() === 'CUSTOM'" (click)="selectShiftPreset('CUSTOM')">
+            {{ 'stores.shifts.presets.CUSTOM' | translate }}
+          </button>
         </div>
-        <div class="ui-field">
-          <label class="ui-field__label" for="shift-ends">{{ 'stores.shifts.fields.endsAt' | translate }}</label>
-          <input class="ui-input" id="shift-ends" type="datetime-local" formControlName="endsAt"
-            [attr.aria-invalid]="windowInvalid() || null" [attr.aria-describedby]="windowInvalid() ? 'shift-window-error' : null" />
-          @if (windowInvalid()) {
-            <p class="ui-field__error" id="shift-window-error">{{ 'stores.shifts.windowInvalid' | translate }}</p>
+        <div class="ui-form-grid">
+          @if (shiftPreset() === 'CUSTOM') {
+            <div class="ui-field">
+              <label class="ui-field__label" for="shift-starts">{{ 'stores.shifts.fields.startsAt' | translate }}</label>
+              <input class="ui-input" id="shift-starts" type="datetime-local" formControlName="startsAt" />
+            </div>
+            <div class="ui-field">
+              <label class="ui-field__label" for="shift-ends">{{ 'stores.shifts.fields.endsAt' | translate }}</label>
+              <input class="ui-input" id="shift-ends" type="datetime-local" formControlName="endsAt"
+                [attr.aria-invalid]="windowInvalid() || null" [attr.aria-describedby]="windowInvalid() ? 'shift-window-error' : null" />
+            </div>
+          } @else {
+            <div class="ui-field">
+              <label class="ui-field__label" for="shift-day">{{ 'stores.shifts.day' | translate }}</label>
+              <input class="ui-input" id="shift-day" type="date" [value]="shiftDay()" (change)="changeShiftDay($any($event.target).value)" />
+            </div>
           }
         </div>
-      </div>
+        @if (windowInvalid()) {
+          <p class="ui-field__error" id="shift-window-error" role="alert">{{ 'stores.shifts.windowInvalid' | translate }}</p>
+        }
+        @if (draftWindow(); as window) {
+          <p class="sr-summary ui-flush">
+            <app-icon name="clock" />
+            <span>
+              {{ window.startsAt | localizedDate: 'dateTime' }} → {{ window.endsAt | localizedDate: 'dateTime' }}
+              · <strong>{{ 'stores.shifts.hours' | translate: { hours: window.hours } }}</strong>
+            </span>
+          </p>
+        }
+        @if (overlaps().length > 0) {
+          <p class="ui-notice" role="status">
+            <app-icon class="ui-notice__icon" name="alert-triangle" />
+            <span class="ui-notice__body">{{ 'stores.shifts.overlapWarning' | translate: { count: overlaps().length } }}</span>
+          </p>
+        }
+      </fieldset>
+
       <div class="ui-actions">
         <button class="ui-button" type="submit" [disabled]="roster.scheduleState.submitting()">
           {{ (roster.scheduleState.submitting() ? 'shared.actions.saving' : 'stores.shifts.schedule') | translate }}
@@ -154,65 +221,194 @@
     <div class="ui-section-header ui-flush">
       <h2 id="roster-title">{{ 'stores.shifts.rosterTitle' | translate }}</h2>
     </div>
-    <form class="ui-actions" [formGroup]="windowForm" (ngSubmit)="applyWindow()">
-      <div class="ui-field">
-        <label class="ui-field__label" for="roster-from">{{ 'shared.labels.from' | translate }}</label>
-        <input class="ui-input" id="roster-from" type="date" formControlName="from" />
+    <div class="sr-toolbar">
+      <div class="sr-chips" role="group" [attr.aria-label]="'stores.shifts.viewSwitch' | translate">
+        @for (option of ['LIST', 'DAY', 'MONTH']; track option) {
+          <button type="button" class="sr-chip" [attr.aria-pressed]="view() === option" (click)="setView($any(option))">
+            {{ 'stores.shifts.views.' + option | translate }}
+          </button>
+        }
       </div>
-      <div class="ui-field">
-        <label class="ui-field__label" for="roster-to">{{ 'shared.labels.to' | translate }}</label>
-        <input class="ui-input" id="roster-to" type="date" formControlName="to" />
+      <div class="ui-field sr-search">
+        <label class="ui-field__label" for="roster-search">{{ 'stores.shifts.search' | translate }}</label>
+        <input class="ui-input" id="roster-search" type="search" [value]="query()" [placeholder]="'stores.shifts.searchPlaceholder' | translate"
+          (input)="query.set($any($event.target).value)" />
       </div>
-      <button class="ui-button ui-button--secondary ui-align-end" type="submit">{{ 'shared.actions.apply' | translate }}</button>
-    </form>
-    @if (rangeError(); as key) {
-      <p class="ui-field__error" role="alert">{{ key | translate }}</p>
-    }
+    </div>
     @if (roster.removeState.error(); as failure) {
       <app-error-notice [error]="failure" />
     }
 
-    @if (roster.assignments.initialLoading()) {
-      <app-state-panel kind="loading" [heading]="'stores.shifts.loadingRoster' | translate" />
-    } @else if (roster.assignments.error(); as failure) {
-      <app-error-notice [error]="failure" [retryable]="true" (retry)="applyWindow()" />
-    } @else if (roster.assignments.data(); as result) {
-      @if (result.items.length === 0) {
-        <app-state-panel kind="empty" [heading]="'stores.shifts.emptyTitle' | translate" [message]="'stores.shifts.emptyMessage' | translate" />
-      } @else {
-        <div class="ui-table-wrap" role="region" tabindex="0" [attr.aria-label]="'stores.shifts.rosterTitle' | translate">
-          <table class="ui-table">
-            <thead>
-              <tr>
-                <th scope="col">{{ 'stores.shifts.fields.workerName' | translate }}</th>
-                <th scope="col">{{ 'stores.shifts.fields.workerCode' | translate }}</th>
-                <th scope="col">{{ 'stores.shifts.fields.role' | translate }}</th>
-                <th scope="col">{{ 'stores.shifts.fields.startsAt' | translate }}</th>
-                <th scope="col">{{ 'stores.shifts.fields.endsAt' | translate }}</th>
-                <th scope="col"><span class="sr-only">{{ 'shared.labels.actions' | translate }}</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (shift of result.items; track shift.id) {
-                <tr>
-                  <th scope="row">{{ shift.workerName }}</th>
-                  <td>{{ shift.workerCode }}</td>
-                  <td>{{ 'stores.shifts.roles.' + shift.role | translate }}</td>
-                  <td>{{ shift.startsAt | localizedDate: 'dateTime' }}</td>
-                  <td>{{ shift.endsAt | localizedDate: 'dateTime' }}</td>
-                  <td>
-                    <button class="ui-button ui-button--ghost ui-button--small" type="button" [disabled]="roster.removeState.submitting()"
-                      (click)="pendingRemoval.set(shift)">
-                      {{ 'shared.actions.remove' | translate }}<span class="sr-only"> {{ shift.workerName }}</span>
-                    </button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+    @switch (view()) {
+      @case ('LIST') {
+        <div class="sr-chips" role="group" [attr.aria-label]="'stores.shifts.rosterTitle' | translate">
+          @for (preset of ['TODAY', 'WEEK', 'MONTH']; track preset) {
+            <button type="button" class="sr-chip" [attr.aria-pressed]="windowPreset() === preset"
+              (click)="selectWindowPreset($any(preset))">{{ 'stores.shifts.windowPresets.' + preset | translate }}</button>
+          }
+          <button type="button" class="sr-chip" [attr.aria-pressed]="windowPreset() === 'CUSTOM'" (click)="windowPreset.set('CUSTOM')">
+            {{ 'stores.shifts.windowPresets.CUSTOM' | translate }}
+          </button>
         </div>
-        @if (result.totalPages; as pages) {
-          <app-pagination [page]="result.page" [pageCount]="pages" (pageChange)="goToPage($event)" />
+        @if (windowPreset() === 'CUSTOM') {
+          <form class="ui-actions" [formGroup]="windowForm" (ngSubmit)="applyCustomWindow()">
+            <div class="ui-field">
+              <label class="ui-field__label" for="roster-from">{{ 'shared.labels.from' | translate }}</label>
+              <input class="ui-input" id="roster-from" type="date" formControlName="from" />
+            </div>
+            <div class="ui-field">
+              <label class="ui-field__label" for="roster-to">{{ 'shared.labels.to' | translate }}</label>
+              <input class="ui-input" id="roster-to" type="date" formControlName="to" />
+            </div>
+            <button class="ui-button ui-button--secondary ui-align-end" type="submit">{{ 'shared.actions.apply' | translate }}</button>
+          </form>
+        }
+        @if (rangeError(); as key) {
+          <p class="ui-field__error" role="alert">{{ key | translate }}</p>
+        }
+        @if (roster.assignments.initialLoading()) {
+          <app-state-panel kind="loading" [heading]="'stores.shifts.loadingRoster' | translate" />
+        } @else if (roster.assignments.error(); as failure) {
+          <app-error-notice [error]="failure" [retryable]="true" (retry)="applyWindow()" />
+        } @else if (roster.assignments.data(); as result) {
+          @if (result.items.length === 0) {
+            <app-state-panel kind="empty" [heading]="'stores.shifts.emptyTitle' | translate" [message]="'stores.shifts.emptyMessage' | translate" />
+          } @else if (visibleShifts().length === 0) {
+            <app-state-panel kind="empty" [heading]="'stores.shifts.noMatches' | translate: { query: query() }" />
+          } @else {
+            <div class="ui-table-wrap" role="region" tabindex="0" [attr.aria-label]="'stores.shifts.rosterTitle' | translate">
+              <table class="ui-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{{ 'stores.shifts.fields.workerName' | translate }}</th>
+                    <th scope="col">{{ 'stores.shifts.fields.role' | translate }}</th>
+                    <th scope="col">{{ 'stores.shifts.status.label' | translate }}</th>
+                    <th scope="col">{{ 'stores.shifts.fields.startsAt' | translate }}</th>
+                    <th scope="col">{{ 'stores.shifts.fields.endsAt' | translate }}</th>
+                    <th scope="col" class="num">{{ 'stores.shifts.duration' | translate }}</th>
+                    <th scope="col"><span class="sr-only">{{ 'shared.labels.actions' | translate }}</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (shift of visibleShifts(); track shift.id) {
+                    <tr [class.sr-row--ongoing]="statusOf(shift) === 'ONGOING'">
+                      <th scope="row">
+                        @for (part of highlight(shift.workerName); track $index) {
+                          @if (part.match) { <mark>{{ part.text }}</mark> } @else { {{ part.text }} }
+                        }
+                        <br />
+                        <span class="text-meta">
+                          @for (part of highlight(shift.workerCode); track $index) {
+                            @if (part.match) { <mark>{{ part.text }}</mark> } @else { {{ part.text }} }
+                          }
+                        </span>
+                      </th>
+                      <td>{{ 'stores.shifts.roles.' + shift.role | translate }}</td>
+                      <td>
+                        @switch (statusOf(shift)) {
+                          @case ('ONGOING') {
+                            <span class="ui-tag ui-tag--success"><app-icon class="ui-tag__icon" name="broadcast" />{{ 'stores.shifts.status.ONGOING' | translate }}</span>
+                          }
+                          @case ('UPCOMING') {
+                            <span class="ui-tag ui-tag--info"><app-icon class="ui-tag__icon" name="clock" />{{ 'stores.shifts.status.UPCOMING' | translate }}</span>
+                          }
+                          @default {
+                            <span class="ui-tag"><app-icon class="ui-tag__icon" name="check" />{{ 'stores.shifts.status.FINISHED' | translate }}</span>
+                          }
+                        }
+                      </td>
+                      <td>{{ shift.startsAt | localizedDate: 'dateTime' }}</td>
+                      <td>{{ shift.endsAt | localizedDate: 'dateTime' }}</td>
+                      <td class="num">{{ 'stores.shifts.hours' | translate: { hours: hoursOf(shift) } }}</td>
+                      <td>
+                        <button class="ui-button ui-button--ghost ui-button--small" type="button" [disabled]="roster.removeState.submitting()"
+                          (click)="pendingRemoval.set(shift)">
+                          {{ 'shared.actions.remove' | translate }}<span class="sr-only"> {{ shift.workerName }}</span>
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            @if (result.totalPages; as pages) {
+              <app-pagination [page]="result.page" [pageCount]="pages" (pageChange)="goToPage($event)" />
+            }
+          }
+        }
+      }
+
+      @case ('DAY') {
+        <div class="sr-nav">
+          <div class="ui-actions">
+            <button type="button" class="ui-button ui-button--secondary ui-button--small" (click)="stepDay(-1)">
+              <app-icon class="ui-button__icon" name="chevron-left" />{{ 'stores.shifts.nav.prevDay' | translate }}
+            </button>
+            <button type="button" class="ui-button ui-button--secondary ui-button--small" (click)="goToDay(todayDay())">
+              {{ 'stores.shifts.nav.today' | translate }}
+            </button>
+            <button type="button" class="ui-button ui-button--secondary ui-button--small" (click)="stepDay(1)">
+              {{ 'stores.shifts.nav.nextDay' | translate }}<app-icon class="ui-button__icon" name="chevron-right" />
+            </button>
+          </div>
+          <h3 class="sr-nav__title ui-flush" aria-live="polite">{{ selectedDay() | localizedDate: 'dayLong' }}</h3>
+          <div class="ui-field sr-nav__pick">
+            <label class="ui-field__label" for="roster-day">{{ 'stores.shifts.day' | translate }}</label>
+            <input class="ui-input" id="roster-day" type="date" [value]="dayInput()" (change)="pickDay($any($event.target).value)" />
+          </div>
+        </div>
+        @if (roster.calendar.initialLoading()) {
+          <app-state-panel kind="loading" [heading]="'stores.shifts.loadingCalendar' | translate" />
+        } @else if (roster.calendar.error(); as failure) {
+          <app-error-notice [error]="failure" [retryable]="true" (retry)="reloadCalendar()" />
+        } @else {
+          @if (lanes().length === 0) {
+            <app-state-panel kind="empty" [heading]="'stores.shifts.dayEmpty' | translate" [message]="'stores.shifts.dayEmptyMessage' | translate" />
+          } @else {
+            <app-shift-day-timeline
+              [lanes]="lanes()"
+              [nowPercent]="nowPercent()"
+              [now]="now()"
+              [query]="query()"
+              (shiftSelected)="detailShift.set($event)"
+            />
+          }
+          <div class="ui-actions">
+            <button type="button" class="ui-button ui-button--secondary" (click)="scheduleOnDay(selectedDay())">
+              <app-icon class="ui-button__icon" name="calendar-event" />{{ 'stores.shifts.scheduleThisDay' | translate }}
+            </button>
+          </div>
+        }
+      }
+
+      @case ('MONTH') {
+        <div class="sr-nav">
+          <div class="ui-actions">
+            <button type="button" class="ui-button ui-button--secondary ui-button--small" (click)="stepMonth(-1)">
+              <app-icon class="ui-button__icon" name="chevron-left" />{{ 'stores.shifts.nav.prevMonth' | translate }}
+            </button>
+            <button type="button" class="ui-button ui-button--secondary ui-button--small" (click)="goToDay(todayDay())">
+              {{ 'stores.shifts.nav.today' | translate }}
+            </button>
+            <button type="button" class="ui-button ui-button--secondary ui-button--small" (click)="stepMonth(1)">
+              {{ 'stores.shifts.nav.nextMonth' | translate }}<app-icon class="ui-button__icon" name="chevron-right" />
+            </button>
+          </div>
+          <h3 class="sr-nav__title ui-flush" aria-live="polite">{{ selectedDay() | localizedDate: 'monthYear' }}</h3>
+        </div>
+        <p class="ui-field__hint ui-flush">{{ 'stores.shifts.calendarHint' | translate }}</p>
+        @if (roster.calendar.initialLoading()) {
+          <app-state-panel kind="loading" [heading]="'stores.shifts.loadingCalendar' | translate" />
+        } @else if (roster.calendar.error(); as failure) {
+          <app-error-notice [error]="failure" [retryable]="true" (retry)="reloadCalendar()" />
+        } @else {
+          <app-shift-month-calendar
+            [weeks]="weeks()"
+            [shiftsByDay]="byDay()"
+            [selectedDay]="selectedDay()"
+            [now]="now()"
+            (dayOpened)="openDay($event)"
+          />
         }
       }
     }
@@ -260,6 +456,29 @@
     [description]="'stores.shifts.invite.rotateMessage' | translate" (closed)="confirmRotate.set(false)">
     <button dialogActions class="ui-button ui-button--secondary" type="button" (click)="confirmRotate.set(false)">{{ 'shared.actions.cancel' | translate }}</button>
     <button dialogActions class="ui-button" type="button" (click)="rotateInvite()">{{ 'stores.shifts.invite.rotateConfirm' | translate }}</button>
+  </app-dialog>
+}
+
+@if (detailShift(); as shift) {
+  <app-dialog [heading]="'stores.shifts.detail.title' | translate" [description]="shift.workerName" (closed)="detailShift.set(null)">
+    <dl class="ui-dl">
+      <dt>{{ 'stores.shifts.fields.workerCode' | translate }}</dt>
+      <dd>{{ shift.workerCode }}</dd>
+      <dt>{{ 'stores.shifts.fields.role' | translate }}</dt>
+      <dd>{{ 'stores.shifts.roles.' + shift.role | translate }}</dd>
+      <dt>{{ 'stores.shifts.fields.startsAt' | translate }}</dt>
+      <dd>{{ shift.startsAt | localizedDate: 'dateTime' }}</dd>
+      <dt>{{ 'stores.shifts.fields.endsAt' | translate }}</dt>
+      <dd>{{ shift.endsAt | localizedDate: 'dateTime' }}</dd>
+      <dt>{{ 'stores.shifts.duration' | translate }}</dt>
+      <dd>{{ 'stores.shifts.hours' | translate: { hours: hoursOf(shift) } }}</dd>
+      <dt>{{ 'stores.shifts.status.label' | translate }}</dt>
+      <dd>{{ 'stores.shifts.status.' + statusOf(shift) | translate }}</dd>
+    </dl>
+    <button dialogActions class="ui-button ui-button--secondary" type="button" (click)="detailShift.set(null)">{{ 'shared.actions.close' | translate }}</button>
+    <button dialogActions class="ui-button" type="button" [disabled]="roster.removeState.submitting()" (click)="removeFromDetail(shift)">
+      {{ 'shared.actions.remove' | translate }}
+    </button>
   </app-dialog>
 }
 

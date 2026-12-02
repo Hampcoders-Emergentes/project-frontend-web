@@ -1,0 +1,42 @@
+<div class="smc" role="grid" [attr.aria-label]="selectedDay() | localizedDate: 'monthYear'">
+  <div class="smc__row" role="row">
+    @for (day of weeks()[0]; track $index) {
+      <span class="smc__weekday" role="columnheader">{{ day | localizedDate: 'weekdayShort' }}</span>
+    }
+  </div>
+  @for (week of weeks(); track $index) {
+    <div class="smc__row" role="row">
+      @for (day of week; track day.getTime()) {
+        <div
+          class="smc__day"
+          role="gridcell"
+          [class.smc__day--outside]="!inMonth(day)"
+          [class.smc__day--today]="key(day) === todayKey()"
+          [class.smc__day--selected]="key(day) === selectedKey()"
+        >
+          <button
+            type="button"
+            class="smc__button"
+            [attr.aria-label]="(day | localizedDate: 'dayLong') + ', ' + ('stores.shifts.shiftsCount' | translate: { count: shiftsOf(day).length })"
+            (click)="dayOpened.emit(day)"
+          >
+            <span class="smc__number">{{ day.getDate() }}</span>
+            @if (shiftsOf(day).length > 0) {
+              <span class="smc__count">{{ shiftsOf(day).length }}</span>
+            }
+          </button>
+          <ul class="smc__shifts" aria-hidden="true">
+            @for (shift of shiftsOf(day).slice(0, visiblePerDay); track shift.id) {
+              <li class="smc__shift" [class.smc__shift--ongoing]="ongoing(shift)">
+                {{ shift.startsAt | localizedDate: 'time' }} {{ shift.workerName }}
+              </li>
+            }
+            @if (shiftsOf(day).length > visiblePerDay) {
+              <li class="smc__more">{{ 'stores.shifts.more' | translate: { count: shiftsOf(day).length - visiblePerDay } }}</li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  }
+</div>

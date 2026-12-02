@@ -1,0 +1,44 @@
+<div class="sdt" role="group" [attr.aria-label]="'stores.shifts.views.DAY' | translate">
+  <div class="sdt__hours" aria-hidden="true">
+    <span></span>
+    <span class="sdt__scale">
+      @for (hour of hourMarks; track hour) {
+        <span class="sdt__mark" [style.left.%]="(hour / 24) * 100">{{ hour < 10 ? '0' + hour : hour }}:00</span>
+      }
+    </span>
+  </div>
+  @for (lane of lanes(); track lane.workerCode) {
+    <div class="sdt__lane">
+      <span class="sdt__label">
+        <span>
+          @for (part of highlight(lane.workerName); track $index) {
+            @if (part.match) { <mark>{{ part.text }}</mark> } @else { {{ part.text }} }
+          }
+        </span>
+        <span class="sdt__code">{{ lane.workerCode }}</span>
+      </span>
+      <span class="sdt__track">
+        @if (nowPercent(); as position) {
+          <span class="sdt__now" [style.left.%]="position" aria-hidden="true"></span>
+        }
+        @for (block of lane.blocks; track block.shift.id) {
+          <button
+            type="button"
+            class="sdt__block"
+            [class.sdt__block--ongoing]="ongoing(block.shift)"
+            [class.sdt__block--open-start]="block.continuesFromPrevious"
+            [class.sdt__block--open-end]="block.continuesToNext"
+            [style.left.%]="block.left"
+            [style.width.%]="block.width"
+            [attr.aria-label]="
+              block.shift.workerName + ', ' + (block.shift.startsAt | localizedDate: 'time') + ' – ' + (block.shift.endsAt | localizedDate: 'time') + ', ' + hours(block.shift) + ' h'
+            "
+            (click)="shiftSelected.emit(block.shift)"
+          >
+            {{ block.shift.startsAt | localizedDate: 'time' }} – {{ block.shift.endsAt | localizedDate: 'time' }}
+          </button>
+        }
+      </span>
+    </div>
+  }
+</div>

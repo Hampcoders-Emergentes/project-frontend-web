@@ -104,6 +104,12 @@ These were **breaking changes**; update any client built against older docs.
   e.g. `CURRENT_LEAKAGE` → "Fuga de corriente", `VOLTAGE_SWELL` → "Sobretensión" (formerly `OVERVOLTAGE`).
 - **Thresholds:** `normalLimitAmps` / `alertLimitAmps` everywhere (also `GET /devices/me/thresholds`).
 
+## Turnos: worker invite QR
+`GET /stores/{storeId}/worker-invite` → `StoreWorkerInvite`. Render `qrPayload` as a QR (e.g. `angularx-qrcode`) with `inviteCode`
+and `expiresAtUtc` underneath. "Generate new code" → `POST .../worker-invite/rotate` (confirm first: the old QR stops working
+and printed copies become invalid). Only owners see it (workers get 403, other managers 404). Listen for the SignalR event
+`WorkerJoined` on the store group to refresh the worker roster when someone joins.
+
 ## Audit log screen
 `GET /stores/{storeId}/audit-logs` → `PagedResult<AuditLogEntry>`. Render a timeline row per entry: `summary` as the title,
 `actorName` + `actorRole` + `clientChannel` as the subtitle, and `changes` as an "old → new" table when present. Offer filter chips

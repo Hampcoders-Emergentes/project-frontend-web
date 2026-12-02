@@ -42,6 +42,10 @@ Anonymous routes accept any caller; with `X-Internal-Key` or `Stripe-Signature` 
 | `POST /api/v1/auth/forgot-password` | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `POST /api/v1/auth/reset-password` | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `POST /api/v1/auth/worker/sign-in` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `GET /api/v1/auth/workers/invite/{inviteCode}` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `POST /api/v1/auth/workers/join` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `GET /api/v1/stores/{storeId}/worker-invite` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/stores/{storeId}/worker-invite/rotate` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `POST /api/v1/auth/logout` | ✅ | ✅ | ✅ | ❌ | ✅ with `refreshToken` |
 | `GET /api/v1/users/{id}` | ✅ own | ✅³ | ❌ | ❌ | ❌ |
 | `GET /api/v1/users` | ❌ | ✅ | ❌ | ❌ | ❌ |

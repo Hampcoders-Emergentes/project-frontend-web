@@ -1,5 +1,8 @@
-import { inject, Injectable } from '@angular/core';
+import { DestroyRef, inject, Injectable } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { merge } from 'rxjs';
 import { AsyncResource, MutationState } from '@shared/application/async-resource';
+import { StoreChannelPort } from '@stores/application/ports/stores-ports';
 import { WorkerAccountsPort } from '@stores/application/ports/worker-accounts.port';
 import type { WorkerAccount } from '@stores/domain/model/worker-account';
 import { WorkerAccountsApi } from '@stores/infrastructure/api/worker-accounts.api';
@@ -9,7 +12,17 @@ export class WorkerAccountsStore {
   private readonly port = inject(WorkerAccountsPort);
   readonly workers = new AsyncResource<readonly WorkerAccount[]>();
   readonly mutation = new MutationState();
-  load(storeId: string): void { this.workers.load(storeId, this.port.list(storeId)); }
+  private storeId: string | null = null;
+
+  /** Reloads the roster when a worker joins through the QR invite, and after a reconnect (events are not replayed). */
+  constructor() {
+    const channel = inject(StoreChannelPort);
+    merge(channel.workerJoined$, channel.reconnected$)
+      .pipe(takeUntilDestroyed(inject(DestroyRef)))
+      .subscribe(() => { if (this.storeId !== null) this.load(this.storeId); });
+  }
+
+  load(storeId: string): void { this.storeId = storeId; this.workers.load(storeId, this.port.list(storeId)); }
   create(storeId: string, dni: string, name: string, pin: string, done: () => void): void {
     this.mutation.run(this.port.create(storeId, dni, name, pin), () => { this.load(storeId); done(); });
   }

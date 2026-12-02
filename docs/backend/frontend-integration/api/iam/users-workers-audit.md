@@ -111,6 +111,8 @@ Client: **Web**.
 
 `WorkerAccount`: `{ workerId, dni, fullName, storeId, status: "ACTIVE"|"SUSPENDED", isLocked, lockedUntilUtc, provisionedAtUtc }`
 
+Workers can also register themselves with the store QR invite: see [Worker QR self-onboarding](authentication.md#worker-qr-self-onboarding-el-feat-045). They appear in this list like any other worker.
+
 ### `POST /api/v1/stores/{storeId}/workers`
 
 | Field | Rule |
@@ -142,7 +144,7 @@ Client: **Web**.
 }
 ```
 
-Errors: `400 VALIDATION_FAILED`, `404`, `409 WORKER_ALREADY_REGISTERED` (the DNI is used anywhere on the platform).
+Errors: `400 VALIDATION_FAILED`, `404`, `409 WORKER_ALREADY_REGISTERED` (the DNI is used anywhere on the platform), `409 PLAN_LIMIT_REACHED` (the plan's `maxWorkersPerStore` is reached: BASIC 10, PREMIUM 50, ENTERPRISE unlimited).
 
 ```json
 {
@@ -296,7 +298,7 @@ which outcome. Plain HTTP reads are hidden by default.
 
 | Field | Meaning |
 |---|---|
-| `eventType` | business event (open list). Named events: `ALERT_ACKNOWLEDGED`, `ALERT_ASSIGNED`, `ALERT_RESOLVED`, `ANOMALY_REPORTED`, `ON_DUTY_WORKER_CHANGED`, `THRESHOLD_UPDATED`, `SHUTDOWN_PROTOCOL_UPDATED`, `PANEL_PAUSED`, `PANEL_RESUMED`, `PANEL_PAUSE_OVERRIDDEN`, `SENSOR_BOUND`, `SENSOR_UNBOUND`, `DEVICE_REGISTERED`, `DEVICE_DECOMMISSIONED`, `DEVICE_KEY_ROTATED`, `NOTIFICATION_ROUTES_UPDATED`, `ENERGY_BUDGET_UPDATED`, `OPENING_HOURS_UPDATED`, `WORKER_CREATED`, `WORKER_UPDATED`, `WORKER_DEACTIVATED`, `WORKER_REACTIVATED`, `WORKER_PIN_RESET`, `WORKER_DELETED`, `COMPLIANCE_SUBMITTED`, `CHECKLIST_DRAFT_SAVED`, `CERTIFICATE_REGISTERED`, `SIGNATURE_REGISTERED`, `REPORT_REQUESTED`, `REPORT_GENERATED`, `REPORT_FAILED`, `REPORT_EXPORTED`, `SHIFT_HANDOVER_RECORDED`, `SIGN_IN`, `SIGN_IN_FAILED`, `SIGN_OUT`, `ACCESS_DENIED`. Other writes are `<TARGET>_CREATED` / `_UPDATED` / `_DELETED` (e.g. `AREA_CREATED`); reads `RESOURCE_READ`. A failed write keeps its event type with `status: FAILED` and a summary ending in `failed (<code>)`. |
+| `eventType` | business event (open list). Named events: `ALERT_ACKNOWLEDGED`, `ALERT_ASSIGNED`, `ALERT_RESOLVED`, `ANOMALY_REPORTED`, `ON_DUTY_WORKER_CHANGED`, `THRESHOLD_UPDATED`, `SHUTDOWN_PROTOCOL_UPDATED`, `PANEL_PAUSED`, `PANEL_RESUMED`, `PANEL_PAUSE_OVERRIDDEN`, `SENSOR_BOUND`, `SENSOR_UNBOUND`, `DEVICE_REGISTERED`, `DEVICE_DECOMMISSIONED`, `DEVICE_KEY_ROTATED`, `NOTIFICATION_ROUTES_UPDATED`, `ENERGY_BUDGET_UPDATED`, `OPENING_HOURS_UPDATED`, `WORKER_CREATED`, `WORKER_UPDATED`, `WORKER_DEACTIVATED`, `WORKER_REACTIVATED`, `WORKER_PIN_RESET`, `WORKER_DELETED`, `WORKER_JOINED_VIA_QR`, `WORKER_INVITE_ROTATED`, `COMPLIANCE_SUBMITTED`, `CHECKLIST_DRAFT_SAVED`, `CERTIFICATE_REGISTERED`, `SIGNATURE_REGISTERED`, `REPORT_REQUESTED`, `REPORT_GENERATED`, `REPORT_FAILED`, `REPORT_EXPORTED`, `SHIFT_HANDOVER_RECORDED`, `SIGN_IN`, `SIGN_IN_FAILED`, `SIGN_OUT`, `ACCESS_DENIED`. Other writes are `<TARGET>_CREATED` / `_UPDATED` / `_DELETED` (e.g. `AREA_CREATED`); reads `RESOURCE_READ`. A failed write keeps its event type with `status: FAILED` and a summary ending in `failed (<code>)`. |
 | `category` | `SECURITY` (sign-in, workers, devices keys, denied access), `ALERTS`, `CONFIGURATION`, `COMPLIANCE`, `OPERATIONS`, `HTTP_READ` |
 | `summary` | human-readable sentence, e.g. `CURRENT_LEAKAGE alert on Horno 1 (Cocina) resolved` |
 | `actorName` | snapshot of the full name at the time (manager profile name, else e-mail; worker account name); `"System"` for background jobs; `null` for unauthenticated calls |

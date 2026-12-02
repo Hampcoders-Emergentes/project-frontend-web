@@ -60,7 +60,7 @@ All REST routes are under `/api/v1`. There is no version negotiation. Error code
 | | **Web**: `project-frontend-web` (Angular, Vercel) | **Mobile**: `project-frontend-mobile` (Flutter) |
 |---|---|---|
 | Users | `Manager` (store owner); `Admin`/`SuperAdmin` back office | `Worker` |
-| Sign-in | `POST /api/v1/auth/sign-in` | `POST /api/v1/auth/worker/sign-in` (DNI + PIN) |
+| Sign-in | `POST /api/v1/auth/sign-in` | `POST /api/v1/auth/worker/sign-in` (DNI + 4-digit PIN) |
 | Scope | stores, assets, devices, alerts, planning, analytics, compliance, billing | own identity, active alerts, anomaly report, shift handover |
 | Real-time | SignalR + delta polling | polling |
 | Guide | [guides/web-angular.md](guides/web-angular.md) | [guides/mobile-flutter.md](guides/mobile-flutter.md) |

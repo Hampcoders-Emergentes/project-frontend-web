@@ -17,6 +17,7 @@ Anonymous. Web / landing page. `Cache-Control: public, max-age=300`. Prices come
       "maxStores": 1,
       "maxEquipmentPerStore": 10,
       "maxSensorsPerStore": 10,
+      "maxWorkersPerStore": 10,
       "features": [
         "Real-time electrical monitoring",
         "Critical leakage alerts (in-app and email)",
@@ -37,6 +38,7 @@ Anonymous. Web / landing page. `Cache-Control: public, max-age=300`. Prices come
       "maxStores": 5,
       "maxEquipmentPerStore": 60,
       "maxSensorsPerStore": 60,
+      "maxWorkersPerStore": 50,
       "features": [
         "Everything in Basic",
         "SMS and webhook alert fallback",
@@ -58,6 +60,7 @@ Anonymous. Web / landing page. `Cache-Control: public, max-age=300`. Prices come
       "maxStores": null,
       "maxEquipmentPerStore": null,
       "maxSensorsPerStore": null,
+      "maxWorkersPerStore": null,
       "features": [
         "Everything in Premium",
         "Unlimited stores, equipment and sensors",

@@ -12,6 +12,20 @@ export interface PagedResult<T> { items: T[]; page: number; pageSize: number; to
 export interface PageQuery { page?: number; pageSize?: number; }
 
 export interface ManagerSession { userId: string; email: string; token: string; refreshToken: string; }
+/** GET /stores/{storeId}/worker-invite and POST .../rotate (web, Turnos view). */
+export interface StoreWorkerInvite { storeId: string; storeName: string; inviteCode: string; qrPayload: string; expiresAtUtc: string; isActive: boolean; }
+/** GET /auth/workers/invite/{inviteCode} (anonymous). */
+export interface WorkerInvitePreview { valid: true; storeId: string; storeName: string; expiresAtUtc: string; }
+/** POST /auth/workers/join body. */
+export interface JoinStoreAsWorker { inviteCode: string; fullName: string; email: string; dni: string; pin: string; roleLabel?: string; }
+/** POST /auth/workers/join 201: a WorkerSession plus the standard token fields. `expiresIn` is in seconds. */
+export interface WorkerJoinSession extends WorkerSession {
+  accessToken: string; expiresIn: number; tokenType: 'Bearer';
+  user: { id: string; email: string; role: 'WORKER' };
+  worker: { userId: string; dni: string; fullName: string; email: string; storeId: string; storeName: string; roleLabel: string | null };
+}
+/** SignalR `WorkerJoined`. */
+export interface WorkerJoinedEvent { storeId: string; workerId: string; fullName: string; roleLabel: string | null; joinedAtUtc: string; }
 export interface WorkerSession { userId: string; fullName: string; storeId: string; role: 'WORKER'; token: string; refreshToken: string; }
 
 export interface Store { id: string; name: string; address: string; ownerUserId: string; lastEdgeSyncAtUtc: string | null; }
@@ -147,7 +161,7 @@ export type AuditClientChannel = 'Web' | 'Mobile' | 'IoT' | 'System';
 export type AuditEventType = 'ALERT_ACKNOWLEDGED' | 'ALERT_ASSIGNED' | 'ALERT_RESOLVED' | 'ANOMALY_REPORTED' | 'ON_DUTY_WORKER_CHANGED'
   | 'THRESHOLD_UPDATED' | 'SHUTDOWN_PROTOCOL_UPDATED' | 'PANEL_PAUSED' | 'PANEL_RESUMED' | 'PANEL_PAUSE_OVERRIDDEN'
   | 'SENSOR_BOUND' | 'SENSOR_UNBOUND' | 'WORKER_CREATED' | 'WORKER_UPDATED' | 'WORKER_DEACTIVATED' | 'WORKER_REACTIVATED'
-  | 'WORKER_PIN_RESET' | 'WORKER_DELETED' | 'COMPLIANCE_SUBMITTED' | 'CHECKLIST_DRAFT_SAVED' | 'CERTIFICATE_REGISTERED'
+  | 'WORKER_PIN_RESET' | 'WORKER_JOINED_VIA_QR' | 'WORKER_INVITE_ROTATED' | 'WORKER_DELETED' | 'COMPLIANCE_SUBMITTED' | 'CHECKLIST_DRAFT_SAVED' | 'CERTIFICATE_REGISTERED'
   | 'SIGNATURE_REGISTERED' | 'REPORT_REQUESTED' | 'REPORT_GENERATED' | 'REPORT_FAILED' | 'REPORT_EXPORTED'
   | 'SHIFT_HANDOVER_RECORDED' | 'SIGN_IN' | 'SIGN_IN_FAILED' | 'SIGN_OUT' | 'ACCESS_DENIED' | 'RESOURCE_READ' | (string & {});
 export interface AuditChange { old: unknown; new: unknown; }

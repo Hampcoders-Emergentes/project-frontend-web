@@ -21,6 +21,10 @@ Auth meanings and enforcement: [RBAC](../security/rbac-and-machine-auth.md). The
 | POST | `/api/v1/auth/forgot-password` | Anonymous | Web | [{email} → message](iam/authentication.md) |  |
 | POST | `/api/v1/auth/reset-password` | Anonymous | Web | [ResetPassword → message](iam/authentication.md) |  |
 | POST | `/api/v1/auth/worker/sign-in` | Anonymous | Mobile | [{dni,pin} → WorkerSession](iam/authentication.md) |  |
+| GET | `/api/v1/auth/workers/invite/{inviteCode}` | Anonymous | Mobile | [– → InvitePreview](iam/authentication.md#worker-qr-self-onboarding-el-feat-045) | 404 unknown, 410 expired/rotated (`INVITE_INVALID_OR_EXPIRED`) |
+| POST | `/api/v1/auth/workers/join` | Anonymous | Mobile | [JoinStoreAsWorker → WorkerJoinSession (201)](iam/authentication.md#worker-qr-self-onboarding-el-feat-045) | EL-FEAT-045 |
+| GET | `/api/v1/stores/{storeId}/worker-invite` | Bearer, Manager/Admin/SuperAdmin, store owner | Web | [– → StoreWorkerInvite](iam/authentication.md#worker-qr-self-onboarding-el-feat-045) | auto-issues when missing/expired |
+| POST | `/api/v1/stores/{storeId}/worker-invite/rotate` | Bearer, Manager/Admin/SuperAdmin, store owner | Web | [– → StoreWorkerInvite](iam/authentication.md#worker-qr-self-onboarding-el-feat-045) | revokes the previous code |
 | GET | `/api/v1/users/{id}` | Bearer, own account¹ | Web | [– → User](iam/users-workers-audit.md) |  |
 | GET | `/api/v1/users` | Bearer, Admin/SuperAdmin | Back office | [– → Page&lt;User>](iam/users-workers-audit.md) |  |
 | PUT | `/api/v1/users/{id}/password` | Bearer, own account¹ | Web | [UpdatePassword → message](iam/users-workers-audit.md) |  |

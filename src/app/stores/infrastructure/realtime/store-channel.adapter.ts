@@ -7,6 +7,7 @@ import type { StoreChannelPort } from '@stores/application/ports/stores-ports';
 const JOIN_STORE = 'JoinStore';
 const LEAVE_STORE = 'LeaveStore';
 const SHIFT_HANDOVER = 'ShiftHandover';
+const WORKER_JOINED = 'WorkerJoined';
 
 /**
  * Store membership on `/hubs/alerts` and the `ShiftHandover` event. The handover payload is treated as
@@ -19,6 +20,8 @@ export class StoreChannelAdapter implements StoreChannelPort {
   private joinedStoreId: string | null = null;
 
   readonly shiftHandovers$: Observable<void> = this.connection.on(SHIFT_HANDOVER).pipe(map(() => undefined));
+  /** The payload is informational: consumers reload the roster instead of trusting it. */
+  readonly workerJoined$: Observable<void> = this.connection.on(WORKER_JOINED).pipe(map(() => undefined));
   readonly reconnected$: Observable<void> = this.connection.reconnected$;
 
   constructor() {

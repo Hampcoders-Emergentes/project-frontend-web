@@ -59,6 +59,31 @@ try {
 }
 ```
 
+## Join a store with the QR invite
+Anonymous flow for a new worker (no session yet). The QR holds `electrolink://join?code=EL-XXXX-YYYY`: register that deep link,
+read `code`, or let the worker type it (case-insensitive).
+```dart
+// 1. Preview: show the store name before asking for data. 404 = unknown code, 410 = expired or rotated.
+final preview = await api.dio.get('/api/v1/auth/workers/invite/$code');   // -> WorkerInvitePreview
+// 2. Register (fullName 2-120, email, dni 8 digits, pin 4 digits, roleLabel optional).
+try {
+  final r = await api.dio.post('/api/v1/auth/workers/join', data: {
+    'inviteCode': code, 'fullName': name, 'email': email, 'dni': dni, 'pin': pin, 'roleLabel': label});
+  final session = WorkerJoinSession.fromJson(r.data as Map<String, dynamic>);   // 201: already signed in
+  // store token/refreshToken like a normal sign-in; schedule a refresh before session.expiresIn seconds.
+} on DioException catch (e) {
+  final p = problemOf(e);
+  switch (p['errorCode']) {
+    case 'INVITE_INVALID_OR_EXPIRED': showError('This invite is no longer valid. Ask your manager for a new QR.');
+    case 'WORKER_ALREADY_EXISTS':     showError('This DNI already has an account. Sign in with DNI and PIN.');
+    case 'EMAIL_ALREADY_REGISTERED':  showError('This email is already registered.');
+    case 'PLAN_LIMIT_REACHED':        showError('The store reached its worker limit. Contact your manager.');
+    case 'VALIDATION_FAILED':         showFieldErrors(p['errors'] as Map<String, dynamic>);
+  }
+}
+```
+After joining, the worker signs in with DNI + PIN like everyone else.
+
 ## Real-time alerts (SignalR)
 Package `signalr_netcore` (or any SignalR client). The worker is joined to its own store by the server: **do not call `JoinStore`**.
 ```dart

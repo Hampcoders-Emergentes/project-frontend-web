@@ -89,6 +89,8 @@ export abstract class StoreChannelPort {
   abstract leave(storeId: string): Observable<void>;
   /** Emits whenever a shift handover is announced for the joined store. */
   abstract readonly shiftHandovers$: Observable<void>;
+  /** Emits whenever a worker joins the joined store through the QR invite (`WorkerJoined`). */
+  abstract readonly workerJoined$: Observable<void>;
   /** Emits after the realtime connection reconnected (events are not replayed). */
   abstract readonly reconnected$: Observable<void>;
 }

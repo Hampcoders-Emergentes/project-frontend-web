@@ -7,6 +7,9 @@ import { DeviceRegistryPort } from '@stores/application/ports/device-registry.po
 import { DeviceRegistryApi } from '@stores/infrastructure/api/device-registry.api';
 import { WorkerAccountsPort } from '@stores/application/ports/worker-accounts.port';
 import { WorkerAccountsApi } from '@stores/infrastructure/api/worker-accounts.api';
+import { QrCodePort, WorkerInvitePort } from '@stores/application/ports/worker-invite.port';
+import { WorkerInviteApi } from '@stores/infrastructure/api/worker-invite.api';
+import { QrCodeAdapter } from '@stores/infrastructure/qr/qrcode.adapter';
 import {
   EquipmentSafetyPort,
   ShiftRosterPort,
@@ -27,6 +30,8 @@ export function provideStores(): EnvironmentProviders {
     { provide: StoreDirectoryPort, useExisting: StoresApi },
     { provide: DeviceRegistryPort, useExisting: DeviceRegistryApi },
     { provide: WorkerAccountsPort, useExisting: WorkerAccountsApi },
+    { provide: WorkerInvitePort, useExisting: WorkerInviteApi },
+    { provide: QrCodePort, useExisting: QrCodeAdapter },
     { provide: StoreHierarchyPort, useExisting: StoresApi },
     { provide: EquipmentSafetyPort, useExisting: StoresApi },
     { provide: StoreLayoutPort, useExisting: StoresApi },

@@ -1,8 +1,12 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { dateRangeProblem } from '@shared/domain/date-range';
 import { ShiftRosterStore } from '@stores/application/shift-roster.store';
+import { WorkerAccountsStore } from '@stores/application/worker-accounts.store';
+import { WorkerInviteStore } from '@stores/application/worker-invite.store';
+import { FileSaverPort } from '@shared/application/file-saver.port';
+import { ToastCenter } from '@shared/presentation/components/toast/toast-center';
 import { isValidShiftWindow, type ShiftAssignment } from '@stores/domain/model/shift-roster';
 import { Dialog } from '@shared/presentation/components/dialog/dialog';
 import { ErrorNotice } from '@shared/presentation/components/error-notice/error-notice';
@@ -32,6 +36,16 @@ export class ShiftRosterView {
   protected readonly roster = inject(ShiftRosterStore);
   protected readonly pendingRemoval = signal<ShiftAssignment | null>(null);
   protected readonly rangeError = signal<string | null>(null);
+  protected readonly invites = inject(WorkerInviteStore);
+  protected readonly accounts = inject(WorkerAccountsStore);
+  protected readonly confirmRotate = signal(false);
+  private readonly toasts = inject(ToastCenter);
+  private readonly fileSaver = inject(FileSaverPort);
+
+  /** Active worker accounts offered to pre-fill the shift form; manual entry stays possible. */
+  protected readonly activeWorkers = computed(() =>
+    (this.accounts.workers.data() ?? []).filter((worker) => worker.status === 'ACTIVE'),
+  );
 
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly today = new Date(new Date().setHours(0, 0, 0, 0));
@@ -58,9 +72,45 @@ export class ShiftRosterView {
       this.roster.loadOnDuty(storeId);
       this.roster.loadHandovers(storeId, 1);
       this.loadWindow();
+      this.invites.load(storeId);
+      this.accounts.load(storeId);
+    });
+    effect(() => {
+      const invite = this.invites.invite.data();
+      if (invite !== null) {
+        this.invites.render(invite);
+      }
     });
     effect(() => applyServerFieldErrors(this.shiftForm, this.roster.scheduleState.error()));
     redirectOnStoreNotFound(this.roster.onDuty.error);
+    redirectOnStoreNotFound(this.invites.invite.error);
+  }
+
+  /** Pre-fills the worker code (DNI) and name from an active worker account; empty keeps manual entry. */
+  protected pickWorker(workerId: string): void {
+    const worker = this.activeWorkers().find((candidate) => candidate.workerId === workerId);
+    if (worker !== undefined) {
+      this.shiftForm.patchValue({ workerCode: worker.dni, workerName: worker.fullName });
+    }
+  }
+
+  protected copyInvite(text: string): void {
+    navigator.clipboard.writeText(text).then(
+      () => this.toasts.show('stores.shifts.invite.copied'),
+      () => this.toasts.show('stores.shifts.invite.copyFailed', {}, 'info'),
+    );
+  }
+
+  protected downloadQr(code: string): void {
+    const image = this.invites.qrImage();
+    if (image !== null) {
+      this.fileSaver.save({ blob: image.blob, fileName: `electrolink-invite-${code}.png`, contentType: 'image/png' });
+    }
+  }
+
+  protected rotateInvite(): void {
+    this.confirmRotate.set(false);
+    this.invites.rotate(this.storeId(), () => this.toasts.show('stores.shifts.invite.rotated'));
   }
 
   protected applyWindow(): void {

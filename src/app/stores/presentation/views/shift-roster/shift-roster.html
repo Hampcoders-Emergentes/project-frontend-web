@@ -40,6 +40,56 @@
     }
   </section>
 
+  <section class="ui-card ui-stack" aria-labelledby="invite-title">
+    <div class="ui-section-header ui-flush">
+      <h2 id="invite-title">{{ 'stores.shifts.invite.title' | translate }}</h2>
+    </div>
+    <p class="ui-field__hint">{{ 'stores.shifts.invite.hint' | translate }}</p>
+    @if (invites.rotateState.error(); as failure) {
+      <app-error-notice [error]="failure" />
+    }
+    @if (invites.invite.initialLoading()) {
+      <app-state-panel kind="loading" [heading]="'stores.shifts.invite.loading' | translate" />
+    } @else if (invites.invite.error(); as failure) {
+      @if (!invites.invite.data()) {
+        <app-error-notice [error]="failure" [retryable]="true" (retry)="invites.load(storeId())" />
+      }
+    }
+    @if (invites.invite.data(); as invite) {
+      <div class="ui-actions">
+        <div>
+          @if (invites.qrImage(); as qr) {
+            <img [src]="qr.dataUrl" width="192" height="192" [alt]="'stores.shifts.invite.qrAlt' | translate: { code: invite.inviteCode }" />
+          } @else if (invites.qrFailed()) {
+            <p class="ui-field__error" role="alert">{{ 'stores.shifts.invite.qrFailed' | translate }}</p>
+          } @else {
+            <app-state-panel kind="loading" [heading]="'stores.shifts.invite.rendering' | translate" />
+          }
+        </div>
+        <dl class="ui-dl">
+          <dt>{{ 'stores.shifts.invite.code' | translate }}</dt>
+          <dd><strong>{{ invite.inviteCode }}</strong></dd>
+          <dt>{{ 'stores.shifts.invite.expires' | translate }}</dt>
+          <dd>{{ invite.expiresAt | localizedDate: 'dateTime' }}</dd>
+        </dl>
+      </div>
+      <div class="ui-actions">
+        <button class="ui-button ui-button--secondary" type="button" (click)="copyInvite(invite.inviteCode)">
+          {{ 'stores.shifts.invite.copyCode' | translate }}
+        </button>
+        <button class="ui-button ui-button--secondary" type="button" (click)="copyInvite(invite.qrPayload)">
+          {{ 'stores.shifts.invite.copyLink' | translate }}
+        </button>
+        <button class="ui-button ui-button--secondary" type="button" [disabled]="!invites.qrImage()" (click)="downloadQr(invite.inviteCode)">
+          {{ 'stores.shifts.invite.download' | translate }}
+        </button>
+        <button class="ui-button ui-button--ghost" type="button" [disabled]="invites.rotateState.submitting()" (click)="confirmRotate.set(true)">
+          {{ (invites.rotateState.submitting() ? 'shared.actions.saving' : 'stores.shifts.invite.rotate') | translate }}
+        </button>
+      </div>
+    }
+  </section>
+
   <section class="ui-card ui-stack" aria-labelledby="schedule-title">
     <h2 id="schedule-title">{{ 'stores.shifts.scheduleTitle' | translate }}</h2>
     <p class="ui-field__hint">{{ 'stores.shifts.rosterNote' | translate }}</p>
@@ -50,6 +100,16 @@
     }
     <form class="ui-form" [formGroup]="shiftForm" (ngSubmit)="schedule()" novalidate>
       <div class="ui-form-grid">
+        @if (activeWorkers().length > 0) {
+          <div class="ui-field">
+            <label class="ui-field__label" for="shift-worker-pick">{{ 'stores.shifts.pickWorker' | translate }}</label>
+            <select class="ui-input" id="shift-worker-pick" (change)="pickWorker($any($event.target).value)">
+              <option value="">{{ 'stores.shifts.manualEntry' | translate }}</option>
+              @for (worker of activeWorkers(); track worker.workerId) { <option [value]="worker.workerId">{{ worker.fullName }} ({{ worker.dni }})</option> }
+            </select>
+            <p class="ui-field__hint">{{ 'stores.shifts.pickWorkerHint' | translate }}</p>
+          </div>
+        }
         @for (field of ['workerCode', 'workerName']; track field) {
           <div class="ui-field">
             <label class="ui-field__label" [for]="'shift-' + field">{{ 'stores.shifts.fields.' + field | translate }}</label>
@@ -173,6 +233,14 @@
     }
   </section>
 </div>
+
+@if (confirmRotate()) {
+  <app-dialog [heading]="'stores.shifts.invite.rotateTitle' | translate"
+    [description]="'stores.shifts.invite.rotateMessage' | translate" (closed)="confirmRotate.set(false)">
+    <button dialogActions class="ui-button ui-button--secondary" type="button" (click)="confirmRotate.set(false)">{{ 'shared.actions.cancel' | translate }}</button>
+    <button dialogActions class="ui-button" type="button" (click)="rotateInvite()">{{ 'stores.shifts.invite.rotateConfirm' | translate }}</button>
+  </app-dialog>
+}
 
 @if (pendingRemoval(); as shift) {
   <app-dialog [heading]="'stores.shifts.removeTitle' | translate"

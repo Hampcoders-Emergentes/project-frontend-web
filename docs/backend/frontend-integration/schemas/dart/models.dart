@@ -10,6 +10,29 @@ class WorkerSession {
   final String userId, fullName, storeId, token, refreshToken;
 }
 
+/// GET /stores/{storeId}/worker-invite (web) and GET /auth/workers/invite/{code} (preview, mobile).
+class WorkerInvitePreview {
+  WorkerInvitePreview.fromJson(Map<String, dynamic> j)
+      : storeId = j['storeId'] as String,
+        storeName = j['storeName'] as String,
+        expiresAtUtc = DateTime.parse(j['expiresAtUtc'] as String);
+  final String storeId, storeName;
+  final DateTime expiresAtUtc;
+}
+
+/// POST /auth/workers/join 201. Same fields as [WorkerSession] plus [expiresIn] (seconds) and the profile.
+class WorkerJoinSession extends WorkerSession {
+  WorkerJoinSession.fromJson(Map<String, dynamic> j)
+      : expiresIn = j['expiresIn'] as int,
+        email = (j['worker'] as Map<String, dynamic>)['email'] as String,
+        storeName = (j['worker'] as Map<String, dynamic>)['storeName'] as String,
+        roleLabel = (j['worker'] as Map<String, dynamic>)['roleLabel'] as String?,
+        super.fromJson(j);
+  final int expiresIn;
+  final String email, storeName;
+  final String? roleLabel;
+}
+
 class WorkerRef {
   WorkerRef.fromJson(Map<String, dynamic> j)
       : workerCode = j['workerCode'] as String,

@@ -458,3 +458,18 @@ Same `PanelPause` shape, rules and `PanelPauseChanged` event as the manager endp
 body `{ durationSeconds: 15–300 (default 60), panelId?: ≤100 }`, `200` (not 201), `409 ACTIVE_CRITICAL_ALERTS` while a
 critical alert is active (even acknowledged), a critical alert overrides an active pause, and `DELETE` answers `200` with
 the resulting state. The worker is recorded as the one who started the pause.
+
+---
+
+## Worker invite QR (Turnos view)
+
+Show the store's worker invite at the top of the web **Turnos** view so a manager can let new kitchen staff register themselves.
+
+| | |
+|---|---|
+| `GET /api/v1/stores/{storeId}/worker-invite` | active invite `{ storeId, storeName, inviteCode, qrPayload, expiresAtUtc, isActive }`; issued automatically when missing or expired |
+| `POST /api/v1/stores/{storeId}/worker-invite/rotate` | revokes the active invite and returns a fresh one; the old QR then answers `410` |
+
+Auth: Manager (owner of the store), Admin or SuperAdmin; workers get 403. Full contract, the public preview and the join call:
+[iam/authentication.md](../iam/authentication.md#worker-qr-self-onboarding-el-feat-045). When a worker joins, the store group receives
+the SignalR event `WorkerJoined` (see [signalr](../../integrations/signalr.md)): refresh the roster.

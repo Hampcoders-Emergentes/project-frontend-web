@@ -390,3 +390,113 @@ There is **no store, kiosk or device parameter**. A DNI is unique across the pla
 
 While locked, even the correct PIN returns 423. Only time or a manager's PIN reset unlocks the account;
 deactivate/activate does **not**.
+
+---
+
+## Worker QR self-onboarding (EL-FEAT-045)
+
+A manager shows the store's invite (code + QR) on the web **Turnos** view. A new worker scans it in the Flutter app, registers
+and is signed in at once, with no manager provisioning step.
+
+### `GET /api/v1/stores/{storeId}/worker-invite`
+
+| | |
+|---|---|
+| Auth | Bearer, role Manager / Admin / SuperAdmin, **owner of the store** (otherwise `404 STORE_NOT_FOUND`; a worker gets 403) |
+| Client | **Web** |
+
+Returns the active invite. A new one is issued automatically when the store has none or the last one expired (default lifetime
+7 days, setting `WorkerInvites:LifetimeDays`). Repeated calls return the same code until it is rotated or expires.
+
+`200 OK`
+
+```json
+{
+  "storeId": "store-ec1e31c3e4704ba6bee65434936a4236",
+  "storeName": "Pollos Miraflores",
+  "inviteCode": "EL-K7QM-4XPD",
+  "qrPayload": "electrolink://join?code=EL-K7QM-4XPD",
+  "expiresAtUtc": "2026-12-08T10:00:00Z",
+  "isActive": true
+}
+```
+
+Render `qrPayload` as the QR image and show `inviteCode` under it for workers who must type it. The code alphabet has no
+`0/O/1/I`.
+
+### `POST /api/v1/stores/{storeId}/worker-invite/rotate`
+
+Same auth and response shape (`200 OK`). Revokes the active invite and issues a new code; the old QR stops working immediately
+(`410`). Use it when a QR leaked or a printed one should stop working. Audited as `WORKER_INVITE_ROTATED` (`SECURITY`).
+
+### `GET /api/v1/auth/workers/invite/{inviteCode}`
+
+| | |
+|---|---|
+| Auth | Anonymous |
+| Client | **Mobile** |
+
+The code is case-insensitive and trimmed. Call it right after scanning, before showing the form.
+
+`200 OK`
+
+```json
+{ "valid": true, "storeId": "store-ec1e31c3e4704ba6bee65434936a4236", "storeName": "Pollos Miraflores", "expiresAtUtc": "2026-12-08T10:00:00Z" }
+```
+
+| Status | `errorCode` | When |
+|---|---|---|
+| 404 | `INVITE_INVALID_OR_EXPIRED` | no such code |
+| 410 | `INVITE_INVALID_OR_EXPIRED` | the code expired or was rotated |
+
+### `POST /api/v1/auth/workers/join`
+
+| | |
+|---|---|
+| Auth | Anonymous |
+| Client | **Mobile** |
+
+| Field | Type | Rule |
+|---|---|---|
+| `inviteCode` | string | required, as above |
+| `fullName` | string | required, 2–120 characters |
+| `email` | string | required, valid; stored trimmed and lower-case; unique platform-wide |
+| `dni` | string | required, exactly 8 digits; unique platform-wide |
+| `pin` | string | required, **exactly 4 digits** (`0-9`); `1111`, `1234` and `4321` style PINs are rejected |
+| `roleLabel` | string? | optional job label (e.g. "Cook"), up to 60 characters |
+
+`201 Created` — a full worker session, so the app is signed in without a second call:
+
+```json
+{
+  "accessToken": "<access-token>",
+  "token": "<access-token>",
+  "refreshToken": "<refresh-token>",
+  "expiresIn": 1200,
+  "tokenType": "Bearer",
+  "userId": "us-323164f4-6ff5-4911-a634-920a7420be97",
+  "fullName": "Luis Mendoza",
+  "storeId": "store-ec1e31c3e4704ba6bee65434936a4236",
+  "role": "WORKER",
+  "user": { "id": "us-323164f4-6ff5-4911-a634-920a7420be97", "email": "luis@example.com", "role": "WORKER" },
+  "worker": {
+    "userId": "us-323164f4-6ff5-4911-a634-920a7420be97", "dni": "45678912", "fullName": "Luis Mendoza", "email": "luis@example.com",
+    "storeId": "store-ec1e31c3e4704ba6bee65434936a4236", "storeName": "Pollos Miraflores", "roleLabel": "Cook"
+  }
+}
+```
+
+`token` repeats `accessToken` and `userId/fullName/storeId/role` repeat the sign-in body, so the `WorkerSession` parser of
+`/auth/worker/sign-in` keeps working. `expiresIn` is in seconds. Later sign-ins use DNI + PIN (`/auth/worker/sign-in`); the
+worker cannot sign in with the email.
+
+| Status | `errorCode` | When |
+|---|---|---|
+| 400 | `VALIDATION_FAILED` | a field is invalid; `errors.<field>` = `REQUIRED`, `TOO_SHORT`, `TOO_LONG`, `INVALID_EMAIL` or `INVALID_FORMAT` |
+| 404 / 410 | `INVITE_INVALID_OR_EXPIRED` | unknown / expired or rotated code |
+| 409 | `PLAN_LIMIT_REACHED` | the store's plan has no room for more workers (BASIC 10, PREMIUM 50, ENTERPRISE unlimited); the same cap applies to `POST /stores/{storeId}/workers` |
+| 409 | `WORKER_ALREADY_EXISTS` | the DNI already belongs to a worker (any store) |
+| 409 | `EMAIL_ALREADY_REGISTERED` | the email belongs to another account |
+
+Side effects: audit event `WORKER_JOINED_VIA_QR` (`OPERATIONS`, `clientChannel: Mobile`) in the store log, and the SignalR event
+`WorkerJoined` to the store group.

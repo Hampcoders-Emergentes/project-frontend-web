@@ -49,6 +49,8 @@ Notes:
 | `ACCOUNT_NOT_ACTIVE` | 403 | |
 | `STORE_NOT_FOUND` | 404 | |
 | `WORKER_ALREADY_REGISTERED` | 409 | |
+| `WORKER_ALREADY_EXISTS` | 409 | QR self-registration with a DNI that already has a worker account |
+| `INVITE_INVALID_OR_EXPIRED` | 404 / 410 | worker invite code unknown (404) or expired/rotated (410) |
 | `PLAN_LIMIT_REACHED` | 409 | |
 | `PLAN_NOT_PURCHASABLE` | 400 | checkout with BASIC or ENTERPRISE; field `planType` |
 | `SUBSCRIPTION_STATE_CONFLICT` | 409 | plan or status does not allow the operation |

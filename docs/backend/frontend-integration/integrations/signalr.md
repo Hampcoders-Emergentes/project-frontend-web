@@ -6,7 +6,7 @@
 | Client | Web managers **and** mobile workers |
 | Auth | `Authorization: Bearer`, or `?access_token=<jwt>` (WebSockets and SSE). The query form is honoured on hub paths |
 | Join | **Manager:** `invoke("JoinStore", storeId)` after **every** connect and reconnect; groups are not restored. **Worker:** nothing to call; the server adds the connection to the worker's own store on every connect. `JoinStore` with any other store fails (`Store not found.`) |
-| Events | `ReceiveAlert` (new alert), `ReceiveAlertUpdated` (alert changed), `PanelPauseChanged`, `ShiftHandover`, `ComplianceNotice` ([payloads](../api/monitoring/signalr-events.md)) |
+| Events | `ReceiveAlert` (new alert), `ReceiveAlertUpdated` (alert changed), `PanelPauseChanged`, `ShiftHandover`, `WorkerJoined` (`{ storeId, workerId, fullName, roleLabel, joinedAtUtc }`, a worker registered through the QR invite), `ComplianceNotice` ([payloads](../api/monitoring/signalr-events.md)) |
 | CORS | same origin list as REST, credentials allowed |
 | Rate limit | not applied (only `/api/*` is limited) |
 | Scale-out | **no backplane**. With more than one API instance, events can be missed |

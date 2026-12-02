@@ -170,7 +170,7 @@ the next page while `page < totalPages` (out-of-range values are clamped by the 
 
 ```dart
 Future<PagedResult<Alert>> alertHistory({int page = 1}) async {
-  final r = await api.dio.get('/api/v1/workers/me/alerts', queryParameters: {'page': page, 'pageSize': 20});
+  final r = await api.dio.get('/api/v1/workers/me/alerts', queryParameters: {'page': page, 'pageSize': 20}); // add 'archived': 'true' for the Archived tab
   return PagedResult.fromJson(r.data as Map<String, dynamic>, Alert.fromJson);
 }
 ```

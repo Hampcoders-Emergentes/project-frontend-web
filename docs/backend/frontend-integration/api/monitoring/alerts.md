@@ -537,7 +537,11 @@ There is still **no push notification service**, so a backgrounded app receives 
 
 Alert **history** of the worker's store (resolved ones included), newest first. Same filters as the web list: `status`
 (`OPEN|ACKNOWLEDGED|ASSIGNED|RESOLVED`), `severity` (`CRITICAL|NON_CRITICAL`), `from`/`to` (both or neither, ≤ 31 days), `page`,
-`pageSize` (clamped). `200 PagedResult<Alert>`; `400 VALIDATION_FAILED` for a bad filter; `403` for a manager token.
+`pageSize` (clamped), and `archived` (below). `200 PagedResult<Alert>`; `400 VALIDATION_FAILED` for a bad filter; `403` for a manager token.
+
+`archived` controls the worker's own archive (see [archive](#post-apiv1workersmealertsalertidarchive)): `false` (default) hides the
+alerts this worker archived, `true` lists only those, `all` lists both. Any other value is `400 VALIDATION_FAILED`. The archive never
+applies to `alerts/active`.
 
 ```json
 {
@@ -677,6 +681,25 @@ No body. The worker confirms having seen an active alert of their store. Same tr
 |---|---|---|
 | 404 | `RESOURCE_NOT_FOUND` | unknown alert, or an alert of another store |
 | 409 | `ALERT_ALREADY_RESOLVED` | the alert is resolved (body has `alertId`, `status`, `resolvedAtUtc`) |
+
+### `POST /api/v1/workers/me/alerts/{alertId}/archive`
+No body. Hides a **resolved** alert from the worker's own history (`GET /workers/me/alerts`), so the main menu does not keep showing
+old notifications. The archive is **per worker**: the alert itself, the manager's views, other workers and the audit trail are not
+affected, and it follows the worker across devices. Idempotent: archiving twice is `200`. Active alerts cannot be archived.
+
+`200 Alert` (unchanged alert).
+
+| Status | `errorCode` | When |
+|---|---|---|
+| 404 | `RESOURCE_NOT_FOUND` | unknown alert, or an alert of another store |
+| 409 | `ALERT_NOT_RESOLVED` | the alert is still active (body has `alertId`, `status`) |
+
+### `DELETE /api/v1/workers/me/alerts/{alertId}/archive`
+No body. Restores an archived alert to the worker's history (also fine for alerts that were never archived). Idempotent, `200 Alert`;
+`404 RESOURCE_NOT_FOUND` for unknown alerts or alerts of another store.
+
+UI suggestion: show "Archive" on resolved alerts in the history list (swipe or menu), an "Archived" tab using `?archived=true`, and
+"Restore" there. Remove the item locally after a `200`; no realtime event is sent for archiving.
 
 ### `POST /api/v1/workers/me/anomaly-reports`
 `areaId` (required, ≤ 64), `equipmentId` (required, ≤ 64), `category` (as above), `description` (required, ≤ 1000).

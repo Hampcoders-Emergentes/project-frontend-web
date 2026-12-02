@@ -5,23 +5,20 @@ import { TranslatePipe } from '@ngx-translate/core';
 import type { Subscription } from 'rxjs';
 import { dateRangeProblem, type DateRange, lastDays } from '@shared/domain/date-range';
 import { type HistoryPreset, MonitoringStore } from '@monitoring/application/monitoring.store';
-import { ReadingValues } from '@monitoring/presentation/components/reading-values/reading-values';
+import { presetRange } from '@monitoring/domain/model/history-range';
+import { RiskSummary } from '@monitoring/presentation/components/risk-summary/risk-summary';
+import { TelemetrySummary } from '@monitoring/presentation/components/telemetry-summary/telemetry-summary';
 import { TelemetryChart } from '@monitoring/presentation/components/telemetry-chart/telemetry-chart';
-import { RISK_APPEARANCE, STATE_APPEARANCE } from '@monitoring/presentation/risk-appearance';
 import { ErrorNotice } from '@shared/presentation/components/error-notice/error-notice';
-import { Freshness } from '@shared/presentation/components/freshness/freshness';
 import { Icon } from '@shared/presentation/components/icon/icon';
 import { Pagination } from '@shared/presentation/components/pagination/pagination';
 import { StatePanel } from '@shared/presentation/components/state-panel/state-panel';
-import { StatusTag } from '@shared/presentation/components/status-tag/status-tag';
 import { fromLocalInputValue, toDateTimeLocalValue } from '@shared/presentation/forms/date-input';
 import { LocalizedDatePipe } from '@shared/presentation/pipes/localized-date.pipe';
 import { LocalizedNumberPipe } from '@shared/presentation/pipes/localized-number.pipe';
 import { AnomalyLabelPipe } from '@shared/presentation/pipes/anomaly-label.pipe';
 import { redirectOnStoreNotFound } from '@shared/presentation/routing/store-not-found';
 import { whenChanged } from '@shared/presentation/routing/when-changed';
-
-const DAY_MS = 86_400_000;
 
 interface PresetOption {
   readonly id: HistoryPreset;
@@ -39,8 +36,8 @@ const PRESET_OPTIONS: readonly PresetOption[] = [
 /** Equipment monitoring: risk level, latest telemetry (polled) and stock-style historical dashboard. */
 @Component({
   imports: [
-    ReactiveFormsModule, RouterLink, TranslatePipe, ErrorNotice, Freshness, Icon, StatePanel, StatusTag,
-    ReadingValues, TelemetryChart, LocalizedDatePipe, LocalizedNumberPipe, AnomalyLabelPipe, Pagination],
+    ReactiveFormsModule, RouterLink, TranslatePipe, ErrorNotice, Icon, StatePanel, RiskSummary, TelemetrySummary,
+    TelemetryChart, LocalizedDatePipe, LocalizedNumberPipe, AnomalyLabelPipe, Pagination],
   selector: 'app-equipment-monitoring-view',
   styleUrl: './equipment-monitoring.css',
   templateUrl: './equipment-monitoring.html',
@@ -54,12 +51,15 @@ export class EquipmentMonitoringView {
   protected readonly telemetry = this.monitoring.telemetry;
   protected readonly history = this.monitoring.history;
   protected readonly historySeries = this.monitoring.historySeries;
-  protected readonly riskAppearance = RISK_APPEARANCE;
-  protected readonly stateAppearance = STATE_APPEARANCE;
+  protected readonly historyAlerts = this.monitoring.historyAlerts;
+  private historySubscription: Subscription | null = null;
+  protected readonly live = this.monitoring.live;
   protected readonly presets = PRESET_OPTIONS;
 
   private readonly initialRange = lastDays(1);
   protected readonly activePreset = signal<HistoryPreset>('24h');
+  /** The raw table is only fetched while its section is open: the chart never needs raw rows. */
+  private readonly tableOpen = signal(false);
   protected readonly rangeForm = inject(NonNullableFormBuilder).group({
     from: [toDateTimeLocalValue(this.initialRange.from)],
     to: [toDateTimeLocalValue(this.initialRange.to)],
@@ -76,7 +76,10 @@ export class EquipmentMonitoringView {
       subscription = this.monitoring.watchEquipment(storeId, areaId, equipmentId);
       this.loadHistory();
     });
-    inject(DestroyRef).onDestroy(() => subscription?.unsubscribe());
+    inject(DestroyRef).onDestroy(() => {
+      subscription?.unsubscribe();
+      this.historySubscription?.unsubscribe();
+    });
     redirectOnStoreNotFound(this.risk.error);
   }
 
@@ -87,15 +90,7 @@ export class EquipmentMonitoringView {
       return;
     }
 
-    const now = new Date();
-    const nextRange: DateRange =
-      preset === '24h'
-        ? lastDays(1, now)
-        : preset === '7d'
-          ? lastDays(7, now)
-          : preset === '1m'
-            ? lastDays(30, now)
-            : { from: new Date(now.getTime() - 365 * DAY_MS), to: now };
+    const nextRange: DateRange = presetRange(preset, new Date());
 
     this.range.set(nextRange);
     this.page.set(1);
@@ -123,14 +118,33 @@ export class EquipmentMonitoringView {
 
   protected goToPage(page: number): void {
     this.page.set(page);
-    const { storeId, areaId, equipmentId } = this.address();
-    this.monitoring.loadHistory(storeId, areaId, equipmentId, this.tableRange(), page);
+    this.loadTable();
+  }
+
+  protected onTableToggle(event: Event): void {
+    const open = (event.target as HTMLDetailsElement).open;
+    this.tableOpen.set(open);
+    if (open) {
+      this.loadTable();
+    }
   }
 
   protected loadHistory(): void {
+    this.loadSeries();
+    if (this.tableOpen()) {
+      this.loadTable();
+    }
+  }
+
+  protected loadSeries(): void {
     const { storeId, areaId, equipmentId } = this.address();
-    const preset = this.activePreset();
-    this.monitoring.loadHistorySeries(storeId, areaId, equipmentId, preset, this.range());
+    // The chart stays live: rolling windows refresh as readings arrive and alerts join as they are raised.
+    this.historySubscription?.unsubscribe();
+    this.historySubscription = this.monitoring.followHistory(storeId, areaId, equipmentId, this.activePreset(), this.range());
+  }
+
+  protected loadTable(): void {
+    const { storeId, areaId, equipmentId } = this.address();
     this.monitoring.loadHistory(storeId, areaId, equipmentId, this.tableRange(), this.page());
   }
 

@@ -8,6 +8,7 @@ import type {
   EquipmentTelemetry,
   GridStatusSnapshot,
   Measurement,
+  MeasurementSeries,
   StoreConnectivity,
 } from '@monitoring/domain/model/monitoring';
 import { MonitoringPort } from '@monitoring/application/ports/monitoring.port';
@@ -49,6 +50,14 @@ export class GetMeasurementHistoryUseCase {
   private readonly monitoring = inject(MonitoringPort);
   execute(storeId: string, areaId: string, equipmentId: string, range: DateRange, page: number): Observable<Page<Measurement>> {
     return this.monitoring.getMeasurements(storeId, areaId, equipmentId, range, page);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class GetMeasurementSeriesUseCase {
+  private readonly monitoring = inject(MonitoringPort);
+  execute(storeId: string, areaId: string, equipmentId: string, range: DateRange, buckets: number): Observable<MeasurementSeries> {
+    return this.monitoring.getMeasurementSeries(storeId, areaId, equipmentId, range, buckets);
   }
 }
 

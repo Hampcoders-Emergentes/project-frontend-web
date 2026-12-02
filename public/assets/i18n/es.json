@@ -619,6 +619,19 @@
     },
     "equipment": {
       "alerts": "Alertas",
+      "alertsOpen": "Alertas abiertas",
+      "alertsOpenNone": "Ninguna",
+      "alertsCriticalCount": "{{count}} críticas",
+      "alertsNonCriticalCount": "{{count}} no críticas",
+      "riskWhy": "Por qué este nivel",
+      "live": "En vivo",
+      "liveHint": "Las lecturas llegan en cuanto el sensor las envía.",
+      "polling": "Actualización periódica",
+      "pollingHint": "Las actualizaciones en vivo no están conectadas: los valores se refrescan cada pocos segundos.",
+      "alertCritical": "Alerta crítica",
+      "alertNonCritical": "Alerta no crítica",
+      "alertsNone": "Sin alertas en este período",
+      "alertsInPeriod": "{{count}} alertas en este período ({{critical}} críticas, {{open}} sin resolver). Los rombos las marcan en el gráfico; los huecos están resueltas.",
       "chartSamples": "{{count}} lecturas analizadas en este período",
       "configure": "Configurar",
       "history": "Historial de mediciones",
@@ -667,6 +680,8 @@
       "voltage": "Voltaje"
     },
     "risk": {
+      "reason": {"NO_SENSOR": "No hay un sensor vinculado a este equipo.", "NO_TELEMETRY_YET": "El sensor todavía no ha reportado telemetría.", "TELEMETRY_SILENT": "Sin telemetría desde hace más de {{minutes}} minuto(s).", "OPEN_CRITICAL_ALERTS": "{{count}} alerta(s) crítica(s) abierta(s).", "CRITICAL_ANOMALY": "La última lectura marcó {{anomalyType}} como crítica.", "LEAKAGE_AT_ALERT_LIMIT": "La corriente de fuga de {{value}} A alcanza el límite de alerta de {{limit}} A.", "OVERCURRENT_LOW_POWER_FACTOR": "Sobrecorriente con un factor de potencia muy bajo (riesgo de cortocircuito).", "PANEL_MOISTURE": "Se detectó humedad en la superficie del tablero eléctrico.", "TEMPERATURE_AT_MAX": "La temperatura de {{value}} °C alcanza el límite máximo de {{limit}} °C.", "OPEN_NON_CRITICAL_ALERTS": "{{count}} alerta(s) no crítica(s) abierta(s).", "ANOMALY_FLAGGED": "La última lectura marcó {{anomalyType}}.", "LEAKAGE_ABOVE_NORMAL": "La corriente de fuga de {{value}} A supera el límite normal de {{limit}} A.", "CURRENT_ABOVE_MAX": "La corriente de {{value}} A supera los {{limit}} A.", "VOLTAGE_OUT_OF_RANGE": "El voltaje de {{value}} V está fuera de ±10% de {{nominal}} V.", "POWER_FACTOR_LOW": "El factor de potencia {{value}} está por debajo de {{limit}}.", "HUMIDITY_HIGH": "La humedad relativa de {{value}}% junto al tablero es igual o mayor a {{limit}}%.", "TEMPERATURE_ABOVE_WARNING": "La temperatura de {{value}} °C es igual o mayor al límite de advertencia de {{limit}} °C.", "WITHIN_LIMITS": "Funciona dentro de los límites configurados."},
+      "desc": {"SAFE": "Funciona dentro de los límites configurados.", "WARNING": "Algo está fuera de los valores normales. Revísalo pronto.", "CRITICAL_RISK": "Requiere atención inmediata: hay riesgo de falla eléctrica.", "DISCONNECTED": "El sensor dejó de reportar, así que los valores en pantalla no son actuales.", "UNKNOWN": "No hay un sensor vinculado o todavía no ha reportado."},
       "CRITICAL_RISK": "Riesgo crítico",
       "DISCONNECTED": "Desconectado",
       "SAFE": "Seguro",

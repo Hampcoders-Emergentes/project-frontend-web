@@ -61,3 +61,10 @@
 .em-table-body {
   margin-top: var(--space-2);
 }
+
+.em-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-2);
+  align-items: start;
+}

@@ -68,10 +68,10 @@
         <strong>{{ point.value | localizedNumber: activeMetric().digits }} {{ activeMetric().unit }}</strong>
       </span>
       <span class="tc-readout__meta">
-        {{ point.representative.voltage | localizedNumber: 1 }} V ·
-        {{ point.representative.current | localizedNumber: 2 }} A ·
-        {{ 'monitoring.reading.powerFactor' | translate }} {{ point.representative.powerFactor | localizedNumber: 2 }} ·
-        {{ point.representative.frequency | localizedNumber: 1 }} Hz
+        {{ point.representative.voltage.avg | localizedNumber: 1 }} V ·
+        {{ point.representative.current.avg | localizedNumber: 2 }} A ·
+        {{ 'monitoring.reading.powerFactor' | translate }} {{ point.representative.powerFactor.avg | localizedNumber: 2 }} ·
+        {{ point.representative.frequency.avg | localizedNumber: 1 }} Hz
       </span>
       @if (point.anomalyType; as anomaly) {
         <span class="ui-tag ui-tag--warning">{{ anomaly | anomalyLabel }}</span>
@@ -127,6 +127,21 @@
         }
       }
 
+      @for (marker of alertMarkers(); track marker.alert.id) {
+        <g
+          class="tc-alert"
+          [class.tc-alert--critical]="marker.critical"
+          [class.tc-alert--resolved]="marker.resolved"
+          [attr.transform]="'translate(' + marker.x + ' ' + (padTop - 6) + ')'"
+        >
+          <title>
+            {{ marker.critical ? ('monitoring.equipment.alertCritical' | translate) : ('monitoring.equipment.alertNonCritical' | translate) }}
+            · {{ marker.alert.anomalyType | anomalyLabel }} · {{ marker.alert.capturedAt | localizedDate: 'dateTime' }}
+          </title>
+          <path d="M0 -6 L6 0 L0 6 L-6 0 Z" />
+        </g>
+      }
+
       @if (hoveredIndex() !== null && activePoint(); as hp) {
         <line
           class="tc-crosshair"
@@ -139,6 +154,16 @@
       }
     </svg>
   </div>
+
+  @if (alertSummary(); as alertStats) {
+    <p class="tc-alerts text-meta ui-flush">
+      @if (alertStats.total === 0) {
+        {{ 'monitoring.equipment.alertsNone' | translate }}
+      } @else {
+        {{ 'monitoring.equipment.alertsInPeriod' | translate: { count: alertStats.total, critical: alertStats.critical, open: alertStats.open } }}
+      }
+    </p>
+  }
 
   <p class="tc-footnote text-meta ui-flush">
     {{ 'monitoring.equipment.chartSamples' | translate: { count: summary()?.count ?? 0 } }}

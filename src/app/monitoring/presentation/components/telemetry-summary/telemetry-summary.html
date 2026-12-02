@@ -1,0 +1,67 @@
+<div class="ts" [attr.data-state]="telemetry().state">
+  <div class="ts__head">
+    @if (telemetry().sensorSerialNumber; as serial) {
+      <span class="ui-tag"><app-icon class="ui-tag__icon" name="cpu" />{{ 'monitoring.equipment.sensor' | translate: { serial } }}</span>
+    } @else {
+      <span class="ui-tag"><app-icon class="ui-tag__icon" name="wifi-off" />{{ 'monitoring.equipment.noSensor' | translate }}</span>
+    }
+    @if (live()) {
+      <span class="ui-tag ui-tag--info ts__live" [attr.title]="'monitoring.equipment.liveHint' | translate">
+        <span class="ts__dot" aria-hidden="true"></span>{{ 'monitoring.equipment.live' | translate }}
+      </span>
+    } @else {
+      <span class="ui-tag" [attr.title]="'monitoring.equipment.pollingHint' | translate">
+        <app-icon class="ui-tag__icon" name="refresh" />{{ 'monitoring.equipment.polling' | translate }}
+      </span>
+    }
+  </div>
+
+  @if (reading(); as value) {
+    @if (fresh()) {
+      @if (value.detectedAnomalyType; as anomaly) {
+        <p class="ts__anomaly ui-flush">
+          <app-icon name="alert-octagon" />
+          <span><strong>{{ 'monitoring.reading.anomaly' | translate }}:</strong> {{ anomaly | anomalyLabel }}</span>
+        </p>
+      }
+      <dl class="ts__grid tnum">
+        @for (tile of tiles(); track tile.key) {
+          <div class="ts__tile">
+            <dt>{{ tile.labelKey | translate }}</dt>
+            <dd>
+              <span class="ts__value">{{ tile.value | localizedNumber: tile.digits }}</span>
+              @if (tile.unit) {
+                <span class="ts__unit">{{ tile.unit }}</span>
+              }
+            </dd>
+          </div>
+        }
+      </dl>
+      <p class="ts__captured text-meta ui-flush">
+        <app-icon name="clock" />
+        <time [attr.datetime]="value.capturedAt.toISOString()" [title]="value.capturedAt | localizedDate: 'dateTime'">
+          {{ 'monitoring.reading.capturedAt' | translate: { time: (value.capturedAt | relativeTime) } }}
+        </time>
+      </p>
+    } @else {
+      <p class="ts__stale ui-flush">
+        <app-icon name="clock" />
+        <span>
+          <strong>{{ 'monitoring.reading.noFreshData' | translate }}</strong>
+          @if (telemetry().state === 'DEVICE_UNVERIFIED') {
+            · {{ 'monitoring.state.DEVICE_UNVERIFIED' | translate }}
+          }
+          <br />
+          {{ 'monitoring.reading.lastCaptured' | translate: { time: (value.capturedAt | localizedDate: 'dateTime') } }}
+          ({{ value.capturedAt | relativeTime }})
+        </span>
+      </p>
+    }
+  } @else {
+    <p class="ts__stale ui-flush">
+      <app-icon name="wifi-off" /><span>{{ 'monitoring.reading.noData' | translate }}</span>
+    </p>
+  }
+
+  <app-freshness [lastUpdatedAt]="lastUpdatedAt()" [stale]="stale()" [refreshing]="refreshing()" />
+</div>

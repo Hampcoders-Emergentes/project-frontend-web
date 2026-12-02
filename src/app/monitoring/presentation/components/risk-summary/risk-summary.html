@@ -1,0 +1,60 @@
+<div class="rs" [attr.data-tone]="appearance().tone">
+  <div class="rs__hero">
+    <span class="rs__badge" aria-hidden="true"><app-icon [name]="appearance().icon" /></span>
+    <div class="rs__text">
+      <p class="rs__label ui-flush">{{ 'monitoring.risk.' + risk().riskLevel | translate }}</p>
+      <p class="rs__desc ui-flush">{{ 'monitoring.risk.desc.' + risk().riskLevel | translate }}</p>
+    </div>
+  </div>
+
+  <div class="rs__alerts">
+    <span class="rs__alerts-title text-meta">{{ 'monitoring.equipment.alertsOpen' | translate }}</span>
+    @if (openAlerts() === 0) {
+      <span class="ui-tag ui-tag--success">
+        <app-icon class="ui-tag__icon" name="circle-check" />{{ 'monitoring.equipment.alertsOpenNone' | translate }}
+      </span>
+    } @else {
+      <a
+        class="ui-tag"
+        [class.ui-tag--critical]="risk().openCriticalAlerts > 0"
+        [class.ui-tag--warning]="risk().openCriticalAlerts === 0"
+        [routerLink]="['/stores', storeId(), 'alerts']"
+        [queryParams]="{ equipmentId: risk().equipmentId }"
+      >
+        <app-icon class="ui-tag__icon" name="bell-ringing" />
+        {{ 'monitoring.equipment.alertsCriticalCount' | translate: { count: risk().openCriticalAlerts } }} ·
+        {{ 'monitoring.equipment.alertsNonCriticalCount' | translate: { count: risk().openNonCriticalAlerts } }}
+      </a>
+    }
+  </div>
+
+  @if (reasons().length > 0) {
+    <div class="rs__why">
+      <p class="rs__why-title text-meta ui-flush">{{ 'monitoring.equipment.riskWhy' | translate }}</p>
+      <ul class="ui-bullets">
+        @for (reason of reasons(); track $index) {
+          <li class="text-meta">
+            @if (reason.known) {
+              {{
+                'monitoring.risk.reason.' + reason.code
+                  | translate
+                    : {
+                        count: reason.values['count'],
+                        minutes: reason.values['minutes'],
+                        value: reason.values['value'],
+                        limit: reason.values['limit'],
+                        nominal: reason.values['nominal'],
+                        anomalyType: reason.values['anomalyType'] ? (reason.values['anomalyType'] | anomalyLabel) : ''
+                      }
+              }}
+            } @else {
+              {{ reason.fallback }}
+            }
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  <app-freshness [lastUpdatedAt]="lastUpdatedAt()" [stale]="stale()" [refreshing]="refreshing()" />
+</div>

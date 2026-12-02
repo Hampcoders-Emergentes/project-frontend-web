@@ -56,6 +56,22 @@ export interface ElectricalReading {
   readonly detectedAnomalyType: string | null;
 }
 
+/** An alert as the history chart needs it: when, how severe, what, and its workflow status. */
+export interface ChartAlert {
+  readonly id: string;
+  readonly equipmentId: string;
+  readonly severity: 'CRITICAL' | 'NON_CRITICAL';
+  readonly anomalyType: string;
+  readonly status: 'OPEN' | 'ACKNOWLEDGED' | 'ASSIGNED' | 'RESOLVED';
+  readonly capturedAt: Date;
+}
+
+/** A live reading pushed for one equipment of the active store. */
+export interface LiveTelemetry {
+  readonly equipmentId: string;
+  readonly reading: ElectricalReading;
+}
+
 /** Equipment row of the dashboard summary. */
 export interface EquipmentStatus {
   readonly equipmentId: string;
@@ -108,6 +124,34 @@ export interface GridStatusSnapshot {
   readonly equipment: readonly GridEquipment[];
 }
 
+/** Stable code of one risk reason with its interpolation values (`count`, `value`, `limit`, `minutes`, ...). */
+export interface RiskReason {
+  readonly code: string;
+  readonly values: Readonly<Record<string, string>>;
+}
+
+/** The reason codes the interface has a translation for; an unknown code falls back to the server's English text. */
+export const KNOWN_RISK_REASON_CODES: ReadonlySet<string> = new Set([
+  'NO_SENSOR',
+  'NO_TELEMETRY_YET',
+  'TELEMETRY_SILENT',
+  'OPEN_CRITICAL_ALERTS',
+  'CRITICAL_ANOMALY',
+  'LEAKAGE_AT_ALERT_LIMIT',
+  'OVERCURRENT_LOW_POWER_FACTOR',
+  'PANEL_MOISTURE',
+  'TEMPERATURE_AT_MAX',
+  'OPEN_NON_CRITICAL_ALERTS',
+  'ANOMALY_FLAGGED',
+  'LEAKAGE_ABOVE_NORMAL',
+  'CURRENT_ABOVE_MAX',
+  'VOLTAGE_OUT_OF_RANGE',
+  'POWER_FACTOR_LOW',
+  'HUMIDITY_HIGH',
+  'TEMPERATURE_ABOVE_WARNING',
+  'WITHIN_LIMITS',
+]);
+
 /** Risk evaluation of one equipment (US16). */
 export interface EquipmentRisk {
   readonly equipmentId: string;
@@ -115,7 +159,10 @@ export interface EquipmentRisk {
   readonly areaName: string;
   readonly riskLevel: RiskLevel;
   readonly operationalState: OperationalState;
+  /** The server's English explanation; the fallback when a reason has no translatable code. */
   readonly reasons: readonly string[];
+  /** The same reasons as codes plus values, in the same order (empty on servers that do not send them). */
+  readonly reasonDetails: readonly RiskReason[];
   readonly openCriticalAlerts: number;
   readonly openNonCriticalAlerts: number;
   readonly lastReading: ElectricalReading | null;
@@ -133,6 +180,36 @@ export interface EquipmentTelemetry {
 export interface Measurement extends ElectricalReading {
   readonly readingId: string;
   readonly detectedSeverity: string | null;
+}
+
+/** Average, minimum and maximum of one metric inside a bucket. */
+export interface SeriesStat {
+  readonly avg: number;
+  readonly min: number;
+  readonly max: number;
+}
+
+/** One time bucket of the downsampled history. Buckets without readings are not returned. */
+export interface SeriesBucket {
+  readonly startAt: Date;
+  readonly lastCapturedAt: Date;
+  readonly count: number;
+  readonly anomalyCount: number;
+  readonly anomalyType: string | null;
+  readonly voltage: SeriesStat;
+  readonly current: SeriesStat;
+  readonly powerFactor: SeriesStat;
+  readonly frequency: SeriesStat;
+  readonly temperatureCelsius: SeriesStat | null;
+}
+
+/** Chart-ready history of a range, aggregated by the backend (never page raw readings to draw a chart). */
+export interface MeasurementSeries {
+  readonly from: Date;
+  readonly to: Date;
+  readonly bucketSeconds: number;
+  readonly totalReadings: number;
+  readonly buckets: readonly SeriesBucket[];
 }
 
 /** Connectivity of one sensor (US21). */

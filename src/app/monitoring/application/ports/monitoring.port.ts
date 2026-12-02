@@ -7,6 +7,7 @@ import type {
   EquipmentTelemetry,
   GridStatusSnapshot,
   Measurement,
+  MeasurementSeries,
   StoreConnectivity,
 } from '@monitoring/domain/model/monitoring';
 
@@ -24,5 +25,13 @@ export abstract class MonitoringPort {
     range: DateRange,
     page: number,
   ): Observable<Page<Measurement>>;
+  /** Server-side aggregation of up to a year into at most `buckets` buckets; one request, no paging. */
+  abstract getMeasurementSeries(
+    storeId: string,
+    areaId: string,
+    equipmentId: string,
+    range: DateRange,
+    buckets: number,
+  ): Observable<MeasurementSeries>;
   abstract getConnectivity(storeId: string): Observable<StoreConnectivity>;
 }

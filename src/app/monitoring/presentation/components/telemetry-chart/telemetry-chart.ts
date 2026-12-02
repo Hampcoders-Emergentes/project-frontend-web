@@ -1,54 +1,58 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import type { HistoryPreset } from '@monitoring/application/monitoring.store';
-import type { Measurement } from '@monitoring/domain/model/monitoring';
+import type { ChartAlert, MeasurementSeries, SeriesBucket, SeriesStat } from '@monitoring/domain/model/monitoring';
 import { AnomalyLabelPipe } from '@shared/presentation/pipes/anomaly-label.pipe';
 import { LocalizedDatePipe } from '@shared/presentation/pipes/localized-date.pipe';
 import { LocalizedNumberPipe } from '@shared/presentation/pipes/localized-number.pipe';
 
-export type TelemetryMetricKey = 'current' | 'voltage' | 'power' | 'powerFactor' | 'frequency' | 'temperature';
+export type TelemetryMetricKey = 'current' | 'voltage' | 'powerFactor' | 'frequency' | 'temperature';
 
 interface MetricConfig {
   readonly key: TelemetryMetricKey;
   readonly labelKey: string;
   readonly unit: string;
   readonly digits: number;
-  readonly extract: (m: Measurement) => number | null;
+  readonly extract: (bucket: SeriesBucket) => SeriesStat | null;
 }
 
 const METRICS: readonly MetricConfig[] = [
-  { key: 'current', labelKey: 'monitoring.reading.current', unit: 'A', digits: 2, extract: (m) => m.current },
-  { key: 'voltage', labelKey: 'monitoring.reading.voltage', unit: 'V', digits: 1, extract: (m) => m.voltage },
-  { key: 'power', labelKey: 'monitoring.reading.power', unit: 'kW', digits: 2, extract: (m) => m.activePowerKw },
-  { key: 'powerFactor', labelKey: 'monitoring.reading.powerFactor', unit: '', digits: 2, extract: (m) => m.powerFactor },
-  { key: 'frequency', labelKey: 'monitoring.reading.frequency', unit: 'Hz', digits: 1, extract: (m) => m.frequency },
-  { key: 'temperature', labelKey: 'monitoring.reading.temperature', unit: '°C', digits: 1, extract: (m) => m.temperatureCelsius },
+  { key: 'current', labelKey: 'monitoring.reading.current', unit: 'A', digits: 2, extract: (b) => b.current },
+  { key: 'voltage', labelKey: 'monitoring.reading.voltage', unit: 'V', digits: 1, extract: (b) => b.voltage },
+  { key: 'powerFactor', labelKey: 'monitoring.reading.powerFactor', unit: '', digits: 2, extract: (b) => b.powerFactor },
+  { key: 'frequency', labelKey: 'monitoring.reading.frequency', unit: 'Hz', digits: 1, extract: (b) => b.frequency },
+  { key: 'temperature', labelKey: 'monitoring.reading.temperature', unit: '°C', digits: 1, extract: (b) => b.temperatureCelsius },
 ];
 
-const MAX_PLOT_POINTS = 140;
+/** A gap wider than this many buckets is drawn as a break in the line, never interpolated. */
+const GAP_BUCKETS = 1.5;
 
 export interface ChartPoint {
   readonly x: number;
   readonly y: number;
   readonly value: number;
   readonly capturedAt: Date;
-  readonly representative: Measurement;
+  readonly representative: SeriesBucket;
   readonly hasAnomaly: boolean;
   readonly anomalyType: string | null;
 }
 
-interface BucketedSample {
+export interface AlertMarker {
+  readonly x: number;
+  readonly alert: ChartAlert;
+  readonly critical: boolean;
+  readonly resolved: boolean;
+}
+
+interface ChartSample {
   readonly value: number;
-  readonly capturedAt: Date;
-  readonly representative: Measurement;
-  readonly hasAnomaly: boolean;
-  readonly anomalyType: string | null;
+  readonly bucket: SeriesBucket;
 }
 
 /**
  * Stock-market-style interactive SVG area/line chart for historical equipment telemetry.
- * Supports metric switching, period KPIs (latest, min, avg, max, anomalies), anomaly markers,
- * and pointer crosshair inspection.
+ * Draws the buckets aggregated by the backend (one value per bucket, never raw readings), keeps real gaps as
+ * breaks, and supports metric switching, period KPIs, anomaly markers and pointer crosshair inspection.
  */
 @Component({
   imports: [TranslatePipe, AnomalyLabelPipe, LocalizedDatePipe, LocalizedNumberPipe],
@@ -59,7 +63,9 @@ interface BucketedSample {
 export class TelemetryChart {
   private readonly translate = inject(TranslateService);
 
-  readonly measurements = input.required<readonly Measurement[]>();
+  readonly series = input.required<MeasurementSeries>();
+  /** Alerts of the equipment; only those inside the series window are drawn. */
+  readonly alerts = input<readonly ChartAlert[]>([]);
   readonly preset = input.required<HistoryPreset>();
 
   protected readonly selectedMetric = signal<TelemetryMetricKey>('current');
@@ -73,13 +79,8 @@ export class TelemetryChart {
   protected readonly padBottom = 32;
 
   protected readonly availableMetrics = computed<readonly MetricConfig[]>(() => {
-    const items = this.measurements();
-    return METRICS.filter((metric) => {
-      if (metric.key === 'power' || metric.key === 'temperature') {
-        return items.some((m) => metric.extract(m) !== null);
-      }
-      return true;
-    });
+    const buckets = this.series().buckets;
+    return METRICS.filter((metric) => metric.key !== 'temperature' || buckets.some((b) => metric.extract(b) !== null));
   });
 
   protected readonly activeMetric = computed<MetricConfig>(() => {
@@ -87,165 +88,159 @@ export class TelemetryChart {
     return available.find((m) => m.key === this.selectedMetric()) ?? available[0] ?? METRICS[0];
   });
 
-  protected readonly summary = computed(() => {
-    const items = this.measurements();
+  private readonly samples = computed<readonly ChartSample[]>(() => {
     const metric = this.activeMetric();
-    const valid: { value: number; measurement: Measurement }[] = [];
-    let anomalyCount = 0;
-
-    for (const m of items) {
-      if (m.detectedAnomalyType !== null) {
-        anomalyCount++;
-      }
-      const value = metric.extract(m);
-      if (value !== null && Number.isFinite(value)) {
-        valid.push({ value, measurement: m });
+    const samples: ChartSample[] = [];
+    for (const bucket of this.series().buckets) {
+      const stat = metric.extract(bucket);
+      if (stat !== null && Number.isFinite(stat.avg)) {
+        samples.push({ value: stat.avg, bucket });
       }
     }
+    return samples;
+  });
 
-    if (valid.length === 0) {
+  /** Period KPIs from the real per-bucket min/max and the reading-weighted average. */
+  protected readonly summary = computed(() => {
+    const metric = this.activeMetric();
+    const used = this.series().buckets.flatMap((bucket) => {
+      const stat = metric.extract(bucket);
+      return stat === null ? [] : [{ bucket, stat }];
+    });
+    if (used.length === 0) {
       return null;
     }
-
-    let min = valid[0];
-    let max = valid[0];
-    let sum = 0;
-    for (const entry of valid) {
-      sum += entry.value;
-      if (entry.value < min.value) min = entry;
-      if (entry.value > max.value) max = entry;
+    let min = used[0].stat.min;
+    let max = used[0].stat.max;
+    let weighted = 0;
+    let count = 0;
+    let anomalyCount = 0;
+    for (const { bucket, stat } of used) {
+      min = Math.min(min, stat.min);
+      max = Math.max(max, stat.max);
+      weighted += stat.avg * bucket.count;
+      count += bucket.count;
+      anomalyCount += bucket.anomalyCount;
     }
-
-    const first = valid[0];
-    const latest = valid[valid.length - 1];
-    const delta = latest.value - first.value;
-    const deltaPercent = first.value !== 0 ? (delta / Math.abs(first.value)) * 100 : null;
-
+    const first = used[0];
+    const latest = used[used.length - 1];
+    const delta = latest.stat.avg - first.stat.avg;
     return {
-      latest: latest.value,
-      latestAt: latest.measurement.capturedAt,
+      latest: latest.stat.avg,
+      latestAt: latest.bucket.lastCapturedAt,
       delta,
-      deltaPercent,
-      min: min.value,
-      minAt: min.measurement.capturedAt,
-      max: max.value,
-      maxAt: max.measurement.capturedAt,
-      avg: sum / valid.length,
-      count: valid.length,
+      deltaPercent: first.stat.avg !== 0 ? (delta / Math.abs(first.stat.avg)) * 100 : null,
+      min,
+      max,
+      avg: weighted / count,
+      count,
       anomalyCount,
     };
   });
 
-  private readonly samples = computed<readonly BucketedSample[]>(() => {
-    const items = this.measurements();
-    const metric = this.activeMetric();
-    const valid = items
-      .map((m) => ({ m, value: metric.extract(m) }))
-      .filter((entry): entry is { m: Measurement; value: number } => entry.value !== null && Number.isFinite(entry.value));
-
-    if (valid.length <= MAX_PLOT_POINTS) {
-      return valid.map(({ m, value }) => ({
-        value,
-        capturedAt: m.capturedAt,
-        representative: m,
-        hasAnomaly: m.detectedAnomalyType !== null,
-        anomalyType: m.detectedAnomalyType,
-      }));
-    }
-
-    const bucketSize = valid.length / MAX_PLOT_POINTS;
-    const bucketed: BucketedSample[] = [];
-    for (let i = 0; i < MAX_PLOT_POINTS; i++) {
-      const start = Math.floor(i * bucketSize);
-      const end = Math.min(valid.length, Math.floor((i + 1) * bucketSize));
-      if (start >= end) continue;
-      const slice = valid.slice(start, end);
-      const avg = slice.reduce((acc, item) => acc + item.value, 0) / slice.length;
-      const anomalyItem = slice.find((item) => item.m.detectedAnomalyType !== null);
-      const last = slice[slice.length - 1];
-      bucketed.push({
-        value: avg,
-        capturedAt: last.m.capturedAt,
-        representative: anomalyItem?.m ?? last.m,
-        hasAnomaly: anomalyItem !== undefined,
-        anomalyType: anomalyItem?.m.detectedAnomalyType ?? null,
-      });
-    }
-    return bucketed;
-  });
-
   protected readonly chartGeometry = computed(() => {
-    const pts = this.samples();
+    const samples = this.samples();
+    const { from, to, bucketSeconds } = this.series();
     const plotW = this.svgWidth - this.padLeft - this.padRight;
     const plotH = this.svgHeight - this.padTop - this.padBottom;
     const baseY = this.padTop + plotH;
+    const t0 = from.getTime();
+    const span = Math.max(1, to.getTime() - t0);
+    const xAt = (time: number): number => this.padLeft + Math.min(1, Math.max(0, (time - t0) / span)) * plotW;
 
-    if (pts.length === 0) {
+    const xTicks = [0, 0.25, 0.5, 0.75, 1].map((ratio) => ({
+      x: this.padLeft + ratio * plotW,
+      label: this.formatAxisTime(new Date(t0 + ratio * span)),
+    }));
+
+    if (samples.length === 0) {
       return {
         points: [] as readonly ChartPoint[],
         linePath: '',
         areaPath: '',
         yTicks: [] as readonly { y: number; value: number }[],
-        xTicks: [] as readonly { x: number; label: string }[],
+        xTicks,
       };
     }
 
-    let minVal = pts[0].value;
-    let maxVal = pts[0].value;
-    for (const p of pts) {
-      if (p.value < minVal) minVal = p.value;
-      if (p.value > maxVal) maxVal = p.value;
+    let minVal = samples[0].value;
+    let maxVal = samples[0].value;
+    for (const s of samples) {
+      minVal = Math.min(minVal, s.value);
+      maxVal = Math.max(maxVal, s.value);
     }
-
-    const span = maxVal - minVal;
-    const pad = span === 0 ? Math.max(1, Math.abs(maxVal) * 0.1) : span * 0.1;
+    const valueSpan = maxVal - minVal;
+    const pad = valueSpan === 0 ? Math.max(1, Math.abs(maxVal) * 0.1) : valueSpan * 0.1;
     const yMin = Math.max(0, minVal - pad);
     const yMax = maxVal + pad;
     const ySpan = yMax - yMin || 1;
 
-    const points: ChartPoint[] = pts.map((p, index) => {
-      const x =
-        pts.length === 1
-          ? this.padLeft + plotW / 2
-          : this.padLeft + (index / (pts.length - 1)) * plotW;
-      const y = this.padTop + plotH - ((p.value - yMin) / ySpan) * plotH;
-      return {
-        x,
-        y,
-        value: p.value,
-        capturedAt: p.capturedAt,
-        representative: p.representative,
-        hasAnomaly: p.hasAnomaly,
-        anomalyType: p.anomalyType,
-      };
-    });
+    // Time-based x so empty stretches stay empty; the point sits in the middle of its bucket.
+    const points: ChartPoint[] = samples.map(({ value, bucket }) => ({
+      x: xAt(bucket.startAt.getTime() + (bucketSeconds * 1000) / 2),
+      y: this.padTop + plotH - ((value - yMin) / ySpan) * plotH,
+      value,
+      capturedAt: bucket.startAt,
+      representative: bucket,
+      hasAnomaly: bucket.anomalyCount > 0,
+      anomalyType: bucket.anomalyType,
+    }));
 
-    const linePath = points
-      .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
+    // A gap of missing buckets breaks the line and the area instead of drawing a false connection.
+    const segments: ChartPoint[][] = [];
+    for (const [index, point] of points.entries()) {
+      const previous = points[index - 1];
+      const gapMs = previous === undefined ? 0 : point.capturedAt.getTime() - previous.capturedAt.getTime();
+      if (previous === undefined || gapMs > bucketSeconds * 1000 * GAP_BUCKETS) {
+        segments.push([point]);
+      } else {
+        segments[segments.length - 1].push(point);
+      }
+    }
+    const coords = (p: ChartPoint): string => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+    const linePath = segments
+      .map((seg) => seg.map((p, i) => `${i === 0 ? 'M' : 'L'} ${coords(p)}`).join(' '))
       .join(' ');
-
-    const areaPath =
-      points.length > 1
-        ? `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${baseY} L ${points[0].x.toFixed(1)} ${baseY} Z`
-        : '';
+    const areaPath = segments
+      .filter((seg) => seg.length > 1)
+      .map((seg) => {
+        const line = seg.map((p, i) => `${i === 0 ? 'M' : 'L'} ${coords(p)}`).join(' ');
+        return `${line} L ${seg[seg.length - 1].x.toFixed(1)} ${baseY} L ${seg[0].x.toFixed(1)} ${baseY} Z`;
+      })
+      .join(' ');
 
     const yTicks = [0, 0.33, 0.66, 1].map((ratio) => ({
       y: this.padTop + plotH * (1 - ratio),
       value: yMin + ySpan * ratio,
     }));
 
-    const tickCount = Math.min(5, points.length);
-    const xTicks: { x: number; label: string }[] = [];
-    if (tickCount === 1) {
-      xTicks.push({ x: points[0].x, label: this.formatAxisTime(points[0].capturedAt) });
-    } else {
-      for (let i = 0; i < tickCount; i++) {
-        const idx = Math.round((i / (tickCount - 1)) * (points.length - 1));
-        xTicks.push({ x: points[idx].x, label: this.formatAxisTime(points[idx].capturedAt) });
-      }
-    }
-
     return { points, linePath, areaPath, yTicks, xTicks };
+  });
+
+  /** Alerts inside the window, placed on the same time axis as the line. */
+  protected readonly alertMarkers = computed<readonly AlertMarker[]>(() => {
+    const { from, to } = this.series();
+    const t0 = from.getTime();
+    const span = Math.max(1, to.getTime() - t0);
+    const plotW = this.svgWidth - this.padLeft - this.padRight;
+    return this.alerts()
+      .filter((alert) => alert.capturedAt.getTime() >= t0 && alert.capturedAt.getTime() < to.getTime())
+      .map((alert) => ({
+        x: this.padLeft + ((alert.capturedAt.getTime() - t0) / span) * plotW,
+        alert,
+        critical: alert.severity === 'CRITICAL',
+        resolved: alert.status === 'RESOLVED',
+      }))
+      .sort((a, b) => a.x - b.x);
+  });
+
+  protected readonly alertSummary = computed(() => {
+    const markers = this.alertMarkers();
+    return {
+      total: markers.length,
+      critical: markers.filter((m) => m.critical).length,
+      open: markers.filter((m) => !m.resolved).length,
+    };
   });
 
   protected readonly activePoint = computed<ChartPoint | null>(() => {

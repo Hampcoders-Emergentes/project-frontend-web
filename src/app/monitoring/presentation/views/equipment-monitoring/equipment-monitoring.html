@@ -17,7 +17,7 @@
     </div>
   </header>
 
-  <div class="ui-grid">
+  <div class="em-cards">
     <section class="ui-card ui-stack ui-stack--tight" aria-labelledby="risk-title">
       <h2 id="risk-title">{{ 'monitoring.equipment.risk' | translate }}</h2>
       @if (risk.initialLoading()) {
@@ -25,19 +25,13 @@
       } @else if (risk.error() && !risk.data()) {
         <app-error-notice [error]="risk.error()!" />
       } @else if (risk.data(); as r) {
-        <app-status-tag [label]="'monitoring.risk.' + r.riskLevel | translate" [appearance]="riskAppearance[r.riskLevel]" />
-        @if (r.reasons.length > 0) {
-          <ul class="ui-bullets">
-            @for (reason of r.reasons; track reason) {
-              <!-- Reasons are server-generated codes/phrases; shown verbatim as diagnostic detail. -->
-              <li class="text-meta">{{ reason }}</li>
-            }
-          </ul>
-        }
-        <p class="text-meta ui-flush">
-          {{ 'monitoring.dashboard.openAlerts' | translate: { critical: r.openCriticalAlerts, nonCritical: r.openNonCriticalAlerts } }}
-        </p>
-        <app-freshness [lastUpdatedAt]="risk.lastUpdatedAt()" [stale]="risk.stale()" [refreshing]="risk.loading()" />
+        <app-risk-summary
+          [risk]="r"
+          [storeId]="storeId()"
+          [lastUpdatedAt]="risk.lastUpdatedAt()"
+          [stale]="risk.stale()"
+          [refreshing]="risk.loading()"
+        />
       }
     </section>
 
@@ -48,16 +42,13 @@
       } @else if (telemetry.error() && !telemetry.data()) {
         <app-error-notice [error]="telemetry.error()!" />
       } @else if (telemetry.data(); as t) {
-        @if (t.state === 'DEVICE_UNVERIFIED') {
-          <app-status-tag [label]="'monitoring.state.' + t.state | translate" [appearance]="stateAppearance[t.state]" />
-        }
-        @if (t.sensorSerialNumber; as serial) {
-          <p class="text-meta ui-flush">{{ 'monitoring.equipment.sensor' | translate: { serial } }}</p>
-        } @else {
-          <p class="text-meta ui-flush">{{ 'monitoring.equipment.noSensor' | translate }}</p>
-        }
-        <app-reading-values [reading]="t.lastMeasurement" [state]="t.state" />
-        <app-freshness [lastUpdatedAt]="telemetry.lastUpdatedAt()" [stale]="telemetry.stale()" [refreshing]="telemetry.loading()" />
+        <app-telemetry-summary
+          [telemetry]="t"
+          [live]="live()"
+          [lastUpdatedAt]="telemetry.lastUpdatedAt()"
+          [stale]="telemetry.stale()"
+          [refreshing]="telemetry.loading()"
+        />
       }
     </section>
   </div>
@@ -107,16 +98,16 @@
     @if (historySeries.initialLoading()) {
       <app-state-panel kind="loading" [heading]="'shared.states.loading' | translate" />
     } @else if (historySeries.error(); as failure) {
-      <app-error-notice [error]="failure" [retryable]="true" (retry)="loadHistory()" />
+      <app-error-notice [error]="failure" [retryable]="true" (retry)="loadSeries()" />
     } @else if (historySeries.data(); as series) {
-      @if (series.length === 0) {
+      @if (series.buckets.length === 0) {
         <app-state-panel kind="empty" [heading]="'monitoring.equipment.noHistory' | translate" [message]="'monitoring.equipment.noHistoryMessage' | translate" />
       } @else {
-        <app-telemetry-chart [measurements]="series" [preset]="activePreset()" />
+        <app-telemetry-chart [series]="series" [alerts]="historyAlerts.data() ?? []" [preset]="activePreset()" />
       }
     }
 
-    <details class="em-table-details">
+    <details class="em-table-details" (toggle)="onTableToggle($event)">
       <summary class="em-table-summary">{{ 'monitoring.equipment.showTable' | translate }}</summary>
       <div class="em-table-body ui-stack ui-stack--tight">
         @if (activePreset() === '1y') {
@@ -125,7 +116,7 @@
         @if (history.initialLoading()) {
           <app-state-panel kind="loading" [heading]="'shared.states.loading' | translate" />
         } @else if (history.error(); as failure) {
-          <app-error-notice [error]="failure" [retryable]="true" (retry)="loadHistory()" />
+          <app-error-notice [error]="failure" [retryable]="true" (retry)="loadTable()" />
         } @else if (history.data(); as result) {
           @if (result.items.length === 0) {
             <app-state-panel kind="empty" [heading]="'monitoring.equipment.noHistory' | translate" [message]="'monitoring.equipment.noHistoryMessage' | translate" />

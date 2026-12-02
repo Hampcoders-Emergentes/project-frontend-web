@@ -170,6 +170,26 @@
   stroke-width: 1.5;
 }
 
+.tc-alert path {
+  fill: var(--color-warning);
+  stroke: var(--surface-card);
+  stroke-width: 1.5;
+}
+
+.tc-alert--critical path {
+  fill: var(--color-danger);
+}
+
+/* A resolved alert stays visible but hollow, so open ones stand out without relying on color alone. */
+.tc-alert--resolved path {
+  fill: var(--surface-card);
+  stroke: var(--text-secondary);
+}
+
+.tc-alerts {
+  text-align: start;
+}
+
 .tc-crosshair {
   stroke: var(--color-slate);
   stroke-width: 1;

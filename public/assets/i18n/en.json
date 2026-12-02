@@ -619,6 +619,19 @@
     },
     "equipment": {
       "alerts": "Alerts",
+      "alertsOpen": "Open alerts",
+      "alertsOpenNone": "None",
+      "alertsCriticalCount": "{{count}} critical",
+      "alertsNonCriticalCount": "{{count}} non-critical",
+      "riskWhy": "Why this level",
+      "live": "Live",
+      "liveHint": "Readings arrive as the sensor sends them.",
+      "polling": "Periodic refresh",
+      "pollingHint": "Live updates are not connected: the values refresh every few seconds.",
+      "alertCritical": "Critical alert",
+      "alertNonCritical": "Non-critical alert",
+      "alertsNone": "No alerts in this period",
+      "alertsInPeriod": "{{count}} alerts in this period ({{critical}} critical, {{open}} not resolved). Diamonds mark them on the chart; hollow ones are resolved.",
       "chartSamples": "{{count}} readings analyzed in this period",
       "configure": "Configure",
       "history": "Measurement history",
@@ -667,6 +680,8 @@
       "voltage": "Voltage"
     },
     "risk": {
+      "reason": {"NO_SENSOR": "No sensor is linked to this equipment.", "NO_TELEMETRY_YET": "The sensor has not reported telemetry yet.", "TELEMETRY_SILENT": "No telemetry for more than {{minutes}} minute(s).", "OPEN_CRITICAL_ALERTS": "{{count}} open critical alert(s).", "CRITICAL_ANOMALY": "The last reading flagged {{anomalyType}} as critical.", "LEAKAGE_AT_ALERT_LIMIT": "Leakage current {{value}} A reaches the alert limit of {{limit}} A.", "OVERCURRENT_LOW_POWER_FACTOR": "Overcurrent with a very low power factor (short-circuit risk).", "PANEL_MOISTURE": "Moisture detected on the electrical panel surface.", "TEMPERATURE_AT_MAX": "Temperature {{value}} °C reaches the maximum limit of {{limit}} °C.", "OPEN_NON_CRITICAL_ALERTS": "{{count}} open non-critical alert(s).", "ANOMALY_FLAGGED": "The last reading flagged {{anomalyType}}.", "LEAKAGE_ABOVE_NORMAL": "Leakage current {{value}} A is above the normal limit of {{limit}} A.", "CURRENT_ABOVE_MAX": "Current {{value}} A exceeds {{limit}} A.", "VOLTAGE_OUT_OF_RANGE": "Voltage {{value}} V is outside ±10% of {{nominal}} V.", "POWER_FACTOR_LOW": "Power factor {{value}} is below {{limit}}.", "HUMIDITY_HIGH": "Relative humidity {{value}}% near the panel is at or above {{limit}}%.", "TEMPERATURE_ABOVE_WARNING": "Temperature {{value}} °C is at or above the warning limit of {{limit}} °C.", "WITHIN_LIMITS": "Operating within the configured limits."},
+      "desc": {"SAFE": "Operating within the configured limits.", "WARNING": "Something is outside normal values. Review it soon.", "CRITICAL_RISK": "Immediate attention required: there is a risk of electrical failure.", "DISCONNECTED": "The sensor stopped reporting, so the values on screen are not current.", "UNKNOWN": "No sensor is linked, or it has not reported yet."},
       "CRITICAL_RISK": "Critical risk",
       "DISCONNECTED": "Disconnected",
       "SAFE": "Safe",

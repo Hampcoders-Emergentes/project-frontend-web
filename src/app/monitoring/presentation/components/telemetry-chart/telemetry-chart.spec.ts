@@ -1,27 +1,45 @@
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of } from 'rxjs';
-import type { Page } from '@shared/application/page';
+import { of, Subject } from 'rxjs';
 import { PageVisibilityPort } from '@shared/application/polling';
-import { dateRangeProblem } from '@shared/domain/date-range';
 import { MonitoringPort } from '@monitoring/application/ports/monitoring.port';
+import { EquipmentAlertsPort } from '@monitoring/application/ports/equipment-alerts.port';
+import { TelemetryStreamPort } from '@monitoring/application/ports/telemetry-stream.port';
 import { MonitoringStore } from '@monitoring/application/monitoring.store';
-import type { Measurement } from '@monitoring/domain/model/monitoring';
+import type { MeasurementSeries, SeriesBucket, SeriesStat } from '@monitoring/domain/model/monitoring';
 import { TelemetryChart } from './telemetry-chart';
 
-function makeMeasurement(id: string, iso: string, current: number, anomaly: string | null = null): Measurement {
+const FROM = new Date('2026-12-01T00:00:00Z');
+const BUCKET_SECONDS = 3600;
+
+function stat(avg: number, spread = 0): SeriesStat {
+  return { avg, min: avg - spread, max: avg + spread };
+}
+
+/** A bucket `hour` hours after the start of the range. */
+function bucket(hour: number, current: number, anomalyCount = 0, count = 10): SeriesBucket {
+  const startAt = new Date(FROM.getTime() + hour * BUCKET_SECONDS * 1000);
   return {
-    readingId: id,
-    capturedAt: new Date(iso),
-    voltage: 220,
-    current,
-    powerFactor: 0.95,
-    frequency: 60,
-    activePowerKw: null,
-    leakageCurrentAmps: null,
+    startAt,
+    lastCapturedAt: new Date(startAt.getTime() + 59 * 60 * 1000),
+    count,
+    anomalyCount,
+    anomalyType: anomalyCount > 0 ? 'OVERCURRENT' : null,
+    voltage: stat(220, 2),
+    current: stat(current, 1),
+    powerFactor: stat(0.95),
+    frequency: stat(60),
     temperatureCelsius: null,
-    detectedAnomalyType: anomaly,
-    detectedSeverity: anomaly ? 'WARNING' : null,
+  };
+}
+
+function seriesOf(...buckets: SeriesBucket[]): MeasurementSeries {
+  return {
+    from: FROM,
+    to: new Date(FROM.getTime() + 24 * BUCKET_SECONDS * 1000),
+    bucketSeconds: BUCKET_SECONDS,
+    totalReadings: buckets.reduce((sum, b) => sum + b.count, 0),
+    buckets,
   };
 }
 
@@ -33,14 +51,10 @@ describe('TelemetryChart', () => {
     }).compileComponents();
   });
 
-  it('renders SVG chart, KPIs, and anomaly markers for historical readings', () => {
+  it('renders SVG chart, KPIs, and anomaly markers for the aggregated buckets', () => {
     const fixture = TestBed.createComponent(TelemetryChart);
     fixture.componentRef.setInput('preset', '24h');
-    fixture.componentRef.setInput('measurements', [
-      makeMeasurement('r1', '2026-12-01T08:00:00Z', 0.12),
-      makeMeasurement('r2', '2026-12-01T09:00:00Z', 11.82, 'OVERCURRENT'),
-      makeMeasurement('r3', '2026-12-01T10:00:00Z', 9.9),
-    ]);
+    fixture.componentRef.setInput('series', seriesOf(bucket(1, 0.12), bucket(2, 11.82, 3), bucket(3, 9.9)));
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
@@ -50,13 +64,51 @@ describe('TelemetryChart', () => {
     expect(el.querySelectorAll('.tc-metric-tab').length).toBe(4);
   });
 
+  it('uses the real bucket minimum and maximum for the KPIs, not the bucket averages', () => {
+    const fixture = TestBed.createComponent(TelemetryChart);
+    fixture.componentRef.setInput('preset', '24h');
+    fixture.componentRef.setInput('series', seriesOf(bucket(1, 5), bucket(2, 6)));
+    fixture.detectChanges();
+
+    // current spread is ±1 per bucket: min 4 (bucket 1), max 7 (bucket 2)
+    const kpis = (fixture.nativeElement as HTMLElement).querySelector('.tc-kpis')?.textContent ?? '';
+    expect(kpis).toContain('4');
+    expect(kpis).toContain('7');
+  });
+
+  it('breaks the line at a gap of missing buckets instead of connecting across it', () => {
+    const fixture = TestBed.createComponent(TelemetryChart);
+    fixture.componentRef.setInput('preset', '24h');
+    fixture.componentRef.setInput('series', seriesOf(bucket(1, 5), bucket(2, 6), bucket(10, 7), bucket(11, 8)));
+    fixture.detectChanges();
+
+    const line = (fixture.nativeElement as HTMLElement).querySelector('svg path.tc-line')?.getAttribute('d') ?? '';
+    expect(line.match(/M /g)?.length).toBe(2);
+  });
+
+  it('draws the alerts inside the window as markers and counts them, ignoring the ones outside', () => {
+    const fixture = TestBed.createComponent(TelemetryChart);
+    fixture.componentRef.setInput('preset', '24h');
+    fixture.componentRef.setInput('series', seriesOf(bucket(1, 5), bucket(2, 6)));
+    const at = (hour: number): Date => new Date(FROM.getTime() + hour * BUCKET_SECONDS * 1000);
+    fixture.componentRef.setInput('alerts', [
+      { id: 'a1', equipmentId: 'e1', severity: 'CRITICAL', anomalyType: 'OVERCURRENT', status: 'OPEN', capturedAt: at(2) },
+      { id: 'a2', equipmentId: 'e1', severity: 'NON_CRITICAL', anomalyType: 'LOW_POWER_FACTOR', status: 'RESOLVED', capturedAt: at(3) },
+      { id: 'a3', equipmentId: 'e1', severity: 'CRITICAL', anomalyType: 'OVERCURRENT', status: 'OPEN', capturedAt: at(-5) },
+    ]);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('svg g.tc-alert').length).toBe(2);
+    expect(el.querySelectorAll('svg g.tc-alert--critical').length).toBe(1);
+    expect(el.querySelectorAll('svg g.tc-alert--resolved').length).toBe(1);
+    expect(el.querySelector('.tc-alerts')?.textContent).toContain('alertsInPeriod'); // counts are interpolated by the translation
+  });
+
   it('switches metrics when another electrical tab is clicked', () => {
     const fixture = TestBed.createComponent(TelemetryChart);
     fixture.componentRef.setInput('preset', '7d');
-    fixture.componentRef.setInput('measurements', [
-      makeMeasurement('r1', '2026-12-01T08:00:00Z', 0.12),
-      makeMeasurement('r2', '2026-12-01T09:00:00Z', 11.82),
-    ]);
+    fixture.componentRef.setInput('series', seriesOf(bucket(1, 0.12), bucket(2, 11.82)));
     fixture.detectChanges();
 
     const tabs = fixture.nativeElement.querySelectorAll('.tc-metric-tab') as NodeListOf<HTMLButtonElement>;
@@ -69,45 +121,36 @@ describe('TelemetryChart', () => {
 });
 
 describe('MonitoringStore.loadHistorySeries', () => {
-  it('splits 1-year queries into 12 valid <=31-day slices and sorts chronologically', () => {
-    const requestedRanges: { from: Date; to: Date }[] = [];
+  it('asks the backend for one aggregated series, whatever the window', () => {
+    const requests: { range: { from: Date; to: Date }; buckets: number }[] = [];
+    let rawPageCalls = 0;
     const mockPort: Partial<MonitoringPort> = {
-      getMeasurements: (_storeId, _areaId, _eqId, range, page): ReturnType<MonitoringPort['getMeasurements']> => {
-        requestedRanges.push(range);
-        const item = makeMeasurement(`r-${requestedRanges.length}`, range.from.toISOString(), requestedRanges.length);
-        const result: Page<Measurement> = {
-          items: [item],
-          page,
-          pageSize: 50,
-          totalCount: 1,
-          totalPages: 1,
-          hasMore: false,
-        };
-        return of(result);
+      getMeasurementSeries: (_storeId, _areaId, _eqId, range, buckets) => {
+        requests.push({ range, buckets });
+        return of(seriesOf(bucket(1, 5)));
+      },
+      getMeasurements: () => {
+        rawPageCalls++;
+        throw new Error('raw pages must not be used for the chart');
       },
     };
 
     TestBed.configureTestingModule({
       providers: [
         { provide: MonitoringPort, useValue: mockPort },
+        { provide: TelemetryStreamPort, useValue: { updates$: new Subject(), reconnected$: new Subject(), live$: of(true) } },
+        { provide: EquipmentAlertsPort, useValue: { live$: new Subject(), reconnected$: new Subject(), forEquipment: () => of([]) } },
         { provide: PageVisibilityPort, useValue: { visible$: of(true), isVisible: () => true } },
       ],
     });
 
     const store = TestBed.inject(MonitoringStore);
     const now = new Date('2026-12-02T00:00:00Z');
-    store.loadHistorySeries('s1', 'a1', 'e1', '1y', {
-      from: new Date(now.getTime() - 365 * 86_400_000),
-      to: now,
-    });
+    store.loadHistorySeries('s1', 'a1', 'e1', '1y', { from: new Date(now.getTime() - 365 * 86_400_000), to: now });
 
-    expect(requestedRanges.length).toBe(12);
-    for (const r of requestedRanges) {
-      expect(dateRangeProblem(r)).toBeNull();
-    }
-
-    const data = store.historySeries.data();
-    expect(data?.length).toBe(12);
-    expect(data![0].capturedAt.getTime()).toBeLessThan(data![11].capturedAt.getTime());
+    expect(requests.length).toBe(1);
+    expect(requests[0].buckets).toBe(120);
+    expect(rawPageCalls).toBe(0);
+    expect(store.historySeries.data()?.buckets.length).toBe(1);
   });
 });

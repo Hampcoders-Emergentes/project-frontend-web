@@ -13,7 +13,9 @@ import {
   type EquipmentTelemetry,
   type GridStatusSnapshot,
   type Measurement,
+  type MeasurementSeries,
   type RiskLevel,
+  type SeriesStat,
   type StoreConnectivity,
   toConnectivityStatus,
   toGridStatus,
@@ -87,6 +89,7 @@ interface EquipmentRiskResponse {
   riskLevel: string;
   operationalState: string;
   reasons: string[];
+  reasonDetails?: { code: string; values: Record<string, string> }[];
   openCriticalAlerts: number;
   openNonCriticalAlerts: number;
   lastReading: ElectricalReadingResponse | null;
@@ -102,6 +105,32 @@ interface EquipmentTelemetryResponse {
 interface MeasurementHistoryResponse extends ElectricalReadingResponse {
   readingId: string;
 }
+
+interface SeriesStatResponse { avg: number; min: number; max: number }
+
+interface MeasurementSeriesResponse {
+  fromUtc: string;
+  toUtc: string;
+  bucketSeconds: number;
+  totalReadings: number;
+  buckets: {
+    startUtc: string;
+    lastCapturedAtUtc: string;
+    count: number;
+    anomalyCount: number;
+    anomalyType: string | null;
+    voltage: SeriesStatResponse;
+    current: SeriesStatResponse;
+    powerFactor: SeriesStatResponse;
+    frequency: SeriesStatResponse;
+    temperatureCelsius: SeriesStatResponse | null;
+  }[];
+}
+
+/** The series endpoint is the only history call that accepts up to a year (366 days). */
+const SERIES_MAX_DAYS = 366;
+
+const toStat = (s: SeriesStatResponse): SeriesStat => ({ avg: s.avg, min: s.min, max: s.max });
 
 interface ConnectivityResponse {
   generatedAtUtc: string;
@@ -211,6 +240,7 @@ export class MonitoringApi implements MonitoringPort {
         riskLevel: toRiskLevel(r.riskLevel),
         operationalState: toOperationalState(r.operationalState),
         reasons: r.reasons,
+        reasonDetails: (r.reasonDetails ?? []).map((d) => ({ code: d.code, values: d.values })),
         openCriticalAlerts: r.openCriticalAlerts,
         openNonCriticalAlerts: r.openNonCriticalAlerts,
         lastReading: r.lastReading === null ? null : toReading(r.lastReading),
@@ -243,6 +273,41 @@ export class MonitoringApi implements MonitoringPort {
     );
   }
 
+  getMeasurementSeries(
+    storeId: string,
+    areaId: string,
+    equipmentId: string,
+    range: DateRange,
+    buckets: number,
+  ): Observable<MeasurementSeries> {
+    return defer(() => {
+      const { from, to } = serializeRange(range, SERIES_MAX_DAYS);
+      return this.api.get<MeasurementSeriesResponse>(
+        this.equipmentPath(storeId, areaId, equipmentId, 'measurements', 'series'),
+        { from, to, buckets },
+      );
+    }).pipe(
+      map((r) => ({
+        from: new Date(r.fromUtc),
+        to: new Date(r.toUtc),
+        bucketSeconds: r.bucketSeconds,
+        totalReadings: r.totalReadings,
+        buckets: r.buckets.map((b) => ({
+          startAt: new Date(b.startUtc),
+          lastCapturedAt: new Date(b.lastCapturedAtUtc),
+          count: b.count,
+          anomalyCount: b.anomalyCount,
+          anomalyType: b.anomalyType,
+          voltage: toStat(b.voltage),
+          current: toStat(b.current),
+          powerFactor: toStat(b.powerFactor),
+          frequency: toStat(b.frequency),
+          temperatureCelsius: b.temperatureCelsius === null ? null : toStat(b.temperatureCelsius),
+        })),
+      })),
+    );
+  }
+
   getConnectivity(storeId: string): Observable<StoreConnectivity> {
     return this.api.get<ConnectivityResponse>(apiPath('stores', storeId, 'sensors', 'connectivity')).pipe(
       map((r) => ({
@@ -267,7 +332,7 @@ export class MonitoringApi implements MonitoringPort {
     );
   }
 
-  private equipmentPath(storeId: string, areaId: string, equipmentId: string, resource: string): string {
-    return apiPath('stores', storeId, 'areas', areaId, 'equipment', equipmentId, resource);
+  private equipmentPath(storeId: string, areaId: string, equipmentId: string, ...resource: string[]): string {
+    return apiPath('stores', storeId, 'areas', areaId, 'equipment', equipmentId, ...resource);
   }
 }

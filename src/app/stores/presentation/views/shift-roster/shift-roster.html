@@ -241,8 +241,8 @@
   <app-dialog [heading]="'stores.shifts.invite.scanTitle' | translate"
     [description]="'stores.shifts.invite.scanMessage' | translate" (closed)="scanBaseline.set(null)">
     @if (invites.qrImage(); as qr) {
-      <div class="ui-stack" style="align-items: center; text-align: center">
-        <img [src]="qr.dataUrl" style="width: min(80vw, 60vh, 26rem); height: auto; image-rendering: pixelated"
+      <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; width: 100%; text-align: center">
+        <img [src]="qr.dataUrl" style="display: block; margin: 0 auto; width: min(80vw, 55vh, 28rem); height: auto; image-rendering: pixelated"
           [alt]="'stores.shifts.invite.qrAlt' | translate: { code: invite.inviteCode }" />
         <p class="ui-flush"><strong>{{ invite.inviteCode }}</strong></p>
         <p class="text-meta ui-flush">{{ 'stores.shifts.invite.expires' | translate }}: {{ invite.expiresAt | localizedDate: 'dateTime' }}</p>

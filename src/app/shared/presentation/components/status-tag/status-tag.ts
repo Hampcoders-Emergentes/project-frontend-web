@@ -17,6 +17,7 @@ export interface StatusAppearance {
 @Component({
   imports: [Icon],
   selector: 'app-status-tag',
+  styleUrl: './status-tag.css',
   templateUrl: './status-tag.html',
 })
 export class StatusTag {

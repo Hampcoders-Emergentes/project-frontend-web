@@ -29,6 +29,7 @@ const DAY_MS = 86_400_000;
 @Component({
   imports: [ReactiveFormsModule, TranslatePipe, Dialog, ErrorNotice, Freshness, Icon, Pagination, StatePanel, LocalizedDatePipe],
   selector: 'app-shift-roster-view',
+  styleUrl: './shift-roster.css',
   templateUrl: './shift-roster.html',
 })
 export class ShiftRosterView {

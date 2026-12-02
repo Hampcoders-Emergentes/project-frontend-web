@@ -1,0 +1,25 @@
+<div role="status" aria-busy="true">
+  <span class="sr-only">{{ label() }}</span>
+  @if (variant() === 'cards') {
+    <div class="skeleton--cards" aria-hidden="true">
+      @for (item of items(); track item) {
+        <div class="skeleton__card">
+          <span class="ui-skeleton skeleton__line skeleton__line--short"></span>
+          <span class="ui-skeleton skeleton__line skeleton__line--title"></span>
+          <span class="ui-skeleton skeleton__line skeleton__line--metric"></span>
+          <span class="ui-skeleton skeleton__line"></span>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="skeleton--rows" aria-hidden="true">
+      @for (item of items(); track item) {
+        <div class="skeleton__row">
+          <span class="ui-skeleton skeleton__cell"></span>
+          <span class="ui-skeleton skeleton__cell"></span>
+          <span class="ui-skeleton skeleton__cell"></span>
+        </div>
+      }
+    </div>
+  }
+</div>

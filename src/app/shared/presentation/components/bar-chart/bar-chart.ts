@@ -15,44 +15,8 @@ export interface BarDatum {
 @Component({
   imports: [LocalizedNumberPipe],
   selector: 'app-bar-chart',
-  styles: `
-    :host { display: grid; gap: var(--space-1); }
-    svg { width: 100%; height: 12rem; display: block; }
-    .bar { fill: var(--color-cyan); }
-    .gap { fill: none; stroke: var(--color-offline); stroke-dasharray: 3 3; }
-    .axis { stroke: var(--border-subtle); }
-    details summary { cursor: pointer; color: var(--color-primary); font-weight: var(--font-weight-semibold); }
-  `,
-  template: `
-    <figure class="ui-flush">
-      <figcaption class="text-meta">{{ caption() }} ({{ unit() }})</figcaption>
-      <svg role="img" [attr.aria-label]="caption() + ' (' + unit() + ')'" [attr.viewBox]="'0 0 ' + width + ' ' + height" preserveAspectRatio="none">
-        <line class="axis" x1="0" [attr.y1]="height - 1" [attr.x2]="width" [attr.y2]="height - 1" />
-        @for (bar of bars(); track $index) {
-          @if (bar.value === null) {
-            <rect class="gap" [attr.x]="bar.x" [attr.y]="height - 8" [attr.width]="bar.width" height="7" />
-          } @else {
-            <rect class="bar" [attr.x]="bar.x" [attr.y]="height - bar.height" [attr.width]="bar.width" [attr.height]="bar.height">
-              <title>{{ bar.label }}: {{ bar.value | localizedNumber: fractionDigits() }} {{ unit() }}</title>
-            </rect>
-          }
-        }
-      </svg>
-    </figure>
-    <details>
-      <summary>{{ tableLabel() }}</summary>
-      <div class="ui-table-wrap" role="region" tabindex="0" [attr.aria-label]="caption()">
-        <table class="ui-table">
-          <thead><tr><th scope="col">{{ labelHeader() }}</th><th scope="col" class="num">{{ unit() }}</th></tr></thead>
-          <tbody>
-            @for (datum of data(); track $index) {
-              <tr><th scope="row">{{ datum.label }}</th><td class="num">{{ datum.value === null ? gapLabel() : (datum.value | localizedNumber: fractionDigits()) }}</td></tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </details>
-  `,
+  styleUrl: './bar-chart.css',
+  templateUrl: './bar-chart.html',
 })
 export class BarChart {
   readonly data = input.required<readonly BarDatum[]>();

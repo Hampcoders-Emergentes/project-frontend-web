@@ -28,7 +28,7 @@ type ItemGroup = FormGroup<{ code: FormControl<string>; label: FormControl<strin
 @Component({
   imports: [ReactiveFormsModule, TranslatePipe, Dialog, ErrorNotice, StatePanel, LocalizedDatePipe, Pagination],
   selector: 'app-compliance-checklist-view',
-  styles: '.checklist__items { gap: var(--space-2); }',
+  styleUrl: './checklist.css',
   templateUrl: './checklist.html',
 })
 export class ComplianceChecklistView {

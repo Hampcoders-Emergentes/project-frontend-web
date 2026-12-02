@@ -1,0 +1,61 @@
+:host {
+  display: block;
+}
+
+.skeleton--cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-2);
+}
+
+.skeleton--rows {
+  display: grid;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+}
+
+.skeleton__card {
+  display: grid;
+  gap: 0.75rem;
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+}
+
+.skeleton__row {
+  display: flex;
+  gap: var(--space-2);
+  padding: 0.875rem var(--space-2);
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.skeleton__row:last-child {
+  border-block-end: 0;
+}
+
+.skeleton__line {
+  height: 0.875rem;
+}
+
+.skeleton__line--short {
+  width: 40%;
+}
+
+.skeleton__line--title {
+  width: 70%;
+  height: 1.25rem;
+}
+
+.skeleton__line--metric {
+  width: 55%;
+  height: 2rem;
+}
+
+.skeleton__cell {
+  flex: 1;
+  height: 0.875rem;
+}

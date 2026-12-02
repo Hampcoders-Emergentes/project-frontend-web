@@ -9,24 +9,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 @Component({
   imports: [TranslatePipe],
   selector: 'app-signature-pad',
-  styles: `
-    :host { display: grid; gap: var(--space-1); }
-    canvas { width: 100%; max-width: 36rem; height: 12rem; border: 1px dashed var(--color-border-control); border-radius: var(--radius-control);
-      background: var(--color-white); touch-action: none; cursor: crosshair; }
-  `,
-  template: `
-    <p class="ui-field__hint" [id]="instructionsId()">{{ 'compliance.signature.instructions' | translate }}</p>
-    <canvas #canvas width="720" height="240" role="img" tabindex="0"
-      [attr.aria-label]="'compliance.signature.canvasLabel' | translate"
-      [attr.aria-describedby]="instructionsId()"
-      (pointerdown)="start($event)" (pointermove)="draw($event)" (pointerup)="end()" (pointercancel)="end()" (pointerleave)="end()"></canvas>
-    <div class="ui-actions">
-      <button class="ui-button ui-button--secondary ui-button--small" type="button" [disabled]="empty()" (click)="clear()">
-        {{ 'compliance.signature.clear' | translate }}
-      </button>
-      <span class="text-meta" aria-live="polite">{{ (empty() ? 'compliance.signature.empty' : 'compliance.signature.drawn') | translate }}</span>
-    </div>
-  `,
+  styleUrl: './signature-pad.css',
+  templateUrl: './signature-pad.html',
 })
 export class SignaturePad {
   readonly instructionsId = input.required<string>();

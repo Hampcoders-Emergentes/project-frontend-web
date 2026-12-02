@@ -1,0 +1,33 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.switcher {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.switcher select {
+  min-width: 12rem;
+  max-width: 18rem;
+}
+
+.all-stores {
+  color: var(--text-secondary);
+}
+
+@media (max-width: 640px) {
+  .switcher select {
+    min-width: 0;
+    max-width: 11rem;
+  }
+
+  .live span,
+  .all-stores span {
+    display: none;
+  }
+}

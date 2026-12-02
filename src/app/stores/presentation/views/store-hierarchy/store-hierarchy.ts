@@ -23,6 +23,7 @@ import type { Area, Equipment } from '@stores/domain/model/store-hierarchy';
 @Component({
   imports: [ReactiveFormsModule, RouterLink, TranslatePipe, ErrorNotice, Icon, StatePanel, Dialog],
   selector: 'app-store-hierarchy-view',
+  styleUrl: './store-hierarchy.css',
   templateUrl: './store-hierarchy.html',
 })
 export class StoreHierarchyView {

@@ -33,6 +33,7 @@ const EMPTY_FILTER: AlertHistoryFilter = { status: null, severity: null, equipme
 @Component({
   imports: [ReactiveFormsModule, RouterLink, TranslatePipe, AlertDetailDialog, AlertTable, ErrorNotice, Freshness, StatePanel, Pagination],
   selector: 'app-alert-center-view',
+  styleUrl: './alert-center.css',
   templateUrl: './alert-center.html',
 })
 export class AlertCenterView {

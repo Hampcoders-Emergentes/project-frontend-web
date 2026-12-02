@@ -1,0 +1,79 @@
+<section class="ui-stack" aria-labelledby="sig-current-title">
+  <h2 id="sig-current-title">{{ 'compliance.signature.current' | translate }}</h2>
+  @if (store.signature.initialLoading()) {
+    <app-state-panel kind="loading" [heading]="'shared.states.loading' | translate" />
+  } @else if (store.signature.error(); as failure) {
+    <app-error-notice [error]="failure" [retryable]="true" (retry)="load()" />
+  } @else if (store.signature.data(); as sig) {
+    <div class="ui-card ui-stack ui-stack--tight">
+      <dl class="ui-dl">
+        <dt>{{ 'compliance.signature.signerName' | translate }}</dt>
+        <dd>{{ sig.signerName }}</dd>
+        <dt>{{ 'compliance.signature.signerTitle' | translate }}</dt>
+        <dd>{{ sig.signerTitle }}</dd>
+        <dt>{{ 'compliance.signature.signedAt' | translate }}</dt>
+        <dd>{{ sig.signedAt | localizedDate: 'dateTime' }}</dd>
+      </dl>
+      @if (previewUrl(); as url) {
+        <img [src]="url" [alt]="'compliance.signature.previewAlt' | translate: { name: sig.signerName }" class="signature-preview" />
+      } @else {
+        <div>
+          <button class="ui-button ui-button--secondary ui-button--small" type="button" (click)="preview()">
+            {{ 'compliance.signature.showPreview' | translate }}
+          </button>
+        </div>
+      }
+    </div>
+  } @else {
+    <p class="ui-notice">{{ 'compliance.signature.none' | translate }}</p>
+  }
+</section>
+
+<section class="ui-card ui-stack" aria-labelledby="sig-new-title">
+  <h2 id="sig-new-title">{{ 'compliance.signature.register' | translate }}</h2>
+  @if (store.signatureState.error(); as failure) {
+    <app-error-notice [error]="failure" />
+  }
+  @if (store.signatureState.succeededAt()) {
+    <p class="ui-notice ui-notice--success" role="status">{{ 'compliance.signature.saved' | translate }}</p>
+  }
+  <form class="ui-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="ui-form-grid">
+      <div class="ui-field">
+        <label class="ui-field__label" for="sig-name">{{ 'compliance.signature.signerName' | translate }}</label>
+        <input
+          class="ui-input"
+          id="sig-name"
+          formControlName="signerName"
+          autocomplete="name"
+          [attr.aria-invalid]="(form.controls.signerName.invalid && form.controls.signerName.touched) || null"
+        />
+        @if (form.controls.signerName.invalid && form.controls.signerName.touched) {
+          <p class="ui-field__error">{{ 'shared.validation.required' | translate }}</p>
+        }
+      </div>
+      <div class="ui-field">
+        <label class="ui-field__label" for="sig-title">{{ 'compliance.signature.signerTitle' | translate }}</label>
+        <input
+          class="ui-input"
+          id="sig-title"
+          formControlName="signerTitle"
+          autocomplete="organization-title"
+          [attr.aria-invalid]="(form.controls.signerTitle.invalid && form.controls.signerTitle.touched) || null"
+        />
+        @if (form.controls.signerTitle.invalid && form.controls.signerTitle.touched) {
+          <p class="ui-field__error">{{ 'shared.validation.required' | translate }}</p>
+        }
+      </div>
+    </div>
+    <app-signature-pad instructionsId="sig-instructions" (signatureChange)="image.set($event)" />
+    @if (imageProblem(); as key) {
+      <p class="ui-field__error" role="alert">{{ key | translate }}</p>
+    }
+    <div>
+      <button class="ui-button" type="submit" [disabled]="store.signatureState.submitting()">
+        {{ (store.signatureState.submitting() ? 'shared.actions.saving' : 'compliance.signature.register') | translate }}
+      </button>
+    </div>
+  </form>
+</section>

@@ -14,27 +14,8 @@ const DAY_MS = 86_400_000;
 @Component({
   imports: [ReactiveFormsModule, TranslatePipe],
   selector: 'app-date-range-form',
-  template: `
-    <form class="ui-actions" [formGroup]="form" (ngSubmit)="submit()" [attr.aria-label]="legend()">
-      <div class="ui-field">
-        <label class="ui-field__label" [for]="idPrefix() + '-from'">{{ 'shared.labels.fromDay' | translate }}</label>
-        <input class="ui-input" type="date" [id]="idPrefix() + '-from'" formControlName="from" [attr.aria-invalid]="problem() !== null || null" />
-      </div>
-      <div class="ui-field">
-        <label class="ui-field__label" [for]="idPrefix() + '-to'">{{ 'shared.labels.toDay' | translate }}</label>
-        <input class="ui-input" type="date" [id]="idPrefix() + '-to'" formControlName="to" [attr.aria-invalid]="problem() !== null || null"
-          [attr.aria-describedby]="problem() ? idPrefix() + '-error' : null" />
-      </div>
-      <ng-content />
-      <button class="ui-button ui-button--secondary ui-align-end" type="submit" [disabled]="disabled()">{{ submitLabel() ?? ('shared.actions.apply' | translate) }}</button>
-    </form>
-    @if (problem(); as key) {
-      <p class="ui-field__error" role="alert" [id]="idPrefix() + '-error'">{{ key | translate }}</p>
-    } @else {
-      <p class="ui-field__hint">{{ 'shared.dateRange.hint' | translate }}</p>
-    }
-  `,
-  styles: ':host { display: grid; gap: 0.375rem; }',
+  styleUrl: './date-range-form.css',
+  templateUrl: './date-range-form.html',
 })
 export class DateRangeForm implements OnInit {
   /** Unique prefix for input ids. */

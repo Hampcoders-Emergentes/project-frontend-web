@@ -18,39 +18,8 @@ import { LocalizedNumberPipe } from '@shared/presentation/pipes/localized-number
 @Component({
   imports: [TranslatePipe, Icon, LocalizedDatePipe, LocalizedNumberPipe],
   selector: 'app-reading-values',
-  template: `
-    @if (reading(); as value) {
-      @if (fresh()) {
-        <dl class="ui-dl tnum">
-          <dt>{{ 'monitoring.reading.voltage' | translate }}</dt><dd>{{ value.voltage | localizedNumber: 1 }} V</dd>
-          <dt>{{ 'monitoring.reading.current' | translate }}</dt><dd>{{ value.current | localizedNumber: 2 }} A</dd>
-          @if (value.activePowerKw !== null) {
-            <dt>{{ 'monitoring.reading.power' | translate }}</dt><dd>{{ value.activePowerKw | localizedNumber: 2 }} kW</dd>
-          }
-          <dt>{{ 'monitoring.reading.powerFactor' | translate }}</dt><dd>{{ value.powerFactor | localizedNumber: 2 }}</dd>
-          <dt>{{ 'monitoring.reading.frequency' | translate }}</dt><dd>{{ value.frequency | localizedNumber: 1 }} Hz</dd>
-          <dt>{{ 'monitoring.reading.temperature' | translate }}</dt><dd>{{ value.temperatureCelsius === null ? '—' : (value.temperatureCelsius | localizedNumber: 1) + ' °C' }}</dd>
-          @if (value.leakageCurrentAmps !== null) {
-            <dt>{{ 'monitoring.reading.leakage' | translate }}</dt><dd>{{ value.leakageCurrentAmps * 1000 | localizedNumber: 1 }} mA</dd>
-          }
-        </dl>
-        <p class="text-meta ui-flush">{{ 'monitoring.reading.capturedAt' | translate: { time: (value.capturedAt | localizedDate: 'dateTime') } }}</p>
-      } @else {
-        <p class="reading-values__stale ui-flush">
-          <app-icon name="clock" />
-          <span><strong>{{ 'monitoring.reading.noFreshData' | translate }}</strong> · {{ 'monitoring.reading.lastCaptured' | translate: { time: (value.capturedAt | localizedDate: 'dateTime') } }}</span>
-        </p>
-      }
-    } @else {
-      <p class="reading-values__stale ui-flush">
-        <app-icon name="wifi-off" />{{ 'monitoring.reading.noData' | translate }}
-      </p>
-    }
-  `,
-  styles: `
-    :host { display: grid; gap: 0.5rem; }
-    .reading-values__stale { display: flex; gap: 0.5rem; align-items: baseline; color: var(--text-secondary); }
-  `,
+  styleUrl: './reading-values.css',
+  templateUrl: './reading-values.html',
 })
 export class ReadingValues {
   readonly reading = input<ElectricalReading | null>(null);

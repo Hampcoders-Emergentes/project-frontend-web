@@ -1,0 +1,25 @@
+<a class="ui-button ui-button--ghost ui-button--small all-stores" routerLink="/stores" [attr.aria-label]="'stores.switcher.allStores' | translate">
+  <app-icon class="ui-button__icon" name="chevron-left" />
+  <span>{{ 'stores.switcher.allStores' | translate }}</span>
+</a>
+@if (directory.activeStore(); as active) {
+  <label class="switcher">
+    <app-icon name="building-store" />
+    <span class="sr-only">{{ 'stores.switcher.label' | translate }}</span>
+    <select class="ui-input" [value]="active.id" (change)="switchTo($event)">
+      @for (store of options(); track store.id) {
+        <option [value]="store.id">{{ store.name }}</option>
+      }
+    </select>
+  </label>
+}
+<span
+  class="ui-tag live"
+  role="status"
+  [class.ui-tag--info]="live()"
+  [class.ui-tag--warning]="liveState() === 'reconnecting'"
+  [attr.title]="liveLabel() | translate"
+>
+  <app-icon class="ui-tag__icon" [name]="live() ? 'broadcast' : liveState() === 'reconnecting' ? 'loader-2' : 'refresh'" />
+  <span>{{ liveLabel() | translate }}</span>
+</span>

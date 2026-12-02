@@ -6,7 +6,8 @@ import { watchSessionEnd } from '@iam/presentation/session-shell';
 @Component({
   imports: [RouterOutlet],
   selector: 'app-root',
-  template: '<router-outlet />',
+  styleUrl: './app.css',
+  templateUrl: './app.html',
 })
 export class App {
   constructor() {

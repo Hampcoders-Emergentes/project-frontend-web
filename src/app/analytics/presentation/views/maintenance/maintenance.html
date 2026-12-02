@@ -1,0 +1,69 @@
+<section class="ui-stack" aria-labelledby="pred-title">
+  <div class="ui-section-header ui-flush">
+    <h2 id="pred-title">{{ 'analytics.maintenance.title' | translate }}</h2>
+    <div class="ui-field">
+      <label class="ui-field__label" for="pred-days">{{ 'analytics.maintenance.horizon' | translate }}</label>
+      <select class="ui-input" id="pred-days" [value]="days()" (change)="setDays($event)">
+        @for (option of [7, 14, 30]; track option) {
+          <option [value]="option">{{ 'analytics.maintenance.days' | translate: { days: option } }}</option>
+        }
+      </select>
+    </div>
+  </div>
+  @if (store.predictions.initialLoading()) {
+    <app-state-panel kind="loading" [heading]="'shared.states.loading' | translate" />
+  } @else if (store.predictions.error(); as failure) {
+    <app-error-notice [error]="failure" [retryable]="true" (retry)="load()" />
+  } @else if (store.predictions.data(); as data) {
+    <p class="text-meta ui-flush">
+      {{ 'analytics.maintenance.analysed' | translate: { count: data.analysedEquipment, time: (data.generatedAt | localizedDate: 'dateTime') } }}
+    </p>
+    @if (data.insufficientDataEquipmentIds.length > 0) {
+      <p class="ui-notice ui-notice--warning">
+        {{ 'analytics.maintenance.insufficient' | translate: { count: data.insufficientDataEquipmentIds.length } }}
+      </p>
+    }
+    @if (data.predictions.length === 0 && data.analysedEquipment === 0) {
+      <app-state-panel
+        kind="empty"
+        [heading]="'analytics.maintenance.noneAnalysed' | translate"
+        [message]="'analytics.maintenance.noneAnalysedMessage' | translate"
+      />
+    } @else if (data.predictions.length === 0) {
+      <app-state-panel
+        kind="empty"
+        [heading]="'analytics.maintenance.none' | translate"
+        [message]="'analytics.maintenance.noneMessage' | translate"
+      />
+    } @else {
+      <ul class="ui-grid ui-list">
+        @for (p of data.predictions; track p.equipmentId) {
+          <li class="ui-card ui-stack ui-stack--tight">
+            <h3>{{ p.equipmentName }}</h3>
+            <p
+              class="ui-tag ui-flush ui-self-start"
+              [class.ui-tag--critical]="p.severity === 'HIGH'"
+              [class.ui-tag--warning]="p.severity !== 'HIGH'"
+            >
+              {{ 'analytics.maintenance.severity' | translate: { severity: ('analytics.maintenance.severities.' + p.severity | translate) } }}
+            </p>
+            @if (p.daysToPowerFactorLimit !== null) {
+              <p class="ui-flush">{{ 'analytics.maintenance.daysToLimit' | translate: { days: p.daysToPowerFactorLimit } }}</p>
+            }
+            @for (f of p.findings; track f.code) {
+              <div>
+                <strong>{{ f.description }}</strong><br />
+                <span class="text-meta">{{ f.recommendedAction }}</span>
+              </div>
+            }
+            @if (p.recommendedWindow; as w) {
+              <p class="text-meta ui-flush">
+                {{ 'analytics.maintenance.window' | translate }}: {{ w.start | localizedDate: 'dateTime' }} – {{ w.end | localizedDate: 'dateTime' }}
+              </p>
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>

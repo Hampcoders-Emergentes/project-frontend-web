@@ -1,0 +1,49 @@
+<section class="ui-card ui-stack" aria-labelledby="thresholds-title">
+  <div>
+    <h2 id="thresholds-title">{{ 'stores.thresholds.title' | translate }}</h2>
+    @if (thresholds()?.isDefault) {
+      <p class="ui-notice ui-notice--warning">{{ 'stores.thresholds.defaultWarning' | translate }}</p>
+    }
+  </div>
+  @if (error(); as failure) {
+    <app-error-notice [error]="failure" />
+  }
+  @if (saved()) {
+    <p class="ui-notice ui-notice--success" role="status">{{ 'stores.thresholds.saved' | translate }}</p>
+  }
+  <form class="ui-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="ui-form-grid">
+      @for (item of fields; track item.field) {
+        <div class="ui-field">
+          <label class="ui-field__label" [for]="'th-' + item.field">
+            {{ 'stores.thresholds.fields.' + item.field | translate }}
+            @if (item.unit) {
+              <span class="text-meta">({{ item.unit }})</span>
+            }
+          </label>
+          <input
+            class="ui-input tnum"
+            type="number"
+            inputmode="decimal"
+            [step]="item.field === 'minPowerFactor' ? 0.01 : 'any'"
+            [id]="'th-' + item.field"
+            [formControlName]="item.field"
+            [attr.aria-invalid]="invalid(item.field) || null"
+            [attr.aria-describedby]="invalid(item.field) ? 'th-' + item.field + '-error' : null"
+          />
+          @if (invalid(item.field)) {
+            <p class="ui-field__error" [id]="'th-' + item.field + '-error'">{{ errorText(item.field) | translate }}</p>
+          }
+        </div>
+      }
+    </div>
+    @if (temperatureOrderInvalid()) {
+      <p class="ui-field__error">{{ 'stores.thresholds.temperatureOrder' | translate }}</p>
+    }
+    <div class="ui-actions">
+      <button class="ui-button" type="submit" [disabled]="submitting()">
+        {{ (submitting() ? 'shared.actions.saving' : 'shared.actions.save') | translate }}
+      </button>
+    </div>
+  </form>
+</section>

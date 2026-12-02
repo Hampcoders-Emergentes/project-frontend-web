@@ -1,0 +1,11 @@
+:host {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.reading-values__stale {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  color: var(--text-secondary);
+}

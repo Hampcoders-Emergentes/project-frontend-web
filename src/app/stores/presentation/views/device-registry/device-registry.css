@@ -1,0 +1,11 @@
+.device-key {
+  border-color: var(--color-warning);
+}
+
+.device-key__value {
+  display: block;
+  padding: var(--space-1) var(--space-2);
+  overflow-wrap: anywhere;
+  background: var(--canvas-bg);
+  border-radius: var(--radius-control);
+}

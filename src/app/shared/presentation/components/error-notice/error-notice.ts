@@ -17,23 +17,8 @@ import { Icon } from '@shared/presentation/components/icon/icon';
 @Component({
   imports: [TranslatePipe, Icon],
   selector: 'app-error-notice',
-  template: `
-    <div class="ui-notice ui-notice--error" role="alert">
-      <app-icon class="ui-notice__icon" name="alert-circle" />
-      <div class="ui-notice__body">
-        <p class="ui-notice__text">{{ message() ?? (messageKey() | translate) }}</p>
-        @if (error().traceId; as traceId) {
-          <p class="text-meta">{{ 'shared.errors.traceId' | translate: { traceId } }}</p>
-        }
-      </div>
-      @if (retryable()) {
-        <button class="ui-button ui-button--secondary ui-button--small" type="button" (click)="retry.emit()">
-          <app-icon class="ui-button__icon" name="refresh" />
-          {{ (kind() === 'conflict' ? 'shared.actions.reload' : 'shared.actions.retry') | translate }}
-        </button>
-      }
-    </div>
-  `,
+  styleUrl: './error-notice.css',
+  templateUrl: './error-notice.html',
 })
 export class ErrorNotice {
   readonly error = input.required<AppError>();

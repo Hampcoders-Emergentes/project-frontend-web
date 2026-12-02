@@ -12,36 +12,8 @@ import { Icon } from '@shared/presentation/components/icon/icon';
 @Component({
   imports: [RouterLink, TranslatePipe, Icon],
   selector: 'app-store-switcher',
-  styles: `
-    :host { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
-    .switcher { display: flex; align-items: center; gap: 0.5rem; }
-    .switcher select { min-width: 12rem; max-width: 18rem; }
-    .all-stores { color: var(--text-secondary); }
-    @media (max-width: 640px) { .switcher select { min-width: 0; max-width: 11rem; } .live span, .all-stores span { display: none; } }
-  `,
-  template: `
-    <a class="ui-button ui-button--ghost ui-button--small all-stores" routerLink="/stores"
-      [attr.aria-label]="'stores.switcher.allStores' | translate">
-      <app-icon class="ui-button__icon" name="chevron-left" />
-      <span>{{ 'stores.switcher.allStores' | translate }}</span>
-    </a>
-    @if (directory.activeStore(); as active) {
-      <label class="switcher">
-        <app-icon name="building-store" />
-        <span class="sr-only">{{ 'stores.switcher.label' | translate }}</span>
-        <select class="ui-input" [value]="active.id" (change)="switchTo($event)">
-          @for (store of options(); track store.id) {
-            <option [value]="store.id">{{ store.name }}</option>
-          }
-        </select>
-      </label>
-    }
-    <span class="ui-tag live" role="status" [class.ui-tag--info]="live()" [class.ui-tag--warning]="liveState() === 'reconnecting'"
-      [attr.title]="liveLabel() | translate">
-      <app-icon class="ui-tag__icon" [name]="live() ? 'broadcast' : liveState() === 'reconnecting' ? 'loader-2' : 'refresh'" />
-      <span>{{ liveLabel() | translate }}</span>
-    </span>
-  `,
+  styleUrl: './store-switcher.css',
+  templateUrl: './store-switcher.html',
 })
 export class StoreSwitcher {
   protected readonly directory = inject(StoreDirectoryStore);

@@ -1,0 +1,24 @@
+<div class="ui-stack">
+  <header class="ui-page-header">
+    <div>
+      <h1 class="ui-page-header__title">{{ 'compliance.title' | translate }}</h1>
+      <p class="ui-page-header__subtitle">{{ 'compliance.subtitle' | translate }}</p>
+    </div>
+  </header>
+  @if (store.lastNotice(); as at) {
+    <div class="ui-notice ui-notice--warning" role="status">
+      <app-icon class="ui-notice__icon" name="bell-ringing" />
+      <p class="ui-notice__body">{{ 'compliance.noticeReceived' | translate: { time: (at | localizedDate: 'time') } }}</p>
+    </div>
+  }
+  <nav [attr.aria-label]="'compliance.sections' | translate">
+    <ul class="ui-tabs">
+      @for (tab of tabs; track tab) {
+        <li>
+          <a [routerLink]="tab" routerLinkActive ariaCurrentWhenActive="page">{{ 'compliance.tabs.' + tab | translate }}</a>
+        </li>
+      }
+    </ul>
+  </nav>
+  <router-outlet />
+</div>

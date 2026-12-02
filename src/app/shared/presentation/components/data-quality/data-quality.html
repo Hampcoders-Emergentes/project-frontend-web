@@ -1,0 +1,4 @@
+<span class="ui-tag" [class.ui-tag--warning]="quality() !== 'fresh' && quality() !== 'no-data'">
+  <app-icon class="ui-tag__icon" [name]="icon()" />
+  {{ labelKey() | translate }}
+</span>

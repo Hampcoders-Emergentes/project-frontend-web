@@ -23,67 +23,8 @@ import { whenChanged } from '@shared/presentation/routing/when-changed';
 @Component({
   imports: [RouterLink, TranslatePipe, DeviceBindingPanel, EquipmentThresholdForm, ShutdownProtocolForm, ErrorNotice, Icon, StatePanel],
   selector: 'app-equipment-setup-view',
-  template: `
-    <div class="ui-stack">
-      <header class="ui-page-header">
-        <div>
-          <p class="text-meta ui-flush">
-            <a [routerLink]="['/stores', storeId(), 'setup', 'areas']">{{ 'stores.hierarchy.title' | translate }}</a>
-          </p>
-          <h1 class="ui-page-header__title">{{ setup.equipment.data()?.name ?? ('stores.setup.title' | translate) }}</h1>
-          <p class="ui-page-header__subtitle">{{ 'stores.setup.subtitle' | translate }}</p>
-        </div>
-        <a class="ui-button ui-button--secondary" [routerLink]="['/stores', storeId(), 'monitoring', 'areas', areaId(), 'equipment', equipmentId()]">
-          <app-icon class="ui-button__icon" name="wave-saw-tool" />
-          {{ 'stores.hierarchy.monitor' | translate }}
-        </a>
-      </header>
-
-      @if (setup.binding.initialLoading()) {
-        <app-state-panel kind="loading" [heading]="'stores.binding.loading' | translate" />
-      } @else if (setup.binding.error(); as failure) {
-        <app-error-notice [error]="failure" [retryable]="true" (retry)="setup.loadBinding(address())" />
-      } @else {
-        <app-device-binding-panel
-          [storeId]="storeId()"
-          [binding]="setup.binding.data()"
-          [devices]="devices.devices.data() ?? []"
-          [submitting]="setup.bindState.submitting()"
-          [error]="setup.bindState.error()"
-          (bind)="bind($event)"
-          (unbind)="setup.unbind(address())"
-        />
-      }
-
-      @if (setup.thresholds.initialLoading()) {
-        <app-state-panel kind="loading" [heading]="'stores.thresholds.loading' | translate" />
-      } @else if (setup.thresholds.error(); as failure) {
-        <app-error-notice [error]="failure" [retryable]="true" (retry)="setup.load(address())" />
-      } @else {
-        <app-equipment-threshold-form
-          [thresholds]="setup.thresholds.data()"
-          [submitting]="setup.thresholdsState.submitting()"
-          [error]="setup.thresholdsState.error()"
-          [saved]="setup.thresholdsState.succeededAt() !== null"
-          (save)="saveThresholds($event)"
-        />
-      }
-
-      @if (setup.protocol.initialLoading()) {
-        <app-state-panel kind="loading" [heading]="'stores.protocol.loading' | translate" />
-      } @else if (setup.protocol.error(); as failure) {
-        <app-error-notice [error]="failure" [retryable]="true" (retry)="setup.load(address())" />
-      } @else {
-        <app-shutdown-protocol-form
-          [protocol]="setup.protocol.data()"
-          [submitting]="setup.protocolState.submitting()"
-          [error]="setup.protocolState.error()"
-          [saved]="setup.protocolState.succeededAt() !== null"
-          (save)="saveProtocol($event)"
-        />
-      }
-    </div>
-  `,
+  styleUrl: './equipment-setup.css',
+  templateUrl: './equipment-setup.html',
 })
 export class EquipmentSetupView {
   readonly storeId = input.required<string>();

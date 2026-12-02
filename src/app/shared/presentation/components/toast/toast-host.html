@@ -1,0 +1,16 @@
+<ul class="toast-host" aria-live="polite" aria-relevant="additions">
+  @for (toast of center.toasts(); track toast.id) {
+    <li class="toast" [class.toast--info]="toast.tone === 'info'">
+      <app-icon class="toast__icon" [name]="toast.tone === 'info' ? 'info-circle' : 'circle-check'" />
+      <p class="toast__text">{{ toast.messageKey | translate: toast.params }}</p>
+      <button
+        class="ui-button ui-button--ghost ui-button--icon ui-button--small toast__close"
+        type="button"
+        [attr.aria-label]="'shared.actions.close' | translate"
+        (click)="center.dismiss(toast.id)"
+      >
+        <app-icon class="ui-button__icon" name="x" />
+      </button>
+    </li>
+  }
+</ul>

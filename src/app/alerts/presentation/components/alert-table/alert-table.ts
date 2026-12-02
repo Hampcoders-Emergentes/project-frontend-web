@@ -25,48 +25,8 @@ export const STATUS_APPEARANCE: Readonly<Record<AlertStatus, StatusAppearance>> 
 @Component({
   imports: [TranslatePipe, StatusTag, LocalizedDatePipe, AnomalyLabelPipe],
   selector: 'app-alert-table',
-  template: `
-    <div class="ui-table-wrap" role="region" tabindex="0" [attr.aria-label]="caption()">
-      <table class="ui-table">
-        <thead>
-          <tr>
-            <th scope="col">{{ 'alerts.fields.severity' | translate }}</th>
-            <th scope="col">{{ 'alerts.fields.equipment' | translate }}</th>
-            <th scope="col">{{ 'alerts.fields.anomaly' | translate }}</th>
-            <th scope="col">{{ 'alerts.fields.createdAt' | translate }}</th>
-            <th scope="col">{{ 'alerts.fields.status' | translate }}</th>
-            <th scope="col">{{ 'alerts.fields.onDuty' | translate }}</th>
-            <th scope="col">{{ 'alerts.fields.technician' | translate }}</th>
-            <th scope="col"><span class="sr-only">{{ 'shared.labels.actions' | translate }}</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (alert of alerts(); track alert.id) {
-            <tr>
-              <td><app-status-tag [label]="'alerts.severity.' + alert.severity | translate" [appearance]="severityAppearance[alert.severity]" /></td>
-              <th scope="row">
-                {{ equipment().get(alert.equipmentId)?.equipmentName ?? ('alerts.unknownEquipment' | translate) }}
-                @if (equipment().get(alert.equipmentId); as ref) { <br /><span class="text-meta">{{ ref.areaName }}</span> }
-              </th>
-              <td>
-                {{ alert.anomalyType | anomalyLabel }}
-                @if (alert.isCriticalLeakage) { <br /><strong class="text-meta">{{ 'alerts.criticalLeakage' | translate }}</strong> }
-              </td>
-              <td>{{ alert.createdAt | localizedDate: 'dateTime' }}</td>
-              <td><app-status-tag [label]="'alerts.status.' + alert.status | translate" [appearance]="statusAppearance[alert.status]" /></td>
-              <td>{{ alert.onDutyWorker ? alert.onDutyWorker.workerName + ' (' + alert.onDutyWorker.workerCode + ')' : ('alerts.noOnDuty' | translate) }}</td>
-              <td>{{ alert.assignedTechnicianName ?? alert.assignedTechnicianId ?? '—' }}</td>
-              <td>
-                <button class="ui-button ui-button--secondary ui-button--small" type="button" (click)="selected.emit(alert)">
-                  {{ 'alerts.open' | translate }}<span class="sr-only"> {{ alert.anomalyType | anomalyLabel }}</span>
-                </button>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  `,
+  styleUrl: './alert-table.css',
+  templateUrl: './alert-table.html',
 })
 export class AlertTable {
   readonly alerts = input.required<readonly Alert[]>();

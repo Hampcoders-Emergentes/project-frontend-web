@@ -45,6 +45,7 @@ type RouteGroup = FormGroup<{
 @Component({
   imports: [ReactiveFormsModule, TranslatePipe, ErrorNotice, StatePanel, LocalizedDatePipe, Icon, StatusTag],
   selector: 'app-notification-preferences-view',
+  styleUrl: './notification-preferences.css',
   templateUrl: './notification-preferences.html',
 })
 export class NotificationPreferencesView {

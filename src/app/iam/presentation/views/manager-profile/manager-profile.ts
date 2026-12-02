@@ -12,63 +12,8 @@ const FIELDS = ['firstName', 'lastName', 'phoneNumber', 'dni', 'dateOfBirth', 's
 @Component({
   selector: 'app-manager-profile-view',
   imports: [ReactiveFormsModule, TranslatePipe, ErrorNotice, StatePanel, ProfilePhoto],
-  template: `
-    @if (store.profile.data(); as profile) {
-      <app-profile-photo
-        [pictureUrl]="profile.profilePictureUrl"
-        [submitting]="store.pictureMutation.submitting()"
-        [error]="store.pictureMutation.error()"
-        (upload)="store.uploadPicture($event, $event.name)"
-        (remove)="store.removePicture()" />
-    }
-    <section class="ui-card ui-stack">
-      <h2>{{ 'iam.profile.title' | translate }}</h2>
-      @if (store.profile.initialLoading()) { <app-state-panel kind="loading" [heading]="'shared.states.loading' | translate" /> }
-      @else if (store.profile.error(); as failure) { <app-error-notice [error]="failure" [retryable]="true" (retry)="store.load()" /> }
-      @else if (store.profile.data(); as profile) {
-        @if (profile.status === 'Incomplete') { <p class="ui-notice">{{ 'iam.profile.incomplete' | translate }}</p> }
-        @if (store.mutation.error(); as failure) { <app-error-notice [error]="failure" /> }
-        @if (store.mutation.succeededAt()) { <p class="ui-notice ui-notice--success" role="status">{{ 'iam.profile.saved' | translate }}</p> }
-        <form class="ui-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
-          <div class="ui-form-grid">
-            @for (field of fields; track field) {
-              <div class="ui-field">
-                <label class="ui-field__label" [for]="'profile-' + field">{{ 'iam.profile.fields.' + field | translate }}</label>
-                <input class="ui-input" [id]="'profile-' + field" [formControlName]="field"
-                  [type]="field === 'dateOfBirth' ? 'date' : field === 'phoneNumber' ? 'tel' : 'text'"
-                  [readonly]="profile.status !== 'Incomplete' && (field === 'dni' || field === 'dateOfBirth')"
-                  [attr.aria-invalid]="(form.get(field)?.invalid && form.get(field)?.touched) || null" />
-              </div>
-            }
-          </div>
-          @if (form.invalid && form.touched) { <p class="ui-field__error" role="alert">{{ 'iam.profile.invalid' | translate }}</p> }
-          <button class="ui-button" type="submit" [disabled]="store.mutation.submitting()">{{ (profile.status === 'Incomplete' ? 'iam.profile.complete' : 'shared.actions.save') | translate }}</button>
-        </form>
-      }
-    </section>
-    <section class="ui-card ui-stack">
-      <h2>{{ 'iam.profile.channelsTitle' | translate }}</h2>
-      @if (store.channels.initialLoading()) { <app-state-panel kind="loading" [heading]="'shared.states.loading' | translate" /> }
-      @else if (store.channels.error(); as failure) { <app-error-notice [error]="failure" [retryable]="true" (retry)="store.load()" /> }
-      @else if (store.channels.data(); as channels) {
-        @if (store.channelMutation.error(); as failure) { <app-error-notice [error]="failure" /> }
-        @if (store.channelMutation.succeededAt()) { <p class="ui-notice ui-notice--success" role="status">{{ 'iam.profile.saved' | translate }}</p> }
-        <form class="ui-form" [formGroup]="channelForm" (ngSubmit)="saveChannels()">
-          <div class="ui-form-grid">
-            <div class="ui-field"><label class="ui-field__label" for="profile-primary">{{ 'iam.profile.primaryChannel' | translate }}</label>
-              <select class="ui-input" id="profile-primary" formControlName="primaryChannel">
-                @for (channel of channels.availableChannels; track channel) { <option [value]="channel">{{ 'notifications.channels.' + channel | translate }}</option> }
-              </select></div>
-            <div class="ui-field"><label class="ui-field__label" for="profile-fallback">{{ 'iam.profile.fallbackChannel' | translate }}</label>
-              <select class="ui-input" id="profile-fallback" formControlName="fallbackChannel"><option value="">{{ 'iam.profile.noFallback' | translate }}</option>
-                @for (channel of channels.availableChannels; track channel) { @if (channel !== channelForm.controls.primaryChannel.value) { <option [value]="channel">{{ 'notifications.channels.' + channel | translate }}</option> } }
-              </select></div>
-          </div>
-          <button class="ui-button" type="submit" [disabled]="store.channelMutation.submitting()">{{ 'shared.actions.save' | translate }}</button>
-        </form>
-      }
-    </section>
-  `,
+  styleUrl: './manager-profile.css',
+  templateUrl: './manager-profile.html',
 })
 export class ManagerProfileView {
   protected readonly store = inject(ManagerProfileStore);

@@ -22,6 +22,7 @@ export interface BindingRequest {
 @Component({
   imports: [ReactiveFormsModule, RouterLink, TranslatePipe, Dialog, ErrorNotice, Icon, LocalizedDatePipe],
   selector: 'app-device-binding-panel',
+  styleUrl: './device-binding-panel.css',
   templateUrl: './device-binding-panel.html',
 })
 export class DeviceBindingPanel {

@@ -10,29 +10,8 @@ import { LocalizedDatePipe } from '@shared/presentation/pipes/localized-date.pip
 @Component({
   imports: [TranslatePipe, Icon, LocalizedDatePipe],
   selector: 'app-freshness',
-  template: `
-    <p class="ui-freshness text-meta">
-      @if (refreshing()) {
-        <app-icon name="loader-2" />
-      } @else {
-        <app-icon name="clock" />
-      }
-      @if (lastUpdatedAt(); as updated) {
-        <span>{{ 'shared.freshness.updatedAt' | translate: { time: (updated | localizedDate: 'dateTime') } }}</span>
-      } @else {
-        <span>{{ 'shared.freshness.never' | translate }}</span>
-      }
-      @if (stale()) {
-        <span class="ui-tag ui-tag--warning">
-          <app-icon class="ui-tag__icon" name="alert-triangle" />
-          {{ 'shared.freshness.stale' | translate }}
-        </span>
-      }
-      @if (note(); as text) {
-        <span>· {{ text }}</span>
-      }
-    </p>
-  `,
+  styleUrl: './freshness.css',
+  templateUrl: './freshness.html',
 })
 export class Freshness {
   readonly lastUpdatedAt = input<Date | null>(null);

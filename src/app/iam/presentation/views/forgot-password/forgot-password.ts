@@ -15,49 +15,7 @@ import { PublicLayout } from '@shared/presentation/components/public-layout/publ
   imports: [ReactiveFormsModule, RouterLink, TranslatePipe, PublicLayout, ErrorNotice, Icon],
   selector: 'app-forgot-password-view',
   styleUrl: '../../styles/iam-card.css',
-  template: `
-    <app-public-layout>
-      <section class="ui-card iam-card" aria-labelledby="forgot-title">
-        <header class="iam-card__header">
-          <h1 id="forgot-title">{{ 'iam.forgotPassword.title' | translate }}</h1>
-          <p class="ui-page-header__subtitle">{{ 'iam.forgotPassword.subtitle' | translate }}</p>
-        </header>
-
-        @if (state.succeededAt()) {
-          <div class="ui-notice ui-notice--success" role="status">
-            <app-icon class="ui-notice__icon" name="mail" />
-            <p class="ui-notice__body">{{ 'iam.forgotPassword.sent' | translate }}</p>
-          </div>
-        } @else {
-          @if (state.error(); as failure) {
-            <app-error-notice [error]="failure" />
-          }
-          <form class="ui-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-            <div class="ui-field">
-              <label class="ui-field__label" for="forgot-email">{{ 'iam.fields.email' | translate }}</label>
-              <input
-                class="ui-input"
-                id="forgot-email"
-                type="email"
-                formControlName="email"
-                autocomplete="email"
-                [attr.aria-invalid]="(form.controls.email.invalid && form.controls.email.touched) || null"
-                [attr.aria-describedby]="form.controls.email.invalid && form.controls.email.touched ? 'forgot-email-error' : null"
-              />
-              @if (form.controls.email.invalid && form.controls.email.touched) {
-                <p class="ui-field__error" id="forgot-email-error">{{ 'iam.validation.email' | translate }}</p>
-              }
-            </div>
-            <button class="ui-button iam-card__submit" type="submit" [disabled]="state.submitting()">
-              {{ (state.submitting() ? 'iam.forgotPassword.submitting' : 'iam.forgotPassword.submit') | translate }}
-            </button>
-          </form>
-        }
-
-        <p class="iam-card__footer"><a routerLink="/sign-in">{{ 'iam.backToSignIn' | translate }}</a></p>
-      </section>
-    </app-public-layout>
-  `,
+  templateUrl: './forgot-password.html',
 })
 export class ForgotPasswordView {
   private readonly store = inject(IamStore);

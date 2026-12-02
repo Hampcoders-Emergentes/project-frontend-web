@@ -24,6 +24,7 @@ export interface AssignIntent {
 @Component({
   imports: [ReactiveFormsModule, TranslatePipe, Dialog, ErrorNotice, StatusTag, LocalizedDatePipe, AnomalyLabelPipe, ReportPhotos],
   selector: 'app-alert-detail-dialog',
+  styleUrl: './alert-detail-dialog.css',
   templateUrl: './alert-detail-dialog.html',
 })
 export class AlertDetailDialog {

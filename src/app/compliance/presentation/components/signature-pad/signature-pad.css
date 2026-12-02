@@ -1,0 +1,15 @@
+:host {
+  display: grid;
+  gap: var(--space-1);
+}
+
+canvas {
+  width: 100%;
+  max-width: 36rem;
+  height: 12rem;
+  border: 1px dashed var(--color-border-control);
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+  touch-action: none;
+  cursor: crosshair;
+}

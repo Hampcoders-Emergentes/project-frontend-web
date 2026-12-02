@@ -26,6 +26,7 @@ import { whenChanged } from '@shared/presentation/routing/when-changed';
     ReactiveFormsModule, RouterLink, TranslatePipe, ErrorNotice, Freshness, Icon, StatePanel, StatusTag,
     ReadingValues, LocalizedDatePipe, LocalizedNumberPipe, AnomalyLabelPipe, Pagination],
   selector: 'app-equipment-monitoring-view',
+  styleUrl: './equipment-monitoring.css',
   templateUrl: './equipment-monitoring.html',
 })
 export class EquipmentMonitoringView {

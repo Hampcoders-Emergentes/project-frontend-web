@@ -28,6 +28,7 @@ const URGENCY_APPEARANCE: Readonly<Record<CertificateUrgency, StatusAppearance>>
 @Component({
   imports: [ReactiveFormsModule, TranslatePipe, ErrorNotice, StatePanel, StatusTag, LocalizedDatePipe],
   selector: 'app-certificates-view',
+  styleUrl: './certificates.css',
   templateUrl: './certificates.html',
 })
 export class CertificatesView {

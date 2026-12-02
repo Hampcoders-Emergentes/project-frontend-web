@@ -26,12 +26,8 @@ const ICONS: Readonly<Record<DataQuality, IconName>> = {
 @Component({
   imports: [TranslatePipe, Icon],
   selector: 'app-data-quality',
-  template: `
-    <span class="ui-tag" [class.ui-tag--warning]="quality() !== 'fresh' && quality() !== 'no-data'">
-      <app-icon class="ui-tag__icon" [name]="icon()" />
-      {{ labelKey() | translate }}
-    </span>
-  `,
+  styleUrl: './data-quality.css',
+  templateUrl: './data-quality.html',
 })
 export class DataQualityTag {
   readonly quality = input.required<DataQuality>();

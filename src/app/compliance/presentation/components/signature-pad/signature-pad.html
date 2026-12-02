@@ -1,0 +1,21 @@
+<p class="ui-field__hint" [id]="instructionsId()">{{ 'compliance.signature.instructions' | translate }}</p>
+<canvas
+  #canvas
+  width="720"
+  height="240"
+  role="img"
+  tabindex="0"
+  [attr.aria-label]="'compliance.signature.canvasLabel' | translate"
+  [attr.aria-describedby]="instructionsId()"
+  (pointerdown)="start($event)"
+  (pointermove)="draw($event)"
+  (pointerup)="end()"
+  (pointercancel)="end()"
+  (pointerleave)="end()"
+></canvas>
+<div class="ui-actions">
+  <button class="ui-button ui-button--secondary ui-button--small" type="button" [disabled]="empty()" (click)="clear()">
+    {{ 'compliance.signature.clear' | translate }}
+  </button>
+  <span class="text-meta" aria-live="polite">{{ (empty() ? 'compliance.signature.empty' : 'compliance.signature.drawn') | translate }}</span>
+</div>

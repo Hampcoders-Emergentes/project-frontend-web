@@ -1,0 +1,10 @@
+:host {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.signature-preview {
+  max-width: min(100%, 18rem);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+}

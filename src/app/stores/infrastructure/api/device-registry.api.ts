@@ -47,6 +47,10 @@ export class DeviceRegistryApi implements DeviceRegistryPort {
     return this.api.post<CredentialResponse>(`${this.path(storeId)}/${encodeURIComponent(deviceId)}/key-rotation`, {}).pipe(map(toCredential));
   }
 
+  revealKey(storeId: string, deviceId: string): Observable<DeviceCredential> {
+    return this.api.get<CredentialResponse>(`${this.path(storeId)}/${encodeURIComponent(deviceId)}/key`).pipe(map(toCredential));
+  }
+
   decommission(storeId: string, deviceId: string): Observable<Device> {
     return this.api.post<DeviceResponse>(`${this.path(storeId)}/${encodeURIComponent(deviceId)}/decommission`, {}).pipe(map(toDevice));
   }

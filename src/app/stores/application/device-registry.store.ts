@@ -3,7 +3,7 @@ import { AsyncResource, MutationState } from '@shared/application/async-resource
 import type { DeviceCredential, Device } from '@stores/domain/model/device';
 import { DeviceRegistryPort } from '@stores/application/ports/device-registry.port';
 
-/** Store-scoped registry. Credentials exist in memory only until dismissed. */
+/** Store-scoped registry. Credentials exist in memory only until dismissed, expired or the view is left. */
 @Injectable({ providedIn: 'root' })
 export class DeviceRegistryStore {
   private readonly registry = inject(DeviceRegistryPort);
@@ -26,6 +26,11 @@ export class DeviceRegistryStore {
 
   rotateKey(storeId: string, deviceId: string): void {
     this.mutation.run(this.registry.rotateKey(storeId, deviceId), (result) => this.credentialSignal.set(result));
+  }
+
+  /** Explicit user action only: the backend audits every reveal. */
+  revealKey(storeId: string, deviceId: string): void {
+    this.mutation.run(this.registry.revealKey(storeId, deviceId), (result) => this.credentialSignal.set(result));
   }
 
   decommission(storeId: string, deviceId: string): void {

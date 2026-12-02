@@ -52,7 +52,10 @@
   </section>
 
   @if (registry.mutation.error(); as failure) {
-    <app-error-notice [error]="failure" />
+    <app-error-notice
+      [error]="failure"
+      [message]="failure.status === 409 ? ('stores.devices.keyNotRecoverable' | translate) : null"
+    />
   }
   @if (registry.devices.initialLoading()) {
     <app-state-panel kind="loading" [heading]="'stores.devices.loading' | translate" />
@@ -101,6 +104,14 @@
                 <td>
                   @if (device.status === 'ACTIVE') {
                     <div class="ui-actions">
+                      <button
+                        class="ui-button ui-button--ghost ui-button--small"
+                        type="button"
+                        [disabled]="registry.mutation.submitting() || registry.credential() !== null"
+                        (click)="registry.revealKey(storeId(), device.id)"
+                      >
+                        {{ 'stores.devices.reveal' | translate }}<span class="sr-only"> {{ device.serialNumber }}</span>
+                      </button>
                       <button
                         class="ui-button ui-button--ghost ui-button--small"
                         type="button"

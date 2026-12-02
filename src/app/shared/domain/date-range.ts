@@ -13,11 +13,13 @@ export interface DateRange {
 export type DateRangeProblem = 'invalid' | 'notOrdered' | 'tooLong';
 
 /**
- * Validates a range against the API rule: both ends valid, `from < to`, at most 31 days.
+ * Validates a range against the API rule: both ends valid, `from < to`, at most 31 days
+ * (or `maxDays` for the few endpoints that document a longer window).
  * @param range - The range to check.
+ * @param maxDays - Longest accepted range in days.
  * @returns The problem, or null when the range is valid.
  */
-export function dateRangeProblem(range: DateRange): DateRangeProblem | null {
+export function dateRangeProblem(range: DateRange, maxDays: number = MAX_RANGE_DAYS): DateRangeProblem | null {
   const from = range.from.getTime();
   const to = range.to.getTime();
   if (Number.isNaN(from) || Number.isNaN(to)) {
@@ -26,7 +28,7 @@ export function dateRangeProblem(range: DateRange): DateRangeProblem | null {
   if (from >= to) {
     return 'notOrdered';
   }
-  return to - from > MAX_RANGE_DAYS * DAY_MS ? 'tooLong' : null;
+  return to - from > maxDays * DAY_MS ? 'tooLong' : null;
 }
 
 /**

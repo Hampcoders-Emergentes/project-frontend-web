@@ -116,3 +116,30 @@ export function pollWithRealtimeFallback<T>(
     takeWhile((outcome) => !isTerminal(outcome), true),
   );
 }
+
+/** Polling cadence for the two connection states of a feature that also receives realtime events. */
+export interface AdaptiveInterval {
+  /** Safety-net interval while realtime events are delivered (events carry the changes). */
+  readonly liveMs: number;
+  /** Interval while realtime is not delivering: the poll is then the only source of fresh data. */
+  readonly fallbackMs: number;
+}
+
+/**
+ * Polls `load` at `liveMs` while realtime updates are live and at the shorter `fallbackMs` when they are
+ * not, so a dropped connection never leaves a screen stale. Unlike `pollWithRealtimeFallback` it never
+ * stops polling: events are best effort, so a slow poll stays as the safety net. Every change of the
+ * connection state loads at once (events sent while disconnected were lost). Pauses in hidden tabs,
+ * honours `Retry-After` after a `429`, and stops on `401`/`403`/`404`.
+ */
+export function pollAdaptive<T>(
+  visibility: PageVisibilityPort,
+  live$: Observable<boolean>,
+  interval: AdaptiveInterval,
+  load: () => Observable<T>,
+): Observable<PollOutcome<T>> {
+  return combineLatest([visibility.visible$, live$.pipe(distinctUntilChanged())]).pipe(
+    switchMap(([visible, live]) => (visible ? pollLoop(live ? interval.liveMs : interval.fallbackMs, load) : EMPTY)),
+    takeWhile((outcome) => !isTerminal(outcome), true),
+  );
+}

@@ -31,9 +31,10 @@ export function parseInstant(value: string | null): Date | null {
  * Validates a half-open range at the adapter boundary and serialises it.
  * Throws a client-side `400` (field `range`, code `invalid|notOrdered|tooLong`) before any request.
  * @param range - The range to send.
+ * @param maxDays - Longest accepted range; defaults to the standard 31 days.
  */
-export function serializeRange(range: DateRange): { from: string; to: string } {
-  const problem = dateRangeProblem(range);
+export function serializeRange(range: DateRange, maxDays?: number): { from: string; to: string } {
+  const problem = dateRangeProblem(range, maxDays);
   if (problem !== null) {
     throw clientValidationError('range', problem);
   }

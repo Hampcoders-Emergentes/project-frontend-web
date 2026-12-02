@@ -5,6 +5,8 @@ import type { Alert } from '@alerts/domain/model/alert';
 import { AlertsPort, AlertStreamPort } from '@alerts/application/ports/alerts.port';
 import { AlertsApi } from '@alerts/infrastructure/alerts-api';
 import { isAlertResponse, toAlert } from '@alerts/infrastructure/alert-assembler';
+import { EquipmentAlertsPort } from '@monitoring/application/ports/equipment-alerts.port';
+import { EquipmentAlertsFacade } from '@alerts/application/facades/equipment-alerts.facade';
 import { TechnicianDirectoryPort } from '@alerts/application/ports/technician-directory.port';
 import { TechnicianDirectoryApi } from '@alerts/infrastructure/technician-directory.api';
 
@@ -26,5 +28,6 @@ export function provideAlerts(): EnvironmentProviders {
     { provide: AlertsPort, useExisting: AlertsApi },
     { provide: TechnicianDirectoryPort, useExisting: TechnicianDirectoryApi },
     { provide: AlertStreamPort, useExisting: ReceiveAlertAdapter },
+    { provide: EquipmentAlertsPort, useExisting: EquipmentAlertsFacade },
   ]);
 }

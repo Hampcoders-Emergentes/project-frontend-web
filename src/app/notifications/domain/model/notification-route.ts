@@ -6,8 +6,33 @@ export type RecipientRole = 'STORE_MANAGER' | 'OPERATIONAL_STAFF';
 export type UrgencyLevel = 'CRITICAL' | 'NON_CRITICAL';
 
 export const NOTIFICATION_CHANNELS: readonly NotificationChannel[] = ['EMAIL', 'SMS', 'DASHBOARD_PUSH', 'WEBHOOK'];
+/**
+ * Channels a manager can pick for a new route. `DASHBOARD_PUSH` is always on (the in-app feed is pushed
+ * whatever the routes say) and `WEBHOOK` is a developer integration, so neither is offered here.
+ */
+export const MANAGER_CHANNELS: readonly NotificationChannel[] = ['EMAIL', 'SMS'];
 export const RECIPIENT_ROLES: readonly RecipientRole[] = ['STORE_MANAGER', 'OPERATIONAL_STAFF'];
 export const URGENCY_LEVELS: readonly UrgencyLevel[] = ['CRITICAL', 'NON_CRITICAL'];
+
+/** An external channel ranked by the owner's delivery order (fallback chain). */
+export type ExternalChannel = 'EMAIL' | 'SMS' | 'WEBHOOK';
+
+/** One step of the effective fallback chain. */
+export interface FallbackTier {
+  readonly tier: number;
+  readonly channel: ExternalChannel;
+}
+
+/**
+ * Builds the fallback chain: the owner's channel order restricted to the channels that have an enabled
+ * route, as tiers 0, 1, ... Only the first tier is sent; the next one starts when the previous fails.
+ * @param order - Owner's ranked external channels, primary first.
+ * @param routes - The store's routes.
+ */
+export function fallbackChain(order: readonly ExternalChannel[], routes: readonly NotificationRoute[]): readonly FallbackTier[] {
+  const active = new Set(routes.filter((route) => route.enabled).map((route) => route.channel));
+  return order.filter((channel) => active.has(channel)).map((channel, tier) => ({ tier, channel }));
+}
 
 /** Documented limits of the notification preferences. */
 export const NOTIFICATION_LIMITS = { maxRoutes: 20, webhookMaxLength: 254 } as const;

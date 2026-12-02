@@ -18,6 +18,8 @@ import {
   TokenExpirationPort,
 } from '@iam/application/ports/iam-ports';
 import { IamApi } from '@iam/infrastructure/api/iam-api';
+import { DeliveryOrderFacade } from '@iam/application/facades/delivery-order.facade';
+import { DeliveryOrderPort } from '@notifications/application/ports/delivery-order.port';
 import { ManagerProfilePort } from '@iam/application/ports/manager-profile.port';
 import { ManagerProfileApi } from '@iam/infrastructure/api/manager-profile.api';
 import {
@@ -51,6 +53,7 @@ class IamSessionTokenBridge implements SessionTokenBridge {
 export function provideIam(): EnvironmentProviders {
   return makeEnvironmentProviders([
     { provide: ManagerProfilePort, useExisting: ManagerProfileApi },
+    { provide: DeliveryOrderPort, useExisting: DeliveryOrderFacade },
     { provide: AuthenticationPort, useExisting: IamApi },
     { provide: SessionStoragePort, useExisting: BrowserSessionStorage },
     { provide: TokenExpirationPort, useExisting: JwtTokenExpiration },

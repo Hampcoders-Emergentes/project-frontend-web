@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { type FormControl, type FormGroup, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { NotificationPreferencesStore } from '@notifications/application/notification-preferences.store';
@@ -8,8 +8,10 @@ import {
   MANAGER_CHANNELS,
   NOTIFICATION_LIMITS,
   type NotificationChannel,
+  type ChannelProvider,
   type NotificationRoute,
   RECIPIENT_ROLES,
+  type TestableChannel,
   type RecipientRole,
   requiresDestination,
   routeProblem,
@@ -17,6 +19,7 @@ import {
 } from '@notifications/domain/model/notification-route';
 import { ErrorNotice } from '@shared/presentation/components/error-notice/error-notice';
 import { StatusTag, type StatusAppearance } from '@shared/presentation/components/status-tag/status-tag';
+import { ToastCenter } from '@shared/presentation/components/toast/toast-center';
 import { Icon } from '@shared/presentation/components/icon/icon';
 import { StatePanel } from '@shared/presentation/components/state-panel/state-panel';
 import { LocalizedDatePipe } from '@shared/presentation/pipes/localized-date.pipe';
@@ -47,7 +50,14 @@ type RouteGroup = FormGroup<{
 export class NotificationPreferencesView {
   readonly storeId = input.required<string>();
   protected readonly store = inject(NotificationPreferencesStore);
-  protected readonly channels = MANAGER_CHANNELS;
+  private readonly toasts = inject(ToastCenter);
+  /** Translation keys of the test errors that carry their own `errorCode`. */
+  protected readonly testErrorMessages = {
+    NOTIFICATION_CHANNEL_UNAVAILABLE: 'notifications.test.unavailable',
+    NOTIFICATION_PROVIDER_FAILED: 'notifications.test.providerFailed',
+  } as const;
+  /** Channels offered for a new route: the manager channels the deployment does not flag as legacy. */
+  protected readonly channels = computed(() => MANAGER_CHANNELS.filter((channel) => !this.isLegacy(channel)));
   protected readonly roles = RECIPIENT_ROLES;
   protected readonly maxRoutes = NOTIFICATION_LIMITS.maxRoutes;
   protected readonly dependsOnConfiguration = deliveryDependsOnConfiguration;
@@ -69,7 +79,7 @@ export class NotificationPreferencesView {
   /** Existing webhook routes: read-only, removable. */
   protected readonly webhooks = signal<readonly NotificationRoute[]>([]);
   /** The first manager channel this deployment can really deliver, if any. */
-  protected readonly deliverableChannel = computed(() => this.channels.find((channel) => !this.logOnly().includes(channel)) ?? null);
+  protected readonly deliverableChannel = computed(() => this.channels().find((channel) => !this.logOnly().includes(channel)) ?? null);
   protected readonly routeCount = computed(() => this.routeTotal());
   private readonly routeTotal = signal(0);
 
@@ -81,15 +91,46 @@ export class NotificationPreferencesView {
         this.routes.clear();
         // The in-app route is always on and not editable: it is neither shown nor sent back.
         preferences.routes
-          .filter((route) => route.channel === 'EMAIL' || route.channel === 'SMS')
+          .filter((route) => !untracked(() => this.isLegacy(route.channel)) && (route.channel === 'EMAIL' || route.channel === 'SMS'))
           .forEach((route) => this.routes.push(this.group(route)));
-        this.webhooks.set(preferences.routes.filter((route) => route.channel === 'WEBHOOK'));
+        this.webhooks.set(preferences.routes.filter((route) => untracked(() => this.isLegacy(route.channel))));
         this.syncCount();
         this.routes.markAsPristine();
         this.submitted.set(false);
       }
     });
     redirectOnStoreNotFound(this.store.preferences.error);
+  }
+
+  /** Whether the deployment flags the channel as developer/legacy (the webhook); falls back to the known one. */
+  protected isLegacy(channel: NotificationChannel): boolean {
+    const readiness = this.store.channels.data()?.find((item) => item.channel === channel);
+    return readiness?.legacy ?? channel === 'WEBHOOK';
+  }
+
+  protected canTest(group: RouteGroup): boolean {
+    const channel = group.controls.channel.value;
+    return (channel === 'EMAIL' || channel === 'SMS') && !this.isLogOnly(channel) && this.problemKey(group) === null;
+  }
+
+  protected testRoute(group: RouteGroup, index: number): void {
+    const channel = group.controls.channel.value;
+    if (!this.canTest(group) || (channel !== 'EMAIL' && channel !== 'SMS')) {
+      return;
+    }
+    const target: TestableChannel = channel;
+    const destination = group.controls.destination.value.trim();
+    this.store.test(this.storeId(), `${index}`, { channel: target, recipient: destination === '' ? null : destination }, (result) =>
+      this.toasts.show(result.status === 'QUEUED' ? 'notifications.test.queued' : 'notifications.test.sent', { recipient: result.recipient }),
+    );
+  }
+
+  protected testing(index: number): boolean {
+    return this.store.testState.submitting() && this.store.testedKey() === `${index}`;
+  }
+
+  protected testError(index: number) {
+    return this.store.testedKey() === `${index}` ? this.store.testState.error() : null;
   }
 
   protected get canAdd(): boolean {
@@ -102,13 +143,21 @@ export class NotificationPreferencesView {
     return this.logOnly().includes(channel);
   }
 
-  protected readiness(channel: NotificationChannel): { readonly labelKey: string; readonly appearance: StatusAppearance } {
-    if (this.store.channels.data() === null) {
-      return { labelKey: 'notifications.readiness.unknown', appearance: { tone: 'neutral', icon: 'info-circle' } };
+  protected readiness(channel: NotificationChannel): {
+    readonly labelKey: string;
+    readonly provider: ChannelProvider | null;
+    readonly appearance: StatusAppearance;
+  } {
+    const item = this.store.channels.data()?.find((candidate) => candidate.channel === channel);
+    if (item === undefined) {
+      return { labelKey: 'notifications.readiness.unknown', provider: null, appearance: { tone: 'neutral', icon: 'info-circle' } };
     }
-    return this.isLogOnly(channel)
-      ? { labelKey: 'notifications.readiness.logOnly', appearance: { tone: 'warning', icon: 'alert-triangle' } }
-      : { labelKey: 'notifications.readiness.delivering', appearance: { tone: 'success', icon: 'circle-check' } };
+    if (item.deliveryMode === 'LOG_ONLY') {
+      return { labelKey: 'notifications.readiness.logOnly', provider: null, appearance: { tone: 'warning', icon: 'alert-triangle' } };
+    }
+    return item.provider === 'NONE'
+      ? { labelKey: 'notifications.readiness.delivering', provider: null, appearance: { tone: 'success', icon: 'circle-check' } }
+      : { labelKey: 'notifications.readiness.deliveringVia', provider: item.provider, appearance: { tone: 'success', icon: 'circle-check' } };
   }
 
   protected removeWebhook(index: number): void {
@@ -128,6 +177,7 @@ export class NotificationPreferencesView {
 
   protected remove(index: number): void {
     this.routes.removeAt(index);
+    this.store.testState.clear();
     this.routes.markAsDirty();
     this.syncCount();
   }

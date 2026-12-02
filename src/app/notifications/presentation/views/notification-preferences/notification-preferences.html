@@ -69,7 +69,7 @@
             <div class="ui-field">
               <label class="ui-field__label" [for]="'nr-channel-' + i">{{ 'notifications.fields.channel' | translate }}</label>
               <select class="ui-input" [id]="'nr-channel-' + i" formControlName="channel">
-                @for (channel of channels; track channel) {
+                @for (channel of channels(); track channel) {
                   <option [value]="channel" [disabled]="isLogOnly(channel)"
                     [attr.title]="isLogOnly(channel) ? ('notifications.disabledReason' | translate) : null">{{ 'notifications.channels.' + channel | translate }}{{ isLogOnly(channel) ? ' — ' + ('notifications.notConfigured' | translate) : '' }}</option>
                 }
@@ -101,8 +101,22 @@
           </div>
           <div>
             @let state = readiness(group.controls.channel.value);
-            <app-status-tag [label]="state.labelKey | translate" [appearance]="state.appearance" />
+            <app-status-tag
+              [label]="state.labelKey | translate: { provider: state.provider ? ('notifications.providers.' + state.provider | translate) : '' }"
+              [appearance]="state.appearance" />
           </div>
+          @if (group.controls.channel.value === 'EMAIL' || group.controls.channel.value === 'SMS') {
+            <div class="ui-actions">
+              <button class="ui-button ui-button--secondary ui-button--small" type="button"
+                [disabled]="!canTest(group) || store.testState.submitting()" (click)="testRoute(group, i)">
+                {{ (testing(i) ? 'notifications.test.sending' : 'notifications.test.button') | translate }}
+              </button>
+              <span class="ui-field__hint ui-flush">{{ 'notifications.test.hint' | translate }}</span>
+            </div>
+            @if (testError(i); as failure) {
+              <app-error-notice [error]="failure" [codeMessages]="testErrorMessages" />
+            }
+          }
           @if (dependsOnConfiguration(group.controls.channel.value)) {
             <p class="ui-field__hint">{{ 'notifications.configurationDependent.' + group.controls.channel.value | translate }}</p>
           }

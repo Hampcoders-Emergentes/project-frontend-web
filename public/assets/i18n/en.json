@@ -671,6 +671,23 @@
     "notConfigured": "not configured",
     "logOnlyTitle": "Not configured on this server:",
     "addRoute": "Add route",
+    "providers": {
+      "SMTP": "SMTP",
+      "SMS_GATEWAY": "SMS gateway",
+      "N8N": "n8n",
+      "SIGNALR": "SignalR",
+      "HTTPS_WEBHOOK": "HTTPS webhook",
+      "NONE": "—"
+    },
+    "test": {
+      "button": "Send test",
+      "sending": "Sending…",
+      "hint": "Sends a labelled test message to this route's address (or yours if empty).",
+      "queued": "Test queued in n8n for {{recipient}}. Check the inbox: delivery is not confirmed yet.",
+      "sent": "Test message sent successfully to {{recipient}}.",
+      "unavailable": "This channel has no active provider configured.",
+      "providerFailed": "The provider rejected the test message. Try again or check the provider setup."
+    },
     "alwaysOn": {
       "title": "Always on (real time via SignalR)",
       "description": "Alerts always reach this dashboard live, whatever the routes below say. You do not need to configure it."
@@ -685,6 +702,7 @@
     },
     "readiness": {
       "delivering": "Delivery active",
+      "deliveringVia": "Delivery active via {{provider}}",
       "logOnly": "Log only: not delivered",
       "unknown": "Delivery status unknown"
     },

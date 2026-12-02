@@ -14,6 +14,37 @@ export const MANAGER_CHANNELS: readonly NotificationChannel[] = ['EMAIL', 'SMS']
 export const RECIPIENT_ROLES: readonly RecipientRole[] = ['STORE_MANAGER', 'OPERATIONAL_STAFF'];
 export const URGENCY_LEVELS: readonly UrgencyLevel[] = ['CRITICAL', 'NON_CRITICAL'];
 
+/** The provider that really delivers a channel on this deployment (a label, never a host). */
+export type ChannelProvider = 'SMTP' | 'SMS_GATEWAY' | 'N8N' | 'SIGNALR' | 'HTTPS_WEBHOOK' | 'NONE';
+
+/** Readiness of a channel on this deployment (`GET /notification-channels`). */
+export interface ChannelReadiness {
+  readonly channel: NotificationChannel;
+  readonly deliveryMode: 'DELIVERED' | 'LOG_ONLY';
+  readonly configured: boolean;
+  readonly provider: ChannelProvider;
+  /** Developer/legacy channels (the webhook) are not offered in the regular manager UI. */
+  readonly legacy: boolean;
+}
+
+/** Channels that can be tested end to end. */
+export type TestableChannel = 'EMAIL' | 'SMS';
+
+/** What a test of a route asks for: the route's own address or phone, or the manager's when omitted. */
+export interface TestNotificationRequest {
+  readonly channel: TestableChannel;
+  readonly recipient: string | null;
+}
+
+/** Outcome of a test: `QUEUED` is handed to n8n (delivery is not proven), `SENT` went out directly. */
+export interface TestNotificationResult {
+  readonly channel: TestableChannel;
+  readonly provider: 'SMTP' | 'SMS_GATEWAY' | 'N8N';
+  readonly status: 'QUEUED' | 'SENT';
+  /** Masked recipient, safe to display. */
+  readonly recipient: string;
+}
+
 /** An external channel ranked by the owner's delivery order (fallback chain). */
 export type ExternalChannel = 'EMAIL' | 'SMS' | 'WEBHOOK';
 

@@ -3,10 +3,14 @@ import { map, type Observable } from 'rxjs';
 import { ApiClient } from '@shared/infrastructure/api/api-client';
 import { apiPath } from '@shared/infrastructure/api/api-url';
 import {
+  type ChannelProvider,
+  type ChannelReadiness,
   NOTIFICATION_CHANNELS,
   type NotificationPreferences,
   type NotificationRoute,
   RECIPIENT_ROLES,
+  type TestNotificationRequest,
+  type TestNotificationResult,
   URGENCY_LEVELS,
 } from '@notifications/domain/model/notification-route';
 import { NotificationPreferencesPort } from '@notifications/application/ports/notification-preferences.port';
@@ -22,6 +26,38 @@ interface PreferencesResponse {
     urgencyLevels: string[];
     enabled: boolean;
   }[];
+}
+
+interface ChannelResponse {
+  channel: string;
+  deliveryMode: string;
+  configured: boolean;
+  provider?: string;
+  legacy?: boolean;
+}
+
+interface TestResponse {
+  provider: 'SMTP' | 'SMS_GATEWAY' | 'N8N';
+  status: 'QUEUED' | 'SENT';
+  recipient: string;
+}
+
+const PROVIDERS: readonly ChannelProvider[] = ['SMTP', 'SMS_GATEWAY', 'N8N', 'SIGNALR', 'HTTPS_WEBHOOK', 'NONE'];
+
+function toReadiness(r: ChannelResponse): ChannelReadiness[] {
+  const channel = NOTIFICATION_CHANNELS.find((c) => c === r.channel);
+  if (channel === undefined) {
+    return [];
+  }
+  return [
+    {
+      channel,
+      deliveryMode: r.deliveryMode === 'DELIVERED' ? 'DELIVERED' : 'LOG_ONLY',
+      configured: r.configured,
+      provider: PROVIDERS.find((p) => p === r.provider) ?? 'NONE',
+      legacy: r.legacy ?? channel === 'WEBHOOK',
+    },
+  ];
 }
 
 function toPreferences(r: PreferencesResponse): NotificationPreferences {
@@ -52,8 +88,18 @@ function toPreferences(r: PreferencesResponse): NotificationPreferences {
 export class NotificationPreferencesApi implements NotificationPreferencesPort {
   private readonly api = inject(ApiClient);
 
-  getChannels(): Observable<readonly { readonly channel: string; readonly deliveryMode: string; readonly configured: boolean }[]> {
-    return this.api.get<{ items: { channel: string; deliveryMode: string; configured: boolean }[] }>('/notification-channels').pipe(map((r) => r.items));
+  getChannels(): Observable<readonly ChannelReadiness[]> {
+    return this.api.get<{ items: ChannelResponse[] }>('/notification-channels').pipe(map((r) => r.items.flatMap(toReadiness)));
+  }
+
+  testRoute(storeId: string, request: TestNotificationRequest): Observable<TestNotificationResult> {
+    const body: Record<string, string> = { channel: request.channel };
+    if (request.recipient !== null) {
+      body[request.channel === 'EMAIL' ? 'recipientEmail' : 'recipientPhone'] = request.recipient;
+    }
+    return this.api
+      .post<TestResponse>(apiPath('stores', storeId, 'notification-routes', 'test'), body)
+      .pipe(map((r) => ({ channel: request.channel, provider: r.provider, status: r.status, recipient: r.recipient })));
   }
 
   get(storeId: string): Observable<NotificationPreferences> {

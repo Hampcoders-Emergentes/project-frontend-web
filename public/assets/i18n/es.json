@@ -671,6 +671,23 @@
     "notConfigured": "sin configurar",
     "logOnlyTitle": "Sin configurar en este servidor:",
     "addRoute": "Agregar ruta",
+    "providers": {
+      "SMTP": "SMTP",
+      "SMS_GATEWAY": "pasarela SMS",
+      "N8N": "n8n",
+      "SIGNALR": "SignalR",
+      "HTTPS_WEBHOOK": "webhook HTTPS",
+      "NONE": "—"
+    },
+    "test": {
+      "button": "Probar envío",
+      "sending": "Enviando…",
+      "hint": "Envía un mensaje de prueba etiquetado a la dirección de esta ruta (o a la tuya si está vacía).",
+      "queued": "Prueba enviada a la cola de n8n para {{recipient}}. Revisa la bandeja: la entrega aún no está confirmada.",
+      "sent": "Mensaje de prueba enviado correctamente a {{recipient}}.",
+      "unavailable": "Este canal no tiene un proveedor activo configurado.",
+      "providerFailed": "El proveedor rechazó el mensaje de prueba. Inténtalo de nuevo o revisa la configuración del proveedor."
+    },
     "alwaysOn": {
       "title": "Siempre activo (tiempo real vía SignalR)",
       "description": "Las alertas siempre llegan a este panel en vivo, sin importar las rutas de abajo. No necesitas configurarlo."
@@ -685,6 +702,7 @@
     },
     "readiness": {
       "delivering": "Entrega activa",
+      "deliveringVia": "Entrega activa vía {{provider}}",
       "logOnly": "Solo registro: no se entrega",
       "unknown": "Estado de entrega desconocido"
     },

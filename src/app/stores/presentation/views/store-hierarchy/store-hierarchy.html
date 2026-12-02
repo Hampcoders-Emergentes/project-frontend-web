@@ -12,6 +12,19 @@
     </div>
   </header>
 
+  <section class="ui-card ui-stack ui-stack--tight" aria-labelledby="how-title">
+    <h2 id="how-title" class="ui-flush">{{ 'stores.hierarchy.how.title' | translate }}</h2>
+    <ol class="ui-stack ui-stack--tight ui-flush">
+      <li>{{ 'stores.hierarchy.how.areas' | translate }}</li>
+      <li>{{ 'stores.hierarchy.how.equipment' | translate }}</li>
+      <li>{{ 'stores.hierarchy.how.sensors' | translate }}</li>
+    </ol>
+    <div class="ui-actions">
+      <button class="ui-button" type="button" (click)="openTemplate()">{{ 'stores.hierarchy.template.open' | translate }}</button>
+      <span class="text-meta">{{ 'stores.hierarchy.template.openHint' | translate }}</span>
+    </div>
+  </section>
+
   <section class="ui-card ui-stack" aria-labelledby="new-area-title">
     <h2 id="new-area-title">{{ 'stores.hierarchy.newArea' | translate }}</h2>
     @if (hierarchy.createAreaState.error(); as failure) {
@@ -20,9 +33,14 @@
     <form class="ui-actions" [formGroup]="areaForm" (ngSubmit)="createArea()" novalidate>
       <div class="ui-field ui-field--grow">
         <label class="ui-field__label" for="area-name">{{ 'stores.fields.areaName' | translate }}</label>
-        <input class="ui-input" id="area-name" formControlName="name"
+        <input class="ui-input" id="area-name" formControlName="name" list="area-suggestions" autocomplete="off" maxlength="120"
+          [placeholder]="'stores.hierarchy.areaPlaceholder' | translate"
           [attr.aria-invalid]="(areaForm.invalid && areaForm.touched) || null"
-          [attr.aria-describedby]="areaForm.invalid && areaForm.touched ? 'area-name-error' : null" />
+          [attr.aria-describedby]="areaForm.invalid && areaForm.touched ? 'area-name-error area-name-hint' : 'area-name-hint'" />
+        <datalist id="area-suggestions">
+          @for (name of areaSuggestions(); track name) { <option [value]="name"></option> }
+        </datalist>
+        <p class="ui-field__hint" id="area-name-hint">{{ 'stores.hierarchy.areaHint' | translate }}</p>
         @if (areaForm.invalid && areaForm.touched) {
           <p class="ui-field__error" id="area-name-error">{{ 'shared.validation.required' | translate }}</p>
         }
@@ -59,8 +77,14 @@
           <form class="ui-actions" [formGroup]="equipmentForm" (ngSubmit)="createEquipment(node.area.id)" novalidate>
             <div class="ui-field ui-field--grow">
               <label class="ui-field__label" [for]="'equipment-name-' + node.area.id">{{ 'stores.fields.equipmentName' | translate }}</label>
-              <input class="ui-input" [id]="'equipment-name-' + node.area.id" formControlName="name"
-                [attr.aria-invalid]="(equipmentForm.invalid && equipmentForm.touched) || null" />
+              <input class="ui-input" [id]="'equipment-name-' + node.area.id" formControlName="name" autocomplete="off" maxlength="120"
+                [attr.list]="'equipment-suggestions-' + node.area.id" [placeholder]="'stores.hierarchy.equipmentPlaceholder' | translate"
+                [attr.aria-invalid]="(equipmentForm.invalid && equipmentForm.touched) || null"
+                [attr.aria-describedby]="'equipment-hint-' + node.area.id" />
+              <datalist [id]="'equipment-suggestions-' + node.area.id">
+                @for (name of equipmentSuggestions(node); track name) { <option [value]="name"></option> }
+              </datalist>
+              <p class="ui-field__hint" [id]="'equipment-hint-' + node.area.id">{{ 'stores.hierarchy.equipmentHint' | translate }}</p>
               @if (equipmentForm.invalid && equipmentForm.touched) {
                 <p class="ui-field__error">{{ 'shared.validation.required' | translate }}</p>
               }
@@ -113,6 +137,44 @@
     }
   }
 </div>
+@if (templateOpen()) {
+  <app-dialog [heading]="'stores.hierarchy.template.title' | translate" [description]="'stores.hierarchy.template.description' | translate" (closed)="closeTemplate()">
+    <div class="ui-stack">
+      @if (hierarchy.templateState.error(); as failure) { <app-error-notice [error]="failure" /> }
+      @for (preset of presets; track preset.id) {
+        <fieldset class="ui-fieldset ui-stack ui-stack--tight" [disabled]="hierarchy.templateState.submitting()">
+          <legend>
+            <label class="ui-check">
+              <input type="checkbox" [checked]="areaSelected(preset.id)" (change)="toggleArea(preset.id)" />
+              <strong>{{ areaLabel(preset.id) }}</strong>
+            </label>
+          </legend>
+          @if (areaSelected(preset.id)) {
+            <div class="ui-actions">
+              @for (id of preset.equipment; track id) {
+                <label class="ui-check">
+                  <input type="checkbox" [checked]="equipmentSelected(preset.id, id)" (change)="toggleEquipment(preset.id, id)" />
+                  {{ equipmentLabel(id) }}
+                </label>
+              }
+            </div>
+          }
+        </fieldset>
+      }
+      @if (hierarchy.templateProgress(); as progress) {
+        <p role="status" class="ui-flush">{{ 'stores.hierarchy.template.progress' | translate: { done: progress.done, total: progress.total } }}</p>
+      } @else if (templateSteps() === 0) {
+        <p class="text-meta ui-flush" role="status">{{ 'stores.hierarchy.template.nothingNew' | translate }}</p>
+      } @else {
+        <p class="text-meta ui-flush" role="status">{{ 'stores.hierarchy.template.summary' | translate: { count: templateSteps() } }}</p>
+      }
+    </div>
+    <button dialogActions class="ui-button ui-button--secondary" type="button" [disabled]="hierarchy.templateState.submitting()" (click)="closeTemplate()">{{ 'shared.actions.cancel' | translate }}</button>
+    <button dialogActions class="ui-button" type="button" [disabled]="hierarchy.templateState.submitting() || templateSteps() === 0" (click)="applyTemplate()">
+      {{ (hierarchy.templateState.submitting() ? 'shared.actions.saving' : 'stores.hierarchy.template.apply') | translate }}
+    </button>
+  </app-dialog>
+}
 @if (editing(); as target) {
   <app-dialog [heading]="'stores.manage.renameNamed' | translate: { name: target.equipment?.name ?? target.area.name }" (closed)="editing.set(null)">
     <form class="ui-form" [formGroup]="manageForm" (ngSubmit)="saveEdit(target)">

@@ -1,6 +1,7 @@
-import { inject, Injectable } from '@angular/core';
-import { forkJoin, map, of, switchMap } from 'rxjs';
+import { inject, Injectable, signal } from '@angular/core';
+import { concatMap, forkJoin, from, map, of, switchMap, tap, toArray } from 'rxjs';
 import { AsyncResource, MutationState } from '@shared/application/async-resource';
+import { type TemplateAreaPlan, templateStepCount } from '@stores/domain/model/kitchen-presets';
 import type { Area, Equipment } from '@stores/domain/model/store-hierarchy';
 import { StoreHierarchyPort } from '@stores/application/ports/stores-ports';
 import {
@@ -29,6 +30,10 @@ export class StoreHierarchyStore {
   readonly createAreaState = new MutationState();
   readonly createEquipmentState = new MutationState();
   readonly manageState = new MutationState();
+  readonly templateState = new MutationState();
+  private readonly progressSignal = signal<{ readonly done: number; readonly total: number } | null>(null);
+  /** Steps created so far while a template is applied; null otherwise. */
+  readonly templateProgress = this.progressSignal.asReadonly();
 
   load(storeId: string): void {
     this.tree.load(
@@ -44,6 +49,43 @@ export class StoreHierarchyStore {
               ),
         ),
       ),
+    );
+  }
+
+  /**
+   * Creates the missing areas and equipment of a template, one request at a time (creations are not
+   * idempotent, so nothing is retried). It stops at the first failure; either way the tree is reloaded so
+   * it shows what was created.
+   */
+  applyTemplate(storeId: string, plan: readonly TemplateAreaPlan[], onDone: () => void): void {
+    let done = 0;
+    const total = templateStepCount(plan);
+    const step = () => this.progressSignal.set({ done: ++done, total });
+    this.progressSignal.set({ done: 0, total });
+    const source = from(plan).pipe(
+      concatMap((item) =>
+        (item.existingAreaId !== null
+          ? of(item.existingAreaId)
+          : this.createAreaUseCase.execute(storeId, item.name).pipe(tap(step), map((area) => area.id))
+        ).pipe(
+          switchMap((areaId) =>
+            from(item.equipment).pipe(concatMap((name) => this.createEquipmentUseCase.execute(storeId, areaId, name).pipe(tap(step)))),
+          ),
+        ),
+      ),
+      toArray(),
+    );
+    const finish = () => {
+      this.progressSignal.set(null);
+      this.load(storeId);
+    };
+    this.templateState.run(
+      source,
+      () => {
+        finish();
+        onDone();
+      },
+      finish,
     );
   }
 

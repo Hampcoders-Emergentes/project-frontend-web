@@ -21,7 +21,7 @@ import { whenChanged } from '@shared/presentation/routing/when-changed';
       } @else if (store.score.data(); as s) {
         <div class="ui-grid">
           <div class="ui-kpi"><p class="ui-kpi__label">{{ 'compliance.score.score' | translate }}</p><p class="ui-kpi__value">{{ s.score | localizedNumber: 0 }}/100</p></div>
-          <div class="ui-kpi"><p class="ui-kpi__label">{{ 'compliance.score.grade' | translate }}</p><p class="ui-kpi__value">{{ s.grade }}</p></div>
+          <div class="ui-kpi"><p class="ui-kpi__label">{{ 'compliance.score.grade' | translate }}</p><p class="ui-kpi__value">{{ 'compliance.score.grades.' + s.grade | translate }}</p></div>
         </div>
         <p class="text-meta ui-flush">{{ 'compliance.score.evaluated' | translate: { time: (s.evaluatedAt | localizedDate: 'dateTime') } }}</p>
         <p>{{ 'compliance.score.coverage' | translate: { percent: (s.sensorCoveragePercent | localizedNumber: 1), monitored: s.monitoredEquipmentCount, total: s.totalEquipmentCount } }}</p>

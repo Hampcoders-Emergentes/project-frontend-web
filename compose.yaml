@@ -3,6 +3,9 @@
 #   Development (Angular dev server with hot reload, http://localhost:4200):
 #     docker compose --profile dev up web-dev --build
 #
+#   Production with hot reload (Angular dev server with production config, http://localhost:4200):
+#     docker compose --profile prod-watch up web-prod-watch --build
+#
 #   Production-like (static bundle served by nginx, http://localhost:8081):
 #     API_ORIGIN=http://localhost:8080 docker compose --profile prod up web --build
 #
@@ -27,6 +30,23 @@ services:
     command: >
       sh -c "pnpm install --frozen-lockfile && pnpm exec ng serve --configuration development --host 0.0.0.0 --port 4200 --poll 1000"
 
+  web-prod-watch:
+    profiles: ["prod-watch"]
+    build:
+      context: .
+      target: dev
+    image: electrolink-web:dev
+    ports:
+      - "${WEB_DEV_PORT:-4200}:4200"
+    environment:
+      API_ORIGIN: ${API_ORIGIN:-https://project-backend-api-production-94da4e71.up.railway.app}
+    volumes:
+      - .:/app
+      # Keep the Linux-installed dependencies inside the container instead of the host's node_modules.
+      - web_dev_node_modules:/app/node_modules
+    command: >
+      sh -c "pnpm install --frozen-lockfile && node scripts/generate-environment.mjs && pnpm exec ng serve --configuration production --host 0.0.0.0 --port 4200 --poll 1000"
+
   web:
     profiles: ["prod"]
     build:
@@ -35,7 +55,7 @@ services:
       args:
         # Empty is rejected by the Dockerfile build (ELECTROLINK_REQUIRE_API_ORIGIN). It is not a
         # compose-level required variable, so the dev profile still works without it.
-        API_ORIGIN: ${API_ORIGIN:-}
+        API_ORIGIN: ${API_ORIGIN:-https://project-backend-api-production-94da4e71.up.railway.app}
     image: electrolink-web:prod
     ports:
       - "${WEB_PORT:-8081}:8080"

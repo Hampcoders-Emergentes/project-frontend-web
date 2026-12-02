@@ -1,0 +1,110 @@
+<div class="canvas__zoom" role="group" [attr.aria-label]="'stores.layout.zoom' | translate">
+  <button class="ui-button ui-button--secondary ui-button--small" type="button"
+    [attr.aria-label]="'stores.layout.zoomOut' | translate"
+    [disabled]="zoomIndex() === 0" (click)="changeZoom(-1)">−</button>
+  <button class="ui-button ui-button--ghost ui-button--small tnum" type="button"
+    [title]="'stores.layout.zoomReset' | translate"
+    [attr.aria-label]="'stores.layout.zoomReset' | translate"
+    (click)="resetView()">{{ zoom() * 100 }}%</button>
+  <button class="ui-button ui-button--secondary ui-button--small" type="button"
+    [attr.aria-label]="'stores.layout.zoomIn' | translate"
+    [disabled]="zoomIndex() === maxZoomIndex" (click)="changeZoom(1)">+</button>
+  <span class="text-meta">{{ 'stores.layout.panHint' | translate }}</span>
+</div>
+
+<div #viewport class="canvas__viewport" role="region" tabindex="0"
+  [attr.aria-label]="'stores.layout.canvasLabel' | translate"
+  [class.canvas__viewport--pan]="spaceHeld()"
+  [class.canvas__viewport--panning]="activeMode() === 'pan'"
+  [class.canvas__viewport--dragging]="activeMode() === 'drag'"
+  [class.canvas__viewport--resizing]="activeMode() === 'resize'"
+  [class.canvas__viewport--drop]="dragOver()"
+  (keydown)="onViewportKeydown($event)"
+  (pointerdown)="onViewportPointerDown($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerup)="endGesture($event)"
+  (pointercancel)="endGesture($event)"
+  (lostpointercapture)="endGesture($event)"
+  (dragover)="onDragOver($event)"
+  (dragleave)="dragOver.set(false)"
+  (drop)="onDrop($event)">
+
+  <div class="canvas__stage" [class.canvas__stage--grid]="editable()"
+    [style.width.px]="layout().canvasWidth" [style.height.px]="layout().canvasHeight"
+    [style.transform]="stageTransform()">
+
+    @for (zone of zones(); track zone.areaId) {
+      <div [class]="'canvas__zone canvas__zone--c' + zone.colorIndex"
+        [class.canvas__zone--dimmed]="activeAreaId() !== null && activeAreaId() !== zone.areaId"
+        [style.left.px]="zone.x" [style.top.px]="zone.y"
+        [style.width.px]="zone.width" [style.height.px]="zone.height"></div>
+    }
+
+    @for (item of placed(); track item.equipmentId) {
+      @if (item.box; as box) {
+        <app-equipment-node class="canvas__node" tabindex="0" role="button"
+          [class.canvas__node--editable]="editable()"
+          [class.canvas__node--dimmed]="activeAreaId() !== null && activeAreaId() !== item.areaId"
+          [style.left.px]="box.x" [style.top.px]="box.y"
+          [style.width.px]="box.width" [style.height.px]="box.height" [style.z-index]="box.zIndex + 1"
+          [attr.title]="item.name + ' · ' + item.areaName + (editable() ? '' : ' · ' + ('stores.risk.' + item.riskLevel | translate))"
+          [attr.aria-pressed]="selectedId() === item.equipmentId"
+          [attr.aria-label]="editable()
+            ? ('stores.layout.itemEditLabel' | translate: { name: item.name, area: item.areaName, x: box.x, y: box.y })
+            : ('stores.layout.itemLabel' | translate: { name: item.name, area: item.areaName, risk: ('stores.risk.' + item.riskLevel | translate) })"
+          [item]="item" [zoom]="zoom()" [live]="!editable()"
+          [selected]="selectedId() === item.equipmentId"
+          [conflict]="conflictIds().has(item.equipmentId)"
+          (focus)="onNodeFocus($event, item)"
+          (keydown)="onNodeKeydown($event, item)"
+          (pointerdown)="onNodePointerDown($event, item)"
+          (click)="selectionChange.emit(item.equipmentId)" />
+      }
+    }
+
+    <!-- Above every equipment layer, so an area name is never covered. -->
+    @for (zone of zones(); track zone.areaId) {
+      <span [class]="'canvas__zone-label canvas__zone--c' + zone.colorIndex"
+        [class.canvas__zone--dimmed]="activeAreaId() !== null && activeAreaId() !== zone.areaId"
+        [style.left.px]="zone.x + 8" [style.top.px]="zone.y"
+        [style.transform]="'scale(' + 1 / zoom() + ') translateY(-80%)'">{{ zone.areaName }}</span>
+    }
+
+    @for (guide of snapGuides(); track guide.orientation + '-' + guide.position) {
+      <div class="canvas__guide"
+        [class.canvas__guide--v]="guide.orientation === 'vertical'"
+        [class.canvas__guide--h]="guide.orientation === 'horizontal'"
+        [style.left.px]="guide.orientation === 'vertical' ? guide.position : 0"
+        [style.top.px]="guide.orientation === 'horizontal' ? guide.position : 0"></div>
+    }
+  </div>
+
+  @if (overlay(); as position) {
+    @if (activeMode() === null) {
+      <div class="canvas__toolbar" role="toolbar" [attr.aria-label]="'stores.layout.quickActions' | translate"
+        [style.left.px]="position.centerX" [style.top.px]="position.toolbarTop"
+        (pointerdown)="$event.stopPropagation()">
+        <button class="ui-button ui-button--ghost ui-button--small" type="button"
+          (click)="action.emit({ equipmentId: selectedId()!, action: 'rotate' })">{{ 'stores.layout.rotate' | translate }}</button>
+        <button class="ui-button ui-button--ghost ui-button--small" type="button"
+          (click)="action.emit({ equipmentId: selectedId()!, action: 'front' })">{{ 'stores.layout.bringToFront' | translate }}</button>
+        <button class="ui-button ui-button--ghost ui-button--small" type="button"
+          (click)="action.emit({ equipmentId: selectedId()!, action: 'back' })">{{ 'stores.layout.sendToBack' | translate }}</button>
+        <button class="ui-button ui-button--ghost ui-button--small" type="button"
+          (click)="action.emit({ equipmentId: selectedId()!, action: 'remove' })">{{ 'stores.layout.removeFromPlan' | translate }}</button>
+      </div>
+    }
+    <!-- Pointer-only; keyboard users resize with the width and height fields. -->
+    <span class="canvas__resize" aria-hidden="true"
+      [style.left.px]="position.handleX" [style.top.px]="position.handleY"
+      (pointerdown)="onResizePointerDown($event)"></span>
+  }
+
+  @if (conflicts().length > 0) {
+    <ul class="canvas__conflicts" aria-live="polite">
+      @for (conflict of conflicts(); track conflict.zIndex) {
+        <li class="ui-tag ui-tag--critical">{{ 'stores.layout.layerOverlap' | translate: { layer: conflict.zIndex } }}</li>
+      }
+    </ul>
+  }
+</div>

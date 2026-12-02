@@ -88,7 +88,7 @@ const blankToNull = (value: string): string | null => (value.trim() === '' ? nul
                     <td>
                       {{ e.actorName ?? '—' }}
                       @if (e.actorRole || e.clientChannel) {
-                        <br /><span class="text-meta">{{ e.actorRole }}@if (e.actorRole && e.clientChannel) { · }{{ e.clientChannel }}</span>
+                        <br /><span class="text-meta">@if (e.actorRole) { {{ 'audit.actorRoles.' + e.actorRole | translate }} }@if (e.actorRole && e.clientChannel) { · }@if (e.clientChannel) { {{ 'audit.clientChannels.' + e.clientChannel | translate }} }</span>
                       }
                     </td>
                     <td><span class="ui-tag" [class.ui-tag--critical]="failed(e)" [class.ui-tag--success]="!failed(e)">{{ 'audit.statuses.' + e.status | translate }}</span></td>

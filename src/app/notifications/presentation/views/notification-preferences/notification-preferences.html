@@ -47,7 +47,7 @@
         <ol class="ui-actions" style="list-style: none; padding: 0; margin: 0">
           @for (step of chain(); track step.channel; let last = $last) {
             <li>
-              <strong>{{ 'notifications.fallback.tier' | translate: { n: step.tier, channel: ('notifications.channels.' + step.channel | translate) } }}</strong>
+              <strong>{{ 'notifications.fallback.tier' | translate: { n: step.tier + 1, channel: ('notifications.channels.' + step.channel | translate) } }}</strong>
               @if (step.tier > 0) { <span class="text-meta"> {{ 'notifications.fallback.onFailure' | translate }}</span> }
               @if (isLogOnly(step.channel)) { <span class="text-meta"> · {{ 'notifications.fallback.logOnlySkips' | translate }}</span> }
               @if (!last) { <span aria-hidden="true"> →</span> }

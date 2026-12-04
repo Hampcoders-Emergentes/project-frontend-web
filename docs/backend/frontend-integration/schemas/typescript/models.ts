@@ -107,6 +107,13 @@ export interface EquipmentThresholds {
   disconnectionThresholdMin: number; normalLimitAmps: number; alertLimitAmps: number;
   warningTemperatureCelsius: number; maxTemperatureCelsius: number; isDefault: boolean; customizedAtUtc: string | null;
 }
+/** GET/POST/PUT /api/v1/stores/{storeId}/compliance/inspectors (GET returns a plain array, at most 50). */
+export interface ChecklistInspector {
+  id: string; storeId: string; staffCode: string; fullName: string; jobTitle: string | null; isDefault: boolean;
+  createdAtUtc: string; updatedAtUtc: string;
+}
+/** POST/PUT inspector body. `staffCode` is unique per store (case-insensitive); the first inspector saved is the default. */
+export interface SaveChecklistInspectorRequest { staffCode: string; fullName: string; jobTitle?: string | null; isDefault?: boolean; }
 /** POST /api/v1/stores/{storeId}/compliance/checklists response. */
 export interface WeeklyChecklist {
   id: string; storeId: string; inspectorStaffId: string; inspectorName: string; weekStartDate: string; week: string;
@@ -177,7 +184,7 @@ export type AuditEventType = 'ALERT_ACKNOWLEDGED' | 'ALERT_ASSIGNED' | 'ALERT_RE
   | 'THRESHOLD_UPDATED' | 'SHUTDOWN_PROTOCOL_UPDATED' | 'PANEL_PAUSED' | 'PANEL_RESUMED' | 'PANEL_PAUSE_OVERRIDDEN'
   | 'SENSOR_BOUND' | 'SENSOR_UNBOUND' | 'WORKER_CREATED' | 'WORKER_UPDATED' | 'WORKER_DEACTIVATED' | 'WORKER_REACTIVATED'
   | 'WORKER_PIN_RESET' | 'WORKER_JOINED_VIA_QR' | 'WORKER_INVITE_ROTATED' | 'WORKER_DELETED' | 'COMPLIANCE_SUBMITTED' | 'CHECKLIST_DRAFT_SAVED' | 'CERTIFICATE_REGISTERED'
-  | 'SIGNATURE_REGISTERED' | 'REPORT_REQUESTED' | 'REPORT_GENERATED' | 'REPORT_FAILED' | 'REPORT_EXPORTED'
+  | 'SIGNATURE_REGISTERED' | 'INSPECTOR_CREATED' | 'INSPECTOR_UPDATED' | 'INSPECTOR_DELETED' | 'REPORT_REQUESTED' | 'REPORT_GENERATED' | 'REPORT_FAILED' | 'REPORT_EXPORTED'
   | 'SHIFT_HANDOVER_RECORDED' | 'SIGN_IN' | 'SIGN_IN_FAILED' | 'SIGN_OUT' | 'ACCESS_DENIED' | 'RESOURCE_READ' | (string & {});
 export interface AuditChange { old: unknown; new: unknown; }
 export interface AuditLogEntry {

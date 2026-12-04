@@ -243,6 +243,10 @@ Anonymous routes accept any caller; with `X-Internal-Key` or `Stripe-Signature` 
 | `POST /api/v1/stores/{storeId}/compliance/reports/generate` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `GET /api/v1/stores/{storeId}/compliance/reports` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `GET /api/v1/stores/{storeId}/compliance/reports/{reportId}/download` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `GET /api/v1/stores/{storeId}/compliance/inspectors` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `POST /api/v1/stores/{storeId}/compliance/inspectors` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `PUT /api/v1/stores/{storeId}/compliance/inspectors/{inspectorId}` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
+| `DELETE /api/v1/stores/{storeId}/compliance/inspectors/{inspectorId}` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `POST /api/v1/stores/{storeId}/compliance/signature` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `GET /api/v1/stores/{storeId}/compliance/signature` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |
 | `GET /api/v1/stores/{storeId}/compliance/signature/image` | ✅ own store | ⚠️² | ❌ | ❌ | ❌ |

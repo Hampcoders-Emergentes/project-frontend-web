@@ -37,12 +37,19 @@ Supports `Idempotency-Key`. Returns **200** for both create and revise.
 | Field | Rule |
 |---|---|
 | `checklistId` | omit to create; set to revise a draft |
-| `inspectorStaffId` | required, ≤ 60 |
-| `inspectorName` | required, ≤ 120 |
+| `inspectorId` | optional, a saved inspector (`inspector-…`, see [Saved inspectors](#saved-inspectors)). `404` when unknown or from another store |
+| `inspectorStaffId` | ≤ 60. Alternative to `inspectorId`; must be sent together with `inspectorName` |
+| `inspectorName` | ≤ 120. Alternative to `inspectorId`; must be sent together with `inspectorStaffId` |
 | `weekOf` | `yyyy-MM-dd` (any day of the week; default today). Applied only on create |
 | `items` | required: `{code, result: PASS|FAIL|NOT_APPLICABLE, notes? ≤ 500}`; unique codes |
 | `observations` | ≤ 2000 |
 | `status` | `DRAFT` (default) or `SUBMITTED` |
+
+**Who inspected.** Send `inspectorId`, **or** `inspectorStaffId` + `inspectorName` (never both: `400`). When none of them is sent, a
+new checklist uses the store's **default inspector**, and a draft being revised keeps its current inspector. With no default inspector
+the request is a `400`. The checklist always stores a **snapshot** of the code and name (`inspectorStaffId`, `inspectorName` in the
+response): editing or deleting a saved inspector never changes past checklists. Sending `inspectorStaffId` + `inspectorName` keeps
+working exactly as before.
 
 `SUBMITTED` finalizes the checklist only when **all 13 items** are answered and every `FAIL` has notes. An incomplete submit is
 **not rejected**: it is saved as `DRAFT` (still `200`) and the response lists what is missing, so no work is lost.
@@ -111,6 +118,59 @@ To continue, `POST` again with `checklistId` and the full item list (a revision 
   "errorCode": "CONFLICT"
 }
 ```
+
+### Saved inspectors
+
+People who perform the weekly inspection, saved once per store so the checklist form can be filled with one choice (or none, through
+the default). Client: **Web** (Bearer + store ownership; `404 STORE_NOT_FOUND` for an unknown or foreign store).
+
+`ChecklistInspector`: `{ id, storeId, staffCode, fullName, jobTitle, isDefault, createdAtUtc, updatedAtUtc }`
+
+| Field | Rule |
+|---|---|
+| `staffCode` | required, ≤ 60. The value the checklist records as `inspectorStaffId` (DNI, employee code…). **Unique per store, case-insensitive** |
+| `fullName` | required, 2–120 |
+| `jobTitle` | optional, ≤ 120 (`null` when blank) |
+| `isDefault` | default `false`. At most one inspector per store is the default: marking one moves the flag away from the previous one. The **first** inspector saved is always the default |
+
+Strict bodies: unknown members are rejected.
+
+#### `GET /api/v1/stores/{storeId}/compliance/inspectors`
+`200`: a **plain JSON array** (at most 50, not paginated), default first, then by `fullName`.
+
+```json
+[
+  {
+    "id": "inspector-5b1f0d3c2a8e4f7d9c6b1a2e3f4d5c6b",
+    "storeId": "store-ec1e31c3e4704ba6bee65434936a4236",
+    "staffCode": "70000001",
+    "fullName": "Ana Quispe",
+    "jobTitle": "Gerente",
+    "isDefault": true,
+    "createdAtUtc": "2026-12-03T23:46:25.1Z",
+    "updatedAtUtc": "2026-12-03T23:46:25.1Z"
+  }
+]
+```
+
+#### `POST /api/v1/stores/{storeId}/compliance/inspectors`
+Body `{ "staffCode", "fullName", "jobTitle"?, "isDefault"? }`. `201 ChecklistInspector` (`Location` header set).
+
+#### `PUT /api/v1/stores/{storeId}/compliance/inspectors/{inspectorId}`
+Same body, replaces the data. `200 ChecklistInspector`. `isDefault: true` moves the default flag here; `false` on the current default leaves
+the store without default.
+
+#### `DELETE /api/v1/stores/{storeId}/compliance/inspectors/{inspectorId}`
+`204`. Past checklists keep their snapshot. If the deleted one was the default, the store has no default until another is marked.
+
+| Status | `errorCode` | When |
+|---|---|---|
+| 400 | | invalid body (blank or too long field) |
+| 404 | `RESOURCE_NOT_FOUND` | unknown `inspectorId` (or from another store) |
+| 409 | `INSPECTOR_ALREADY_REGISTERED` | another inspector of the store has the same `staffCode` (ignoring case) |
+| 409 | `INSPECTOR_LIMIT_REACHED` | the store already has 50 saved inspectors |
+
+Audit: `INSPECTOR_CREATED`, `INSPECTOR_UPDATED`, `INSPECTOR_DELETED` (category `COMPLIANCE`, target `Inspector`).
 
 ### `GET /api/v1/stores/{storeId}/compliance/checklists`
 `status`, `fromWeek`, `toWeek`, `page`, `pageSize` (clamped). `PagedResult<WeeklyChecklist>`.

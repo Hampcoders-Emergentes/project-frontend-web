@@ -218,7 +218,11 @@ Auth meanings and enforcement: [RBAC](../security/rbac-and-machine-auth.md). The
 | Method | Route | Auth | Client | Request → Response (contract) | Note |
 |---|---|---|---|---|---|
 | GET | `/api/v1/stores/{storeId}/compliance/checklists/template` | Bearer, non-worker | Web | [– → Template](processing/compliance.md) | no ownership check |
-| POST | `/api/v1/stores/{storeId}/compliance/checklists` | Bearer, store owner | Web | [Checklist → Checklist](processing/compliance.md) | incomplete submit → DRAFT + `missingFields` (Block 2) |
+| POST | `/api/v1/stores/{storeId}/compliance/checklists` | Bearer, store owner | Web | [Checklist → Checklist](processing/compliance.md) | incomplete submit → DRAFT + `missingFields` (Block 2); `inspectorId` or default inspector instead of `inspectorStaffId`/`inspectorName` |
+| GET | `/api/v1/stores/{storeId}/compliance/inspectors` | Bearer, store owner | Web | [– → ChecklistInspector[]](processing/compliance.md#saved-inspectors) | new; plain array |
+| POST | `/api/v1/stores/{storeId}/compliance/inspectors` | Bearer, store owner | Web | [Inspector → ChecklistInspector (201)](processing/compliance.md#saved-inspectors) | new; `409 INSPECTOR_ALREADY_REGISTERED` / `INSPECTOR_LIMIT_REACHED` |
+| PUT | `/api/v1/stores/{storeId}/compliance/inspectors/{inspectorId}` | Bearer, store owner | Web | [Inspector → ChecklistInspector](processing/compliance.md#saved-inspectors) | new |
+| DELETE | `/api/v1/stores/{storeId}/compliance/inspectors/{inspectorId}` | Bearer, store owner | Web | [– → 204](processing/compliance.md#saved-inspectors) | new |
 | GET | `/api/v1/stores/{storeId}/compliance/checklists` | Bearer, store owner | Web | [– → Page&lt;Checklist>](processing/compliance.md) |  |
 | GET | `/api/v1/stores/{storeId}/compliance/score` | Bearer, store owner | Web | [– → Score](processing/compliance.md) |  |
 | POST | `/api/v1/stores/{storeId}/compliance/report-jobs` | Bearer, store owner | Web | [{from,to} → ReportJob (202)](processing/analytics.md#queued-report-generation-us28-us30) | new (Block 3, US30) |

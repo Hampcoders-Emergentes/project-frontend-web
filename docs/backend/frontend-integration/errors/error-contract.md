@@ -52,6 +52,8 @@ Notes:
 | `WORKER_ALREADY_EXISTS` | 409 | QR self-registration with a DNI that already has a worker account |
 | `INVITE_INVALID_OR_EXPIRED` | 404 / 410 | worker invite code unknown (404) or expired/rotated (410) |
 | `PLAN_LIMIT_REACHED` | 409 | |
+| `INSPECTOR_ALREADY_REGISTERED` | 409 | saved inspector with the same `staffCode` in the store |
+| `INSPECTOR_LIMIT_REACHED` | 409 | 50 saved inspectors per store |
 | `PLAN_NOT_PURCHASABLE` | 400 | checkout with BASIC or ENTERPRISE; field `planType` |
 | `SUBSCRIPTION_STATE_CONFLICT` | 409 | plan or status does not allow the operation |
 | `SUBSCRIPTION_NOT_FOUND` | 404 | |

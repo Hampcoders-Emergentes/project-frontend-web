@@ -6,51 +6,132 @@
     </div>
   </header>
 
-  <form class="ui-card ui-form ui-card--compact" [formGroup]="form" (ngSubmit)="apply()">
-    <div class="ui-form-grid">
-      @for (field of textFields; track field) {
-        <div class="ui-field">
-          <label class="ui-field__label" [for]="'audit-' + field">{{ 'audit.fields.' + field | translate }}</label>
-          <input class="ui-input" [id]="'audit-' + field" [formControlName]="field" />
+  <form class="ui-card ui-form ui-card--compact audit-filters" [formGroup]="form" (ngSubmit)="apply()">
+    <div class="audit-filters__bar">
+      <div class="audit-chips" role="group" [attr.aria-label]="'audit.fields.category' | translate">
+        <button
+          type="button"
+          class="audit-chip"
+          [class.is-active]="(filter().category ?? '') === ''"
+          [attr.aria-pressed]="(filter().category ?? '') === ''"
+          (click)="selectCategory('')"
+        >
+          {{ 'audit.allCategories' | translate }}
+        </button>
+        @for (category of categories; track category) {
+          @if (category !== 'HTTP_READ' || filter().includeReads) {
+            <button
+              type="button"
+              class="audit-chip"
+              [class.is-active]="filter().category === category"
+              [attr.aria-pressed]="filter().category === category"
+              (click)="selectCategory(category)"
+            >
+              <app-icon class="audit-chip__icon" [name]="categoryIcon(category)" />
+              {{ 'audit.categories.' + category | translate }}
+            </button>
+          }
+        }
+      </div>
+
+      <div class="audit-filters__controls">
+        <div class="audit-chips" role="group" [attr.aria-label]="'shared.labels.from' | translate">
+          @for (preset of datePresets; track preset) {
+            <button
+              type="button"
+              class="audit-chip"
+              [class.is-active]="activeDatePreset() === preset"
+              [attr.aria-pressed]="activeDatePreset() === preset"
+              (click)="applyDatePreset(preset)"
+            >
+              {{ 'audit.datePresets.' + preset | translate }}
+            </button>
+          }
         </div>
-      }
-      <div class="ui-field">
-        <label class="ui-field__label" for="audit-category">{{ 'audit.fields.category' | translate }}</label>
-        <select class="ui-input" id="audit-category" formControlName="category">
-          <option value="">{{ 'audit.allCategories' | translate }}</option>
-          @for (category of categories; track category) {
-            <option [value]="category">{{ 'audit.categories.' + category | translate }}</option>
-          }
-        </select>
-      </div>
-      <div class="ui-field">
-        <label class="ui-field__label" for="audit-status">{{ 'audit.fields.status' | translate }}</label>
-        <select class="ui-input" id="audit-status" formControlName="status">
-          <option value="">{{ 'audit.allStatuses' | translate }}</option>
-          @for (status of statuses; track status) {
-            <option [value]="status">{{ 'audit.statuses.' + status | translate }}</option>
-          }
-        </select>
-      </div>
-      <div class="ui-field">
-        <label class="ui-field__label" for="audit-from">{{ 'shared.labels.from' | translate }}</label>
-        <input class="ui-input" id="audit-from" type="datetime-local" formControlName="from" />
-      </div>
-      <div class="ui-field">
-        <label class="ui-field__label" for="audit-to">{{ 'shared.labels.to' | translate }}</label>
-        <input class="ui-input" id="audit-to" type="datetime-local" formControlName="to" />
+
+        <div class="audit-filters__right">
+          <div class="audit-chips" role="group" [attr.aria-label]="'audit.fields.status' | translate">
+            <button
+              type="button"
+              class="audit-chip"
+              [class.is-active]="(filter().status ?? '') === ''"
+              [attr.aria-pressed]="(filter().status ?? '') === ''"
+              (click)="selectStatus('')"
+            >
+              {{ 'audit.allStatuses' | translate }}
+            </button>
+            @for (status of statuses; track status) {
+              <button
+                type="button"
+                class="audit-chip"
+                [class.is-active]="filter().status === status"
+                [attr.aria-pressed]="filter().status === status"
+                (click)="selectStatus(status)"
+              >
+                {{ 'audit.statuses.' + status | translate }}
+              </button>
+            }
+          </div>
+
+          <button
+            type="button"
+            class="ui-button ui-button--ghost ui-button--small"
+            [attr.aria-expanded]="advancedOpen()"
+            (click)="toggleAdvanced()"
+          >
+            {{ 'audit.advancedFilters' | translate }}
+            <app-icon class="ui-button__icon" [name]="advancedOpen() ? 'chevron-down' : 'chevron-right'" />
+          </button>
+        </div>
       </div>
     </div>
-    <label class="ui-check"><input type="checkbox" formControlName="includeReads" /> {{ 'audit.includeReads' | translate }}</label>
-    <p class="ui-field__hint">{{ 'shared.dateRange.hint' | translate }}</p>
-    @if (rangeProblem(); as key) {
-      <p class="ui-field__error" role="alert">{{ key | translate }}</p>
+
+    @if (advancedOpen()) {
+      <div class="audit-filters__advanced">
+        <div class="ui-form-grid">
+          @for (field of textFields; track field) {
+            <div class="ui-field">
+              <label class="ui-field__label" [for]="'audit-' + field">{{ 'audit.fields.' + field | translate }}</label>
+              <input class="ui-input" [id]="'audit-' + field" [formControlName]="field" />
+            </div>
+          }
+          <div class="ui-field">
+            <label class="ui-field__label" for="audit-from">{{ 'shared.labels.from' | translate }}</label>
+            <input class="ui-input" id="audit-from" type="datetime-local" formControlName="from" (change)="onManualDateChange()" />
+          </div>
+          <div class="ui-field">
+            <label class="ui-field__label" for="audit-to">{{ 'shared.labels.to' | translate }}</label>
+            <input class="ui-input" id="audit-to" type="datetime-local" formControlName="to" (change)="onManualDateChange()" />
+          </div>
+        </div>
+        <label class="ui-check"><input type="checkbox" formControlName="includeReads" /> {{ 'audit.includeReads' | translate }}</label>
+        <p class="ui-field__hint">{{ 'shared.dateRange.hint' | translate }}</p>
+        @if (rangeProblem(); as key) {
+          <p class="ui-field__error" role="alert">{{ key | translate }}</p>
+        }
+        <div class="ui-actions">
+          <button class="ui-button ui-button--small" type="submit">{{ 'shared.actions.apply' | translate }}</button>
+          <button class="ui-button ui-button--ghost ui-button--small" type="button" (click)="clear()">{{ 'shared.actions.clear' | translate }}</button>
+        </div>
+      </div>
     }
-    <div class="ui-actions">
-      <button class="ui-button" type="submit">{{ 'shared.actions.apply' | translate }}</button>
-      <button class="ui-button ui-button--ghost" type="button" (click)="clear()">{{ 'shared.actions.clear' | translate }}</button>
-    </div>
   </form>
+
+  @if (store.entries.data(); as summary) {
+    <div class="audit-summary">
+      <p class="audit-summary__count" aria-live="polite">{{ 'audit.resultCount' | translate: { count: summary.totalCount ?? summary.items.length } }}</p>
+      @for (chip of activeFilters(); track chip.key) {
+        <button type="button" class="audit-filter-chip" (click)="removeFilter(chip.key)">
+          {{ chip.labelKey | translate }}{{ chip.value ? ': ' + chip.value : '' }}
+          <app-icon class="audit-filter-chip__icon" name="x" />
+          <span class="sr-only">{{ 'audit.removeFilter' | translate }}</span>
+        </button>
+      }
+      @if (activeFilters().length > 1) {
+        <button type="button" class="ui-button ui-button--ghost ui-button--small" (click)="clear()">{{ 'audit.clearFilters' | translate }}</button>
+      }
+    </div>
+  }
 
   @if (store.entries.initialLoading()) {
     <app-state-panel kind="loading" [heading]="'shared.states.loading' | translate" />
@@ -60,52 +141,168 @@
     @if (result.items.length === 0) {
       <app-state-panel kind="empty" [heading]="'audit.empty' | translate" [message]="'audit.emptyMessage' | translate" />
     } @else {
-      <div class="ui-table-wrap" role="region" tabindex="0" [attr.aria-label]="'audit.title' | translate">
-        <table class="ui-table">
-          <thead>
-            <tr>
-              <th scope="col">{{ 'audit.fields.timestamp' | translate }}</th>
-              <th scope="col">{{ 'audit.fields.summary' | translate }}</th>
-              <th scope="col">{{ 'audit.fields.actor' | translate }}</th>
-              <th scope="col">{{ 'audit.fields.status' | translate }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (e of result.items; track e.id) {
-              <tr>
-                <th scope="row" class="audit__time">
-                  <time [attr.datetime]="e.timestamp.toISOString()">{{ e.timestamp | localizedDate: 'dateTime' }}</time>
-                </th>
-                <td>
-                  {{ e.summary }}
-                  <br /><span class="text-meta">{{ e.eventType }}@if (e.targetName ?? e.targetType; as target) { · {{ target }} }</span>
-                </td>
-                <td>
-                  {{ e.actorName ?? '—' }}
-                  @if (e.actorRole || e.clientChannel) {
-                    <br /><span class="text-meta">
-                      @if (e.actorRole) {
-                        {{ 'audit.actorRoles.' + e.actorRole | translate }}
+      <div class="audit-timeline">
+        @for (group of groupedEntries(); track group.key) {
+          <section class="audit-day" [attr.aria-label]="group.kind === 'date' ? (group.date | localizedDate: 'dayLong') : ('audit.' + group.kind | translate)">
+            <h2 class="audit-day__heading">
+              @if (group.kind === 'today') {
+                {{ 'audit.today' | translate }}
+              } @else if (group.kind === 'yesterday') {
+                {{ 'audit.yesterday' | translate }}
+              } @else {
+                {{ group.date | localizedDate: 'dayLong' }}
+              }
+            </h2>
+
+            <div class="ui-card audit-day__list">
+              @for (row of group.rows; track row.entry.id) {
+                @let e = row.entry;
+                @let changes = row.changes;
+                @let isExpanded = expandedId() === e.id;
+                <article class="audit-entry" [class.audit-entry--failed]="failed(e)" [class.audit-entry--expanded]="isExpanded">
+                  <div class="audit-entry__row">
+                    <div class="audit-entry__time-col">
+                      <span class="audit-entry__cat-badge" [attr.data-category]="e.category">
+                        <app-icon [name]="categoryIcon(e.category)" />
+                      </span>
+                      <time class="audit-entry__time" [attr.datetime]="e.timestamp.toISOString()" [title]="e.timestamp | localizedDate: 'dateTimeSeconds'">
+                        {{ e.timestamp | localizedDate: 'timeSeconds' }}
+                      </time>
+                    </div>
+
+                    <div class="audit-entry__main">
+                      <p class="audit-entry__summary">{{ e.summary }}</p>
+                      @let target = e.targetName ?? e.targetType;
+                      @if (target || changes.length > 0) {
+                        <div class="audit-entry__meta">
+                          @if (target) {
+                            <span class="text-meta">{{ target }}</span>
+                          }
+                          @if (changes.length === 1) {
+                            <span class="audit-entry__diff">
+                              <code>{{ changes[0].field }}</code>
+                              <span class="audit-changes__old">{{ changes[0].previous }}</span>
+                              <app-icon class="audit-changes__arrow" name="arrow-right" />
+                              <span class="audit-changes__new">{{ changes[0].current }}</span>
+                            </span>
+                          } @else if (changes.length > 1) {
+                            <span class="ui-tag ui-tag--info">{{ 'audit.changesCount' | translate: { count: changes.length } }}</span>
+                          }
+                        </div>
                       }
-                      @if (e.actorRole && e.clientChannel) {
-                        ·
+                    </div>
+
+                    <div class="audit-entry__actor">
+                      <span
+                        class="audit-entry__avatar"
+                        [class.audit-entry__avatar--system]="e.actorRole === 'System'"
+                        [class.audit-entry__avatar--anonymous]="e.actorName === null && e.actorRole === null"
+                      >
+                        @if (e.actorRole === 'System') {
+                          <app-icon name="robot" />
+                        } @else if (e.actorName === null) {
+                          <app-icon name="lock" />
+                        } @else {
+                          {{ actorInitials(e.actorName) }}
+                        }
+                      </span>
+                      <div class="audit-entry__actor-info">
+                        <span class="audit-entry__actor-name">{{ e.actorName ?? ('audit.anonymous' | translate) }}</span>
+                        @if (e.clientChannel) {
+                          <span class="text-meta audit-entry__channel">
+                            <app-icon class="audit-entry__channel-icon" [name]="channelIcon(e.clientChannel)" />
+                            {{ 'audit.clientChannels.' + e.clientChannel | translate }}
+                          </span>
+                        }
+                      </div>
+                    </div>
+
+                    <div class="audit-entry__status-col">
+                      @if (e.status === 'SUCCESS') {
+                        <span class="sr-only">{{ 'audit.statuses.SUCCESS' | translate }}</span>
+                      } @else {
+                        <span class="ui-tag" [class]="statusTagClass(e)">{{ 'audit.statuses.' + e.status | translate }}</span>
                       }
-                      @if (e.clientChannel) {
-                        {{ 'audit.clientChannels.' + e.clientChannel | translate }}
+                      <button
+                        type="button"
+                        class="ui-button ui-button--ghost ui-button--small audit-entry__toggle"
+                        [attr.aria-expanded]="isExpanded"
+                        [attr.aria-label]="(isExpanded ? 'audit.hideDetails' : 'audit.showDetails') | translate"
+                        (click)="toggleExpand(e.id)"
+                      >
+                        <app-icon [name]="isExpanded ? 'chevron-down' : 'chevron-right'" />
+                      </button>
+                    </div>
+                  </div>
+
+                  @if (isExpanded) {
+                    <div class="audit-entry__detail">
+                      @if (changes.length > 0) {
+                        <div class="audit-detail__section">
+                          <h3 class="audit-detail__title">{{ 'audit.details.changes' | translate }}</h3>
+                          <div class="audit-changes">
+                            @for (c of changes; track c.field) {
+                              <div class="audit-changes__row">
+                                <code class="audit-changes__field">{{ c.field }}</code>
+                                <span class="audit-changes__old">{{ c.previous }}</span>
+                                <app-icon class="audit-changes__arrow" name="arrow-right" />
+                                <span class="audit-changes__new">{{ c.current }}</span>
+                              </div>
+                            }
+                          </div>
+                        </div>
                       }
-                    </span>
+
+                      <div class="audit-detail__section">
+                        <h3 class="audit-detail__title">{{ 'audit.details.technical' | translate }}</h3>
+                        <dl class="audit-detail__grid">
+                          <div>
+                            <dt>{{ 'audit.fields.eventType' | translate }}</dt>
+                            <dd>{{ eventLabel(e.eventType) }} · <code>{{ e.eventType }}</code></dd>
+                          </div>
+                          <div>
+                            <dt>{{ 'audit.details.statusCode' | translate }}</dt>
+                            <dd><code>{{ e.httpMethod }} {{ e.statusCode }}</code></dd>
+                          </div>
+                          <div>
+                            <dt>{{ 'audit.fields.request' | translate }}</dt>
+                            <dd><code class="audit-detail__path">{{ e.path }}</code></dd>
+                          </div>
+                          @if (e.ipAddress) {
+                            <div>
+                              <dt>{{ 'audit.details.ipAddress' | translate }}</dt>
+                              <dd><code>{{ e.ipAddress }}</code></dd>
+                            </div>
+                          }
+                          @if (e.targetType || e.targetId) {
+                            <div>
+                              <dt>{{ 'audit.details.target' | translate }}</dt>
+                              <dd><code>{{ e.targetType ?? '' }}{{ e.targetId ? ' · ' + e.targetId : '' }}</code></dd>
+                            </div>
+                          }
+                          @if (e.actorRole) {
+                            <div>
+                              <dt>{{ 'audit.fields.actor' | translate }}</dt>
+                              <dd>{{ 'audit.actorRoles.' + e.actorRole | translate }}</dd>
+                            </div>
+                          }
+                          @if (e.userId) {
+                            <div>
+                              <dt>{{ 'audit.details.operatorId' | translate }}</dt>
+                              <dd><code>{{ e.userId }}</code></dd>
+                            </div>
+                          }
+                        </dl>
+                      </div>
+                    </div>
                   }
-                </td>
-                <td>
-                  <span class="ui-tag" [class.ui-tag--critical]="failed(e)" [class.ui-tag--success]="!failed(e)">
-                    {{ 'audit.statuses.' + e.status | translate }}
-                  </span>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+                </article>
+              }
+            </div>
+          </section>
+        }
       </div>
+
       <app-pagination [page]="page()" [pageCount]="result.totalPages ?? (result.hasMore ? result.page + 1 : result.page)" (pageChange)="goToPage($event)" />
     }
   }

@@ -6,6 +6,8 @@ import type {
   CertificateDraft,
   CertificateExpirations,
   ChecklistDraft,
+  ChecklistInspector,
+  ChecklistInspectorDraft,
   ChecklistItemDefinition,
   ChecklistStatus,
   ComplianceScore,
@@ -30,6 +32,32 @@ export class SubmitComplianceChecklistUseCase {
   execute(storeId: string, draft: ChecklistDraft, idempotencyKey: string): Observable<WeeklyChecklist> {
     return this.port.saveChecklist(storeId, draft, idempotencyKey);
   }
+}
+
+@Injectable({ providedIn: 'root' })
+export class ListChecklistInspectorsUseCase {
+  private readonly port = inject(CompliancePort);
+  execute(storeId: string): Observable<readonly ChecklistInspector[]> { return this.port.listInspectors(storeId); }
+}
+
+/** Saves an inspector so later checklists can reuse it; `inspectorId` null creates, otherwise replaces. */
+@Injectable({ providedIn: 'root' })
+export class SaveChecklistInspectorUseCase {
+  private readonly port = inject(CompliancePort);
+  execute(storeId: string, inspectorId: string | null, draft: ChecklistInspectorDraft): Observable<ChecklistInspector> {
+    return this.port.saveInspector(storeId, inspectorId, {
+      staffCode: draft.staffCode.trim(),
+      fullName: draft.fullName.trim(),
+      jobTitle: draft.jobTitle === null || draft.jobTitle.trim() === '' ? null : draft.jobTitle.trim(),
+      isDefault: draft.isDefault,
+    });
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class DeleteChecklistInspectorUseCase {
+  private readonly port = inject(CompliancePort);
+  execute(storeId: string, inspectorId: string): Observable<void> { return this.port.deleteInspector(storeId, inspectorId); }
 }
 
 @Injectable({ providedIn: 'root' })

@@ -8,6 +8,8 @@ import type {
   CertificateDraft,
   CertificateExpirations,
   ChecklistDraft,
+  ChecklistInspector,
+  ChecklistInspectorDraft,
   ChecklistItemDefinition,
   ComplianceScore,
   ComplianceSignature,
@@ -18,6 +20,7 @@ import type {
 import type { ComplianceEquipmentRef } from '@compliance/application/ports/compliance-equipment.port';
 import { ComplianceNoticePort } from '@compliance/application/ports/compliance.port';
 import {
+  DeleteChecklistInspectorUseCase,
   DownloadOhsReportUseCase,
   GenerateOhsReportUseCase,
   GetCertificateExpirationsUseCase,
@@ -25,11 +28,13 @@ import {
   GetComplianceScoreUseCase,
   GetComplianceSignatureUseCase,
   GetSignatureImageUseCase,
+  ListChecklistInspectorsUseCase,
   ListChecklistsUseCase,
   ListComplianceEquipmentUseCase,
   ListMaintenanceCertificatesUseCase,
   ListOhsReportsUseCase,
   RegisterMaintenanceCertificateUseCase,
+  SaveChecklistInspectorUseCase,
   SubmitComplianceChecklistUseCase,
   UploadComplianceSignatureUseCase,
 } from '@compliance/application/use-cases/compliance-use-cases';
@@ -47,6 +52,9 @@ export class ComplianceStore {
   private readonly templateUseCase = inject(GetChecklistTemplateUseCase);
   private readonly saveChecklistUseCase = inject(SubmitComplianceChecklistUseCase);
   private readonly listChecklistsUseCase = inject(ListChecklistsUseCase);
+  private readonly listInspectorsUseCase = inject(ListChecklistInspectorsUseCase);
+  private readonly saveInspectorUseCase = inject(SaveChecklistInspectorUseCase);
+  private readonly deleteInspectorUseCase = inject(DeleteChecklistInspectorUseCase);
   private readonly registerCertificateUseCase = inject(RegisterMaintenanceCertificateUseCase);
   private readonly listCertificatesUseCase = inject(ListMaintenanceCertificatesUseCase);
   private readonly expirationsUseCase = inject(GetCertificateExpirationsUseCase);
@@ -63,6 +71,7 @@ export class ComplianceStore {
 
   readonly template = new AsyncResource<readonly ChecklistItemDefinition[]>();
   readonly checklists = new AsyncResource<Page<WeeklyChecklist>>();
+  readonly inspectors = new AsyncResource<readonly ChecklistInspector[]>();
   readonly certificates = new AsyncResource<Page<MaintenanceCertificate>>();
   readonly expirations = new AsyncResource<CertificateExpirations>();
   readonly score = new AsyncResource<ComplianceScore>();
@@ -70,6 +79,7 @@ export class ComplianceStore {
   readonly reports = new AsyncResource<Page<OhsReport>>();
   readonly equipment = new AsyncResource<readonly ComplianceEquipmentRef[]>();
   readonly checklistState = new MutationState();
+  readonly inspectorState = new MutationState();
   readonly certificateState = new MutationState();
   readonly signatureState = new MutationState();
   readonly reportState = new MutationState();
@@ -92,10 +102,54 @@ export class ComplianceStore {
       });
   }
 
+  /** Loads what the "pending this week" summary needs: this week's checklist, certificate expirations and the signature. */
+  loadPending(storeId: string): void {
+    this.storeId = storeId;
+    this.loadChecklists(storeId, 1);
+    this.loadExpirations(storeId);
+    this.loadSignature(storeId);
+  }
+
   loadChecklistData(storeId: string): void {
     this.storeId = storeId;
     this.template.load(storeId, this.templateUseCase.execute(storeId));
     this.loadChecklists(storeId, 1);
+    this.loadInspectors(storeId);
+  }
+
+  loadInspectors(storeId: string): void {
+    this.inspectors.load(storeId, this.listInspectorsUseCase.execute(storeId));
+  }
+
+  /** Creates (`inspectorId` null) or replaces an inspector, then reloads the list. */
+  saveInspector(storeId: string, inspectorId: string | null, draft: ChecklistInspectorDraft, onSaved: (inspector: ChecklistInspector) => void): void {
+    this.inspectorState.run(
+      this.saveInspectorUseCase.execute(storeId, inspectorId, draft),
+      (saved) => {
+        this.loadInspectors(storeId);
+        onSaved(saved);
+      },
+      (error) => {
+        if (error.status === 404) {
+          this.loadInspectors(storeId);
+        }
+      },
+    );
+  }
+
+  deleteInspector(storeId: string, inspectorId: string, onDone: () => void): void {
+    this.inspectorState.run(
+      this.deleteInspectorUseCase.execute(storeId, inspectorId),
+      () => {
+        this.loadInspectors(storeId);
+        onDone();
+      },
+      (error) => {
+        if (error.status === 404) {
+          this.loadInspectors(storeId);
+        }
+      },
+    );
   }
 
   loadChecklists(storeId: string, page: number): void {
@@ -174,10 +228,10 @@ export class ComplianceStore {
   }
 
   /** Loads the registered signature image for an in-memory preview (object URL). */
-  previewSignature(storeId: string, onUrl: (url: string) => void): void {
+  previewSignature(storeId: string, onUrl: (url: string) => void, onFailure: () => void = () => undefined): void {
     this.signatureImageUseCase.execute(storeId).subscribe({
       next: (file) => onUrl(this.fileSaver.preview(file)),
-      error: () => undefined,
+      error: () => onFailure(),
     });
   }
 

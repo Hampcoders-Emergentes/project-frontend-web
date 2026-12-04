@@ -16,6 +16,8 @@
       </dl>
       @if (previewUrl(); as url) {
         <img [src]="url" [alt]="'compliance.signature.previewAlt' | translate: { name: sig.signerName }" class="signature-preview" />
+      } @else if (previewLoading()) {
+        <p class="text-meta ui-flush" role="status">{{ 'compliance.signature.loadingPreview' | translate }}</p>
       } @else {
         <div>
           <button class="ui-button ui-button--secondary ui-button--small" type="button" (click)="preview()">
@@ -30,7 +32,10 @@
 </section>
 
 <section class="ui-card ui-stack" aria-labelledby="sig-new-title">
-  <h2 id="sig-new-title">{{ 'compliance.signature.register' | translate }}</h2>
+  <h2 id="sig-new-title">{{ (store.signature.data() ? 'compliance.signature.replaceTitle' : 'compliance.signature.register') | translate }}</h2>
+  @if (store.signature.data()) {
+    <p class="ui-field__hint ui-flush">{{ 'compliance.signature.replaceHint' | translate }}</p>
+  }
   @if (store.signatureState.error(); as failure) {
     <app-error-notice [error]="failure" />
   }
@@ -46,8 +51,10 @@
           id="sig-name"
           formControlName="signerName"
           autocomplete="name"
+          aria-describedby="sig-name-hint"
           [attr.aria-invalid]="(form.controls.signerName.invalid && form.controls.signerName.touched) || null"
         />
+        <p class="ui-field__hint" id="sig-name-hint">{{ 'compliance.signature.signerNameHint' | translate }}</p>
         @if (form.controls.signerName.invalid && form.controls.signerName.touched) {
           <p class="ui-field__error">{{ 'shared.validation.required' | translate }}</p>
         }
@@ -59,8 +66,10 @@
           id="sig-title"
           formControlName="signerTitle"
           autocomplete="organization-title"
+          aria-describedby="sig-title-hint"
           [attr.aria-invalid]="(form.controls.signerTitle.invalid && form.controls.signerTitle.touched) || null"
         />
+        <p class="ui-field__hint" id="sig-title-hint">{{ 'compliance.signature.signerTitleHint' | translate }}</p>
         @if (form.controls.signerTitle.invalid && form.controls.signerTitle.touched) {
           <p class="ui-field__error">{{ 'shared.validation.required' | translate }}</p>
         }
@@ -72,7 +81,7 @@
     }
     <div>
       <button class="ui-button" type="submit" [disabled]="store.signatureState.submitting()">
-        {{ (store.signatureState.submitting() ? 'shared.actions.saving' : 'compliance.signature.register') | translate }}
+        {{ (store.signatureState.submitting() ? 'shared.actions.saving' : store.signature.data() ? 'compliance.signature.replace' : 'compliance.signature.register') | translate }}
       </button>
     </div>
   </form>

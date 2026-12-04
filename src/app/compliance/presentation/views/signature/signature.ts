@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, input, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ComplianceStore } from '@compliance/application/compliance.store';
@@ -22,6 +22,7 @@ export class SignatureView {
   protected readonly image = signal<string | null>(null);
   protected readonly imageProblem = signal<string | null>(null);
   protected readonly previewUrl = signal<string | null>(null);
+  protected readonly previewLoading = signal(false);
   private readonly pad = viewChild(SignaturePad);
   protected readonly form = inject(NonNullableFormBuilder).group({
     signerName: ['', [Validators.required, Validators.pattern(/\S/)]],
@@ -31,6 +32,21 @@ export class SignatureView {
   constructor() {
     whenChanged(this.storeId, () => this.load());
     inject(DestroyRef).onDestroy(() => this.releasePreview());
+    // The registered signature is shown right away, and its signer fills the form so replacing it only needs a new drawing.
+    effect(() => {
+      const current = this.store.signature.data();
+      if (current === null) {
+        return;
+      }
+      untracked(() => {
+        if (this.previewUrl() === null && !this.previewLoading()) {
+          this.preview();
+        }
+        if (!this.form.dirty) {
+          this.form.patchValue({ signerName: current.signerName, signerTitle: current.signerTitle });
+        }
+      });
+    });
   }
 
   protected load(): void {
@@ -40,7 +56,15 @@ export class SignatureView {
   }
 
   protected preview(): void {
-    this.store.previewSignature(this.storeId(), (url) => this.previewUrl.set(url));
+    this.previewLoading.set(true);
+    this.store.previewSignature(
+      this.storeId(),
+      (url) => {
+        this.previewLoading.set(false);
+        this.previewUrl.set(url);
+      },
+      () => this.previewLoading.set(false),
+    );
   }
 
   protected submit(): void {

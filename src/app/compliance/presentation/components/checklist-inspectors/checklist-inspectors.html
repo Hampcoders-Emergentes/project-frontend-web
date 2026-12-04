@@ -1,0 +1,85 @@
+<details class="ui-card checklist-inspectors" [open]="inspectors().length === 0">
+  <summary class="checklist-inspectors__summary">
+    {{ 'compliance.inspectors.title' | translate }} ({{ inspectors().length }})
+  </summary>
+  <div class="ui-stack ui-stack--tight">
+    <p class="ui-field__hint ui-flush">{{ 'compliance.inspectors.hint' | translate }}</p>
+
+    @if (inspectors().length === 0) {
+      <p class="ui-notice" role="status">{{ 'compliance.inspectors.empty' | translate }}</p>
+    } @else {
+      <ul class="ui-list checklist-inspectors__list">
+        @for (inspector of inspectors(); track inspector.id) {
+          <li class="checklist-inspectors__item">
+            <div class="checklist-inspectors__who">
+              <strong>{{ inspector.fullName }}</strong>
+              @if (inspector.isDefault) {
+                <span class="ui-tag ui-tag--info">{{ 'compliance.inspectors.default' | translate }}</span>
+              }
+              <span class="text-meta">
+                {{ inspector.staffCode }}{{ inspector.jobTitle ? ' · ' + inspector.jobTitle : '' }}
+              </span>
+            </div>
+            <div class="ui-actions">
+              @if (!inspector.isDefault) {
+                <button class="ui-button ui-button--ghost ui-button--small" type="button" [disabled]="submitting()" (click)="makeDefaultRequested.emit(inspector)">
+                  {{ 'compliance.inspectors.makeDefault' | translate }}<span class="sr-only"> {{ inspector.fullName }}</span>
+                </button>
+              }
+              <button class="ui-button ui-button--secondary ui-button--small" type="button" [disabled]="submitting()" (click)="edit(inspector)">
+                {{ 'compliance.inspectors.edit' | translate }}<span class="sr-only"> {{ inspector.fullName }}</span>
+              </button>
+              <button class="ui-button ui-button--ghost ui-button--small" type="button" [disabled]="submitting()" (click)="removing.set(inspector)">
+                {{ 'shared.actions.remove' | translate }}<span class="sr-only"> {{ inspector.fullName }}</span>
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+
+    <form class="ui-form checklist-inspectors__form" [formGroup]="form" novalidate (ngSubmit)="submit()">
+      <h3 class="ui-flush">{{ (editingId() ? 'compliance.inspectors.editTitle' : 'compliance.inspectors.addTitle') | translate }}</h3>
+      <div class="ui-form-grid">
+        <div class="ui-field">
+          <label class="ui-field__label" for="insp-name">{{ 'compliance.inspectors.fields.fullName' | translate }}</label>
+          <input class="ui-input" id="insp-name" formControlName="fullName" autocomplete="off" [attr.maxlength]="limits.fullNameMax"
+            [attr.aria-invalid]="(form.controls.fullName.invalid && (form.controls.fullName.touched || submitted())) || null" />
+          @if (form.controls.fullName.invalid && (form.controls.fullName.touched || submitted())) {
+            <p class="ui-field__error">{{ 'compliance.inspectors.problems.fullName' | translate: { min: limits.fullNameMin } }}</p>
+          }
+        </div>
+        <div class="ui-field">
+          <label class="ui-field__label" for="insp-code">{{ 'compliance.inspectors.fields.staffCode' | translate }}</label>
+          <input class="ui-input" id="insp-code" formControlName="staffCode" autocomplete="off" [attr.maxlength]="limits.staffCodeMax"
+            aria-describedby="insp-code-hint"
+            [attr.aria-invalid]="(form.controls.staffCode.invalid && (form.controls.staffCode.touched || submitted())) || null" />
+          <p class="ui-field__hint" id="insp-code-hint">{{ 'compliance.inspectors.staffCodeHint' | translate }}</p>
+          @if (form.controls.staffCode.invalid && (form.controls.staffCode.touched || submitted())) {
+            <p class="ui-field__error">{{ 'shared.validation.required' | translate }}</p>
+          }
+        </div>
+        <div class="ui-field">
+          <label class="ui-field__label" for="insp-title">{{ 'compliance.inspectors.fields.jobTitle' | translate }}</label>
+          <input class="ui-input" id="insp-title" formControlName="jobTitle" autocomplete="off" [attr.maxlength]="limits.jobTitleMax" />
+        </div>
+      </div>
+      <label class="ui-check"><input type="checkbox" formControlName="isDefault" /> {{ 'compliance.inspectors.fields.isDefault' | translate }}</label>
+      <div class="ui-actions">
+        <button class="ui-button ui-button--small" type="submit" [disabled]="submitting()">
+          {{ (submitting() ? 'shared.actions.saving' : editingId() ? 'compliance.inspectors.saveChanges' : 'compliance.inspectors.add') | translate }}
+        </button>
+        @if (editingId()) {
+          <button class="ui-button ui-button--ghost ui-button--small" type="button" (click)="cancelEdit()">{{ 'shared.actions.cancel' | translate }}</button>
+        }
+      </div>
+    </form>
+  </div>
+</details>
+
+@if (removing(); as inspector) {
+  <app-dialog [heading]="'compliance.inspectors.removeTitle' | translate: { name: inspector.fullName }" [description]="'compliance.inspectors.removeMessage' | translate" (closed)="removing.set(null)">
+    <button dialogActions class="ui-button ui-button--secondary" type="button" (click)="removing.set(null)">{{ 'shared.actions.cancel' | translate }}</button>
+    <button dialogActions class="ui-button" type="button" [disabled]="submitting()" (click)="confirmRemoval()">{{ 'shared.actions.remove' | translate }}</button>
+  </app-dialog>
+}

@@ -1,4 +1,4 @@
-import { Component, ElementRef, effect, inject, input, signal, viewChild } from '@angular/core';
+import { Component, computed, ElementRef, effect, inject, input, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { EXPIRATION_WINDOW_DAYS, ComplianceStore } from '@compliance/application/compliance.store';
@@ -44,6 +44,12 @@ export class CertificatesView {
   protected readonly selectedFile = signal<File | null>(null);
   protected readonly fileProblem = signal<string | null>(null);
   private readonly fileInput = viewChild<ElementRef<HTMLInputElement>>('fileInput');
+
+  /** Name of the equipment chosen in the selector, to say what the form registers a certificate for. */
+  protected readonly selectedEquipmentName = computed(
+    () => this.store.equipment.data()?.find((e) => e.equipmentId === this.selectedEquipmentId())?.equipmentName ?? null,
+  );
+  protected readonly limits = { technicianMax: 120, numberMax: 60, descriptionMax: 1000, urlMax: 500 } as const;
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     technicianName: ['', [Validators.required, Validators.pattern(/\S/)]],

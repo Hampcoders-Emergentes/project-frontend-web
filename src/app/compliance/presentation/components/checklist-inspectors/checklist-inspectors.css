@@ -1,0 +1,39 @@
+.checklist-inspectors__summary {
+  cursor: pointer;
+  font-weight: var(--font-weight-semibold);
+}
+
+.checklist-inspectors__list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checklist-inspectors__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.checklist-inspectors__item:last-child {
+  border-bottom: 0;
+}
+
+.checklist-inspectors__who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.625rem;
+  min-width: 0;
+}
+
+.checklist-inspectors__form {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border-subtle);
+}

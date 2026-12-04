@@ -12,9 +12,12 @@
       </div>
       <div class="ui-kpi">
         <p class="ui-kpi__label">{{ 'compliance.score.grade' | translate }}</p>
-        <p class="ui-kpi__value">{{ 'compliance.score.grades.' + s.grade | translate }}</p>
+        <p class="ui-kpi__value">
+          <app-status-tag [label]="'compliance.score.grades.' + s.grade | translate" [appearance]="gradeAppearance(s.grade)" />
+        </p>
       </div>
     </div>
+    <p class="text-meta ui-flush">{{ 'compliance.score.legend' | translate: { compliant: thresholds.compliant, atRisk: thresholds.atRisk } }}</p>
     <p class="text-meta ui-flush">{{ 'compliance.score.evaluated' | translate: { time: (s.evaluatedAt | localizedDate: 'dateTime') } }}</p>
     <p>
       {{
@@ -41,15 +44,23 @@
             <th scope="col" class="num">{{ 'compliance.score.weight' | translate }}</th>
             <th scope="col" class="num">{{ 'compliance.score.score' | translate }}</th>
             <th scope="col">{{ 'compliance.score.explanation' | translate }}</th>
+            <th scope="col"><span class="sr-only">{{ 'shared.labels.actions' | translate }}</span></th>
           </tr>
         </thead>
         <tbody>
           @for (c of s.components; track c.name) {
             <tr>
               <th scope="row">{{ 'compliance.score.names.' + c.name | translate }}</th>
-              <td class="num">{{ c.weight | localizedNumber: 0 }}</td>
-              <td class="num">{{ c.score | localizedNumber: 0 }}</td>
-              <td class="text-meta">{{ c.explanation }}</td>
+              <td class="num">{{ weightPercent(c.weight) }} %</td>
+              <td class="num">{{ c.score | localizedNumber: 0 }}/100</td>
+              <td class="text-meta">{{ describe(c.name, c.explanation) }}</td>
+              <td>
+                @if (action(c.name); as next) {
+                  @if (c.score < 100) {
+                    <a class="ui-button ui-button--secondary ui-button--small" [routerLink]="next.link">{{ next.labelKey | translate }}</a>
+                  }
+                }
+              </td>
             </tr>
           }
         </tbody>
@@ -67,8 +78,14 @@
         <tbody>
           @for (w of s.checklistWeeks; track w.weekStartDate) {
             <tr>
-              <th scope="row">{{ w.weekStartDate }}</th>
-              <td class="num">{{ w.bestSubmittedScore === null ? ('compliance.score.notSubmitted' | translate) : w.bestSubmittedScore }}</td>
+              <th scope="row">{{ 'compliance.score.weekOf' | translate: { date: (weekDate(w.weekStartDate) | localizedDate: 'date') } }}</th>
+              <td class="num">
+                @if (w.bestSubmittedScore === null) {
+                  <span class="ui-tag ui-tag--warning">{{ 'compliance.score.notSubmitted' | translate }}</span>
+                } @else {
+                  {{ w.bestSubmittedScore | localizedNumber: 0 }}/100
+                }
+              </td>
             </tr>
           }
         </tbody>

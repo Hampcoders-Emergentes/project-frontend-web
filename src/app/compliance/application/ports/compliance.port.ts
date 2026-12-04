@@ -5,6 +5,8 @@ import type {
   CertificateDraft,
   CertificateExpirations,
   ChecklistDraft,
+  ChecklistInspector,
+  ChecklistInspectorDraft,
   ChecklistItemDefinition,
   ChecklistStatus,
   ComplianceScore,
@@ -18,6 +20,10 @@ import type {
 export abstract class CompliancePort {
   abstract getChecklistTemplate(storeId: string): Observable<readonly ChecklistItemDefinition[]>;
   abstract saveChecklist(storeId: string, draft: ChecklistDraft, idempotencyKey: string): Observable<WeeklyChecklist>;
+  abstract listInspectors(storeId: string): Observable<readonly ChecklistInspector[]>;
+  /** Creates an inspector, or replaces the one with `inspectorId`. */
+  abstract saveInspector(storeId: string, inspectorId: string | null, draft: ChecklistInspectorDraft): Observable<ChecklistInspector>;
+  abstract deleteInspector(storeId: string, inspectorId: string): Observable<void>;
   abstract listChecklists(storeId: string, status: ChecklistStatus | null, page: number): Observable<Page<WeeklyChecklist>>;
   abstract registerCertificate(storeId: string, equipmentId: string, draft: CertificateDraft, idempotencyKey: string): Observable<MaintenanceCertificate>;
   abstract listCertificates(storeId: string, equipmentId: string, page: number): Observable<Page<MaintenanceCertificate>>;

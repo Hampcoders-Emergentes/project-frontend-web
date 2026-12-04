@@ -12,6 +12,8 @@ import type {
   CertificateExpirations,
   CertificateUrgency,
   ChecklistDraft,
+  ChecklistInspector,
+  ChecklistInspectorDraft,
   ChecklistItemDefinition,
   ChecklistStatus,
   ComplianceScore,
@@ -36,6 +38,14 @@ interface ChecklistResponse {
   submittedAtUtc: string | null;
   missingFields?: string[];
   submissionRequested?: boolean;
+}
+
+interface InspectorResponse {
+  id: string;
+  staffCode: string;
+  fullName: string;
+  jobTitle: string | null;
+  isDefault: boolean;
 }
 
 interface CertificateResponse {
@@ -92,6 +102,10 @@ function toChecklist(r: ChecklistResponse): WeeklyChecklist {
   };
 }
 
+function toInspector(r: InspectorResponse): ChecklistInspector {
+  return { id: r.id, staffCode: r.staffCode, fullName: r.fullName, jobTitle: r.jobTitle, isDefault: r.isDefault };
+}
+
 function toCertificate(r: CertificateResponse): MaintenanceCertificate {
   return {
     id: r.id,
@@ -140,15 +154,37 @@ export class ComplianceApi implements CompliancePort {
 
   saveChecklist(storeId: string, draft: ChecklistDraft, idempotencyKey: string): Observable<WeeklyChecklist> {
     const body: Record<string, unknown> = {
-      inspectorStaffId: draft.inspectorStaffId,
-      inspectorName: draft.inspectorName,
       items: draft.items.map((item) => (item.notes === null ? { code: item.code, result: item.result } : { ...item })),
       status: draft.status,
     };
+    // A saved inspector or a code with a name, never both; neither means the store default (or the draft's own).
+    if (draft.inspectorId !== null) {
+      body['inspectorId'] = draft.inspectorId;
+    } else if (draft.inspectorStaffId !== null && draft.inspectorName !== null) {
+      body['inspectorStaffId'] = draft.inspectorStaffId;
+      body['inspectorName'] = draft.inspectorName;
+    }
     if (draft.checklistId !== null) body['checklistId'] = draft.checklistId;
     if (draft.weekOf !== null) body['weekOf'] = draft.weekOf;
     if (draft.observations !== null) body['observations'] = draft.observations;
     return this.api.post<ChecklistResponse>(this.path(storeId, 'checklists'), body, { idempotencyKey }).pipe(map(toChecklist));
+  }
+
+  listInspectors(storeId: string): Observable<readonly ChecklistInspector[]> {
+    return this.api.get<InspectorResponse[]>(this.path(storeId, 'inspectors')).pipe(map((items) => items.map(toInspector)));
+  }
+
+  saveInspector(storeId: string, inspectorId: string | null, draft: ChecklistInspectorDraft): Observable<ChecklistInspector> {
+    const body = { staffCode: draft.staffCode, fullName: draft.fullName, jobTitle: draft.jobTitle, isDefault: draft.isDefault };
+    const request =
+      inspectorId === null
+        ? this.api.post<InspectorResponse>(this.path(storeId, 'inspectors'), body)
+        : this.api.put<InspectorResponse>(`${this.path(storeId, 'inspectors')}/${inspectorId}`, body);
+    return request.pipe(map(toInspector));
+  }
+
+  deleteInspector(storeId: string, inspectorId: string): Observable<void> {
+    return this.api.delete(`${this.path(storeId, 'inspectors')}/${inspectorId}`);
   }
 
   listChecklists(storeId: string, status: ChecklistStatus | null, page: number): Observable<Page<WeeklyChecklist>> {

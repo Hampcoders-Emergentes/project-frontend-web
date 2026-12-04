@@ -11,6 +11,28 @@
       <p class="ui-notice__body">{{ 'compliance.noticeReceived' | translate: { time: (at | localizedDate: 'time') } }}</p>
     </div>
   }
+  @if (tasks().length > 0 || checkedAll() || checkFailed()) {
+    <section class="compliance-pending" aria-labelledby="pending-title">
+      <h2 id="pending-title" class="compliance-pending__title">{{ 'compliance.pending.title' | translate }}</h2>
+      @if (tasks().length > 0) {
+        <ul class="compliance-pending__list">
+          @for (task of tasks(); track task.kind) {
+            <li>
+              <a class="compliance-pending__item" [routerLink]="task.tab">
+                <app-icon [name]="taskIcon(task.kind)" />
+                {{ 'compliance.pending.tasks.' + task.kind | translate: { count: task.count } }}
+              </a>
+            </li>
+          }
+        </ul>
+      }
+      @if (checkFailed()) {
+        <p class="text-meta ui-flush" role="status">{{ 'compliance.pending.partial' | translate }}</p>
+      } @else if (tasks().length === 0 && checkedAll()) {
+        <p class="compliance-pending__done"><app-icon name="circle-check" /> {{ 'compliance.pending.allDone' | translate }}</p>
+      }
+    </section>
+  }
   <nav [attr.aria-label]="'compliance.sections' | translate">
     <ul class="ui-tabs">
       @for (tab of tabs; track tab) {

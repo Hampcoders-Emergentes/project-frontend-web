@@ -36,11 +36,33 @@ export interface WeeklyChecklist {
   readonly submissionRequested: boolean;
 }
 
-/** A checklist save (draft or submission). */
+/** A saved inspector of the store: who performs the weekly inspection, reusable by every checklist. */
+export interface ChecklistInspector {
+  readonly id: string;
+  /** DNI or internal code recorded on each checklist; unique per store. */
+  readonly staffCode: string;
+  readonly fullName: string;
+  readonly jobTitle: string | null;
+  /** Used when a checklist names no inspector; at most one per store. */
+  readonly isDefault: boolean;
+}
+
+/** The data of an inspector to create or replace. */
+export interface ChecklistInspectorDraft {
+  readonly staffCode: string;
+  readonly fullName: string;
+  readonly jobTitle: string | null;
+  readonly isDefault: boolean;
+}
+
+export const INSPECTOR_LIMITS = { staffCodeMax: 60, fullNameMin: 2, fullNameMax: 120, jobTitleMax: 120, maxPerStore: 50 } as const;
+
+/** A checklist save (draft or submission). Name the inspector with a saved one or with a code and a name, never both. */
 export interface ChecklistDraft {
   readonly checklistId: string | null;
-  readonly inspectorStaffId: string;
-  readonly inspectorName: string;
+  readonly inspectorId: string | null;
+  readonly inspectorStaffId: string | null;
+  readonly inspectorName: string | null;
   readonly weekOf: string | null;
   readonly items: readonly { readonly code: string; readonly result: ChecklistResult; readonly notes: string | null }[];
   readonly observations: string | null;
@@ -124,6 +146,9 @@ export interface CertificateExpirations {
   readonly items: readonly MaintenanceCertificate[];
   readonly equipmentWithoutCertificate: readonly { readonly equipmentId: string; readonly name: string; readonly areaName: string }[];
 }
+
+/** Score from which the API grades a store `COMPLIANT` and `AT_RISK` (below it: `NON_COMPLIANT`). */
+export const COMPLIANCE_SCORE_THRESHOLDS = { compliant: 80, atRisk: 60 } as const;
 
 /** Compliance score (US31). */
 export interface ComplianceScore {

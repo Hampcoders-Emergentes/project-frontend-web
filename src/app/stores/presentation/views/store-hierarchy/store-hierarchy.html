@@ -103,11 +103,11 @@
           <p class="text-meta ui-flush">{{ 'stores.hierarchy.noEquipment' | translate }}</p>
         } @else {
           <div class="ui-table-wrap" role="region" tabindex="0" [attr.aria-label]="node.area.name">
-            <table class="ui-table">
+            <table class="ui-table equipment-table">
               <thead>
                 <tr>
                   <th scope="col">{{ 'stores.fields.equipmentName' | translate }}</th>
-                  <th scope="col">{{ 'shared.labels.actions' | translate }}</th>
+                  <th scope="col" class="equipment-table__actions-col">{{ 'shared.labels.actions' | translate }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -117,8 +117,8 @@
                       <a [routerLink]="['/stores', storeId(), 'setup', 'areas', node.area.id, 'equipment', item.id]">{{ item.name }}</a>
                       <span class="sr-only"> · {{ 'stores.hierarchy.configure' | translate }}</span>
                     </th>
-                    <td>
-                      <div class="ui-actions">
+                    <td class="equipment-table__actions-col">
+                      <div class="ui-actions ui-actions--end equipment-table__actions">
                         <a class="ui-button ui-button--ghost ui-button--small" [routerLink]="['/stores', storeId(), 'monitoring', 'areas', node.area.id, 'equipment', item.id]">
                           <app-icon class="ui-button__icon" name="wave-saw-tool" />
                           {{ 'stores.hierarchy.monitor' | translate }}

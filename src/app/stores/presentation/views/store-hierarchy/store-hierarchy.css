@@ -1,0 +1,13 @@
+.equipment-table th,
+.equipment-table td {
+  vertical-align: middle;
+}
+
+.equipment-table .equipment-table__actions-col {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.equipment-table__actions {
+  flex-wrap: nowrap;
+}

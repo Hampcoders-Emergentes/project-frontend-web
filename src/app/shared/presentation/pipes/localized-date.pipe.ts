@@ -3,12 +3,14 @@ import { TranslateService } from '@ngx-translate/core';
 import { activeLanguage } from '@shared/presentation/pipes/active-language';
 
 /** The presentations of a date: the date, the time of day, or both. */
-export type DateDisplay = 'date' | 'time' | 'dateTime' | 'weekdayShort' | 'monthYear' | 'dayLong';
+export type DateDisplay = 'date' | 'time' | 'timeSeconds' | 'dateTime' | 'dateTimeSeconds' | 'weekdayShort' | 'monthYear' | 'dayLong';
 
 const DATE_DISPLAY_OPTIONS: Readonly<Record<DateDisplay, Intl.DateTimeFormatOptions>> = {
   date: { dateStyle: 'medium' },
   time: { timeStyle: 'short' },
+  timeSeconds: { timeStyle: 'medium' },
   dateTime: { dateStyle: 'medium', timeStyle: 'short' },
+  dateTimeSeconds: { dateStyle: 'medium', timeStyle: 'medium' },
   weekdayShort: { weekday: 'short' },
   monthYear: { month: 'long', year: 'numeric' },
   dayLong: { weekday: 'long', day: 'numeric', month: 'long' },

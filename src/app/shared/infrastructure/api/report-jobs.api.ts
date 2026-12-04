@@ -20,13 +20,16 @@ function toJob(r: ReportJobResponse): ReportJob {
     reportId: r.reportId, downloadUrl: r.downloadUrl, error: r.error };
 }
 
+/** The OHS dossier accepts longer periods than every other ranged query (documented up to 366 days). */
+const OHS_REPORT_MAX_DAYS = 366;
+
 @Injectable({ providedIn: 'root' })
 export class ReportJobsApi implements ReportJobsPort {
   private readonly api = inject(ApiClient);
 
   queue(storeId: string, kind: ReportJobKind, range: DateRange, format: 'pdf' | 'csv'): Observable<ReportJob> {
     const path = apiPath('stores', storeId, kind === 'ENERGY' ? 'analytics' : 'compliance', 'report-jobs');
-    const body = kind === 'ENERGY' ? { ...serializeRange(range), format } : serializeRange(range);
+    const body = kind === 'ENERGY' ? { ...serializeRange(range), format } : serializeRange(range, OHS_REPORT_MAX_DAYS);
     return this.api.post<ReportJobResponse>(path, body).pipe(map(toJob));
   }
 
